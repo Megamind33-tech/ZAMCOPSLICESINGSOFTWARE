@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of SolidInvoice project.
+ *
+ * (c) Pierre du Plessis <open-source@solidworx.co>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace SolidInvoice\LicensingBundle\Service;
+
+use Brick\Math\BigInteger;
+use DateInterval;
+use DateTimeImmutable;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use SolidInvoice\ClientBundle\Entity\Client;
+use SolidInvoice\FinanceBundle\Service\Actor;
+use SolidInvoice\FinanceBundle\Service\AuditTrail;
+use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
+use SolidInvoice\FinanceBundle\Service\SeparationOfDuties;
+use SolidInvoice\FinanceBundle\Service\SequenceGenerator;
+use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
+use SolidInvoice\LicensingBundle\Entity\Assessment;
+use SolidInvoice\LicensingBundle\Entity\Decision;
+use SolidInvoice\LicensingBundle\Entity\Licence;
+use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
+use SolidInvoice\LicensingBundle\Entity\LicenceType;
+use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
+use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
+use SolidInvoice\LicensingBundle\Exception\LicensingException;
+use function bin2hex;
+use function random_bytes;
+use function sprintf;
+use function trim;
+
+/**
+ * Application → Assessment → Fee → Invoice → Approval → Issuance → Renewal/Expiry.
+ *
+ * Approval is a separate decision from payment. Paying an invoice never approves an application,
+ * and approving one never marks anything paid. Issuance is the only step that looks at both, and
+ * only when the licence type says payment is required first.
+ */
+final readonly class LicensingWorkflow
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private FinanceTransaction $transaction,
+        private SequenceGenerator $sequences,
+        private AuditTrail $audit,
+        private SeparationOfDuties $separation,
+        private LicenceInvoicer $invoicer,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    public function apply(Client $client, LicenceType $type, int $units, Actor $by, ?Licence $renews = null): LicenceApplication
+    {
+        if (! $type->isActive()) {
+            throw LicensingException::because('This licence type is no longer offered.');
+        }
+
+        if ($renews instanceof Licence && ($renews->getClient() !== $client || $renews->getLicenceType() !== $type)) {
+            throw LicensingException::because('A renewal must be for the same client and licence type.');
+        }
+
+        if ($renews instanceof Licence && ! \in_array($renews->getStatus(), [LicenceStatus::Active, LicenceStatus::Expired], true)) {
+            throw LicensingException::because('Only an active or expired licence can be renewed.');
+        }
+
+        return $this->transaction->run(function () use ($client, $type, $units, $by, $renews): LicenceApplication {
+            $number = sprintf('ZAM-APP-%06d', $this->sequences->next('application'));
+            $application = new LicenceApplication($number, $client, $type, $units, $renews);
+            $this->entityManager->persist($application);
+            $this->entityManager->flush();
+            $this->audit->record('application.created', 'LicenceApplication', $number, $by, ['units' => $units, 'type' => $type->getCode()]);
+
+            return $application;
+        });
+    }
+
+    public function submit(LicenceApplication $application, Actor $by): void
+    {
+        $this->transaction->run(function () use ($application, $by): void {
+            $application->transition(ApplicationStatus::Submitted, [ApplicationStatus::Draft], $this->now());
+            $this->entityManager->flush();
+            $this->audit->record('application.submitted', 'LicenceApplication', $application->getNumber(), $by);
+        });
+    }
+
+    public function withdraw(LicenceApplication $application, Actor $by): void
+    {
+        $this->transaction->run(function () use ($application, $by): void {
+            $application->transition(ApplicationStatus::Withdrawn, [ApplicationStatus::Draft, ApplicationStatus::Submitted, ApplicationStatus::Assessed]);
+            $this->entityManager->flush();
+            $this->audit->record('application.withdrawn', 'LicenceApplication', $application->getNumber(), $by);
+        });
+    }
+
+    /**
+     * Records the assessor's finding and quotes the fee from the verified units. The fee is a
+     * snapshot: later tariff changes do not alter an application already assessed.
+     */
+    public function assess(LicenceApplication $application, int $verifiedUnits, bool $recommended, string $notes, Actor $assessor): Assessment
+    {
+        if ($verifiedUnits < 1) {
+            throw LicensingException::because('Verified units must be at least one.');
+        }
+
+        if ('' === trim($notes)) {
+            throw LicensingException::because('Assessment notes are required.');
+        }
+
+        return $this->transaction->run(function () use ($application, $verifiedUnits, $recommended, $notes, $assessor): Assessment {
+            $application->transition(ApplicationStatus::Assessed, [ApplicationStatus::Submitted]);
+
+            $type = $application->getLicenceType();
+            $total = $type->getBaseFee()->plus($type->getUnitFee()->multipliedBy($verifiedUnits));
+
+            $assessment = new Assessment($application, $assessor->id, $assessor->label, $verifiedUnits, $recommended, $notes, $type->getBaseFee(), $type->getUnitFee(), $total, $type->getCurrency(), $this->now());
+            $this->entityManager->persist($assessment);
+            $this->entityManager->flush();
+            $this->audit->record('application.assessed', 'LicenceApplication', $application->getNumber(), $assessor, ['verified_units' => $verifiedUnits, 'recommended' => $recommended, 'fee' => (string) $total]);
+
+            return $assessment;
+        });
+    }
+
+    /**
+     * Raises the invoice for the assessed fee. Independent of approval: an applicant may be asked
+     * to pay before, or after, the decision.
+     */
+    public function invoice(LicenceApplication $application, Actor $by): void
+    {
+        $this->transaction->run(function () use ($application, $by): void {
+            $assessment = $this->assessmentOf($application);
+
+            if (! \in_array($application->getStatus(), [ApplicationStatus::Assessed, ApplicationStatus::Approved], true)) {
+                throw LicensingException::because(sprintf('Application %s cannot be invoiced while %s.', $application->getNumber(), $application->getStatus()->value));
+            }
+
+            $invoice = $this->invoicer->raise($application, $assessment);
+            $application->attachInvoice($invoice);
+            $this->entityManager->flush();
+            $this->audit->record('application.invoiced', 'LicenceApplication', $application->getNumber(), $by, ['invoice' => (string) $invoice->getInvoiceId(), 'fee' => (string) $assessment->getTotalFee()]);
+        });
+    }
+
+    public function decide(LicenceApplication $application, bool $approve, string $reason, Actor $approver): Decision
+    {
+        if ('' === trim($reason)) {
+            throw LicensingException::because('A reason is required for every decision.');
+        }
+
+        return $this->transaction->run(function () use ($application, $approve, $reason, $approver): Decision {
+            $assessment = $this->assessmentOf($application);
+            $this->separation->assertDifferent(new Actor($assessment->getAssessorId(), 'assessor'), $approver, 'approve a licence application you assessed');
+
+            if ($approve && ! $assessment->isRecommended()) {
+                throw LicensingException::because('The assessor did not recommend this application, so it cannot be approved. Reject it instead.');
+            }
+
+            $application->transition($approve ? ApplicationStatus::Approved : ApplicationStatus::Rejected, [ApplicationStatus::Assessed]);
+
+            $decision = new Decision($application, $approve, $reason, $approver->id, $approver->label, $this->now());
+            $this->entityManager->persist($decision);
+            $this->entityManager->flush();
+            $this->audit->record($approve ? 'application.approved' : 'application.rejected', 'LicenceApplication', $application->getNumber(), $approver, ['reason' => $reason]);
+
+            return $decision;
+        });
+    }
+
+    public function issue(LicenceApplication $application, Actor $issuer): Licence
+    {
+        return $this->transaction->run(function () use ($application, $issuer): Licence {
+            $this->entityManager->refresh($application, LockMode::PESSIMISTIC_WRITE);
+
+            if (ApplicationStatus::Approved !== $application->getStatus()) {
+                throw LicensingException::because(sprintf('Application %s is %s: only an approved application can be issued a licence.', $application->getNumber(), $application->getStatus()->value));
+            }
+
+            if ($application->getLicenceType()->isPaymentRequiredBeforeIssue()) {
+                $invoice = $application->getInvoice();
+
+                if (null === $invoice) {
+                    throw LicensingException::because('This licence type requires payment before issue, but the application has not been invoiced.');
+                }
+
+                if (InvoiceStatus::Paid !== $invoice->getStatus()) {
+                    throw LicensingException::because('This licence type requires payment before issue, and the invoice is not fully paid.');
+                }
+            }
+
+            $today = $this->now()->setTime(0, 0);
+            $from = $today;
+            $renews = $application->getRenews();
+
+            // Renewing before expiry carries on from the old end date, so no paid time is lost.
+            if ($renews instanceof Licence && $renews->getValidUntil() >= $today) {
+                $from = $renews->getValidUntil()->add(new DateInterval('P1D'));
+            }
+
+            $until = $from->add(new DateInterval('P' . $application->getLicenceType()->getValidityMonths() . 'M'))->sub(new DateInterval('P1D'));
+            $number = sprintf('ZAM-LIC-%06d', $this->sequences->next('licence'));
+
+            $licence = new Licence($number, bin2hex(random_bytes(16)), $application, $from, $until, $issuer->id, $issuer->label, $this->now());
+            $application->transition(ApplicationStatus::Issued, [ApplicationStatus::Approved]);
+
+            if ($renews instanceof Licence) {
+                $renews->markStatus(LicenceStatus::Renewed);
+            }
+
+            $this->entityManager->persist($licence);
+            $this->entityManager->flush();
+            $this->audit->record('licence.issued', 'Licence', $number, $issuer, ['application' => $application->getNumber(), 'valid_until' => $until->format('Y-m-d')]);
+
+            return $licence;
+        });
+    }
+
+    public function revoke(Licence $licence, string $reason, Actor $by): void
+    {
+        if ('' === trim($reason)) {
+            throw LicensingException::because('A reason is required to revoke a licence.');
+        }
+
+        $this->transaction->run(function () use ($licence, $reason, $by): void {
+            $licence->markStatus(LicenceStatus::Revoked);
+            $this->entityManager->flush();
+            $this->audit->record('licence.revoked', 'Licence', $licence->getNumber(), $by, ['reason' => $reason]);
+        });
+    }
+
+    /**
+     * Marks every active licence past its end date as expired. Safe to run repeatedly (cron/Messenger).
+     */
+    public function expireDue(Actor $by): int
+    {
+        $today = $this->now()->setTime(0, 0);
+
+        return $this->transaction->run(function () use ($today, $by): int {
+            $count = 0;
+
+            foreach ($this->entityManager->getRepository(Licence::class)->findBy(['status' => LicenceStatus::Active]) as $licence) {
+                if ($licence->getValidUntil() < $today) {
+                    $licence->markStatus(LicenceStatus::Expired);
+                    $this->audit->record('licence.expired', 'Licence', $licence->getNumber(), $by);
+                    ++$count;
+                }
+            }
+
+            $this->entityManager->flush();
+
+            return $count;
+        });
+    }
+
+    private function assessmentOf(LicenceApplication $application): Assessment
+    {
+        $assessment = $this->entityManager->getRepository(Assessment::class)->findOneBy(['application' => $application]);
+
+        if (! $assessment instanceof Assessment) {
+            throw LicensingException::because('This application has not been assessed.');
+        }
+
+        return $assessment;
+    }
+
+    private function now(): DateTimeImmutable
+    {
+        return DateTimeImmutable::createFromInterface($this->clock->now());
+    }
+}

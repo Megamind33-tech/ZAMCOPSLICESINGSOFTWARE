@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of SolidInvoice project.
+ *
+ * (c) Pierre du Plessis <open-source@solidworx.co>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace SolidInvoice\LicensingBundle\Entity;
+
+use Brick\Math\BigInteger;
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
+use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
+use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
+use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
+use Symfony\Bridge\Doctrine\Types\UlidType;
+use Symfony\Component\Uid\Ulid;
+use SolidInvoice\LicensingBundle\Repository\LicenceTypeRepository;
+
+/**
+ * A kind of licence and its tariff: a base fee plus an optional per-unit fee (vehicles, premises...).
+ * Amounts are integer minor units.
+ */
+#[ORM\Table(name: LicenceType::TABLE_NAME)]
+#[ORM\Entity(repositoryClass: LicenceTypeRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_licence_type_code', columns: ['company_id', 'code'])]
+class LicenceType implements TenantAwareInterface
+{
+    final public const string TABLE_NAME = 'licensing_licence_types';
+
+    use CompanyAware;
+
+    #[ORM\Column(name: 'id', type: UlidType::NAME)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(class: UlidGenerator::class)]
+    private ?Ulid $id = null;
+
+    #[ORM\Column(name: 'code', type: Types::STRING, length: 20)]
+    private string $code;
+
+    #[ORM\Column(name: 'name', type: Types::STRING, length: 150)]
+    private string $name;
+
+    #[ORM\Column(name: 'currency', type: Types::STRING, length: 3)]
+    private string $currency;
+
+    #[ORM\Column(name: 'base_fee', type: BigIntegerType::NAME)]
+    private BigInteger $baseFee;
+
+    #[ORM\Column(name: 'unit_fee', type: BigIntegerType::NAME)]
+    private BigInteger $unitFee;
+
+    #[ORM\Column(name: 'unit_label', type: Types::STRING, length: 40)]
+    private string $unitLabel = 'unit';
+
+    #[ORM\Column(name: 'validity_months', type: Types::INTEGER)]
+    private int $validityMonths = 12;
+
+    #[ORM\Column(name: 'payment_required_before_issue', type: Types::BOOLEAN)]
+    private bool $paymentRequiredBeforeIssue = true;
+
+    #[ORM\Column(name: 'active', type: Types::BOOLEAN)]
+    private bool $active = true;
+
+    public function __construct(string $code, string $name, string $currency, BigInteger $baseFee, BigInteger $unitFee, int $validityMonths, string $unitLabel = 'unit', bool $paymentRequiredBeforeIssue = true)
+    {
+        $this->code = $code;
+        $this->name = $name;
+        $this->currency = $currency;
+        $this->baseFee = $baseFee;
+        $this->unitFee = $unitFee;
+        $this->validityMonths = $validityMonths;
+        $this->unitLabel = $unitLabel;
+        $this->paymentRequiredBeforeIssue = $paymentRequiredBeforeIssue;
+    }
+
+    public function getId(): ?Ulid
+    {
+        return $this->id;
+    }
+
+    public function getCode(): string
+    {
+        return $this->code;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function getCurrency(): string
+    {
+        return $this->currency;
+    }
+
+    public function getBaseFee(): BigInteger
+    {
+        return $this->baseFee;
+    }
+
+    public function getUnitFee(): BigInteger
+    {
+        return $this->unitFee;
+    }
+
+    public function getUnitLabel(): string
+    {
+        return $this->unitLabel;
+    }
+
+    public function getValidityMonths(): int
+    {
+        return $this->validityMonths;
+    }
+
+    public function isPaymentRequiredBeforeIssue(): bool
+    {
+        return $this->paymentRequiredBeforeIssue;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
+
+    public function deactivate(): void
+    {
+        $this->active = false;
+    }
+
+    public function reprice(BigInteger $baseFee, BigInteger $unitFee): void
+    {
+        // Existing applications keep the fee they were quoted: it is snapshotted on the assessment.
+        $this->baseFee = $baseFee;
+        $this->unitFee = $unitFee;
+    }
+}
