@@ -28,6 +28,8 @@ use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use SolidInvoice\ClientBundle\Entity\Client;
+use SolidInvoice\FinanceBundle\Entity\PaymentAllocation;
+use SolidInvoice\FinanceBundle\Entity\Reversal;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
@@ -120,9 +122,40 @@ class PaymentRepository extends EntityRepository
     }
 
     /**
-     * Returns an array of all the payments for an invoice.
+     * Everything paid towards an invoice: payments recorded directly against it, plus the
+     * ZAMCOPS allocations from other payments (net of reversals).
      */
     public function getTotalPaidForInvoice(Invoice $invoice): BigNumber
+    {
+        if (! $invoice->getId() instanceof Ulid) {
+            return BigInteger::zero();
+        }
+
+        return $this->getDirectPaidForInvoice($invoice)->toBigInteger()->plus($this->getAllocatedForInvoice($invoice));
+    }
+
+    /**
+     * Net amount allocated to the invoice from payments that are not recorded against it directly.
+     */
+    public function getAllocatedForInvoice(Invoice $invoice): BigInteger
+    {
+        $entityManager = $this->getEntityManager();
+
+        $allocated = $entityManager->createQuery('SELECT SUM(a.amount) FROM ' . PaymentAllocation::class . ' a WHERE a.invoice = :invoice')
+            ->setParameter('invoice', $invoice->getId(), UlidType::NAME)
+            ->getSingleScalarResult();
+
+        $reversed = $entityManager->createQuery('SELECT SUM(r.amount) FROM ' . Reversal::class . ' r JOIN r.allocation a WHERE a.invoice = :invoice')
+            ->setParameter('invoice', $invoice->getId(), UlidType::NAME)
+            ->getSingleScalarResult();
+
+        return BigInteger::of($allocated ?? 0)->minus(BigInteger::of($reversed ?? 0));
+    }
+
+    /**
+     * Captured payments recorded directly against the invoice (upstream behaviour).
+     */
+    public function getDirectPaidForInvoice(Invoice $invoice): BigNumber
     {
         if (! $invoice->getId() instanceof Ulid) {
             return BigInteger::zero();

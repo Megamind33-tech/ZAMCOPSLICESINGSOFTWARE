@@ -29,6 +29,7 @@ use SolidInvoice\CoreBundle\SolidInvoiceCoreBundle;
 use SolidInvoice\CronBundle\SolidInvoiceCronBundle;
 use SolidInvoice\DashboardBundle\SolidInvoiceDashboardBundle;
 use SolidInvoice\DataGridBundle\SolidInvoiceDataGridBundle;
+use SolidInvoice\FinanceBundle\SolidInvoiceFinanceBundle;
 use SolidInvoice\FormBundle\SolidInvoiceFormBundle;
 use SolidInvoice\InstallBundle\SolidInvoiceInstallBundle;
 use SolidInvoice\InvoiceBundle\SolidInvoiceInvoiceBundle;
@@ -89,6 +90,7 @@ return [
     SolidInvoiceMoneyBundle::class => ['all' => true],
     SolidInvoiceNotificationBundle::class => ['all' => true],
     SolidInvoicePaymentBundle::class => ['all' => true],
+    SolidInvoiceFinanceBundle::class => ['all' => true],
     SolidInvoiceQuoteBundle::class => ['all' => true],
     SolidInvoiceSettingsBundle::class => ['all' => true],
     SolidInvoiceTaxBundle::class => ['all' => true],
