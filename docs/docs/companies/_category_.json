@@ -1,0 +1,8 @@
+{
+  "label": "🏢 Companies",
+  "position": 4,
+  "link": {
+    "type": "doc",
+    "id": "companies/index"
+  }
+}

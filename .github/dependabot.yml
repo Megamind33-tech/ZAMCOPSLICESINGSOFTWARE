@@ -1,0 +1,33 @@
+# To get started with Dependabot version updates, you'll need to specify which
+# package ecosystems to update and where the package manifests are located.
+# Please see the documentation for all configuration options:
+# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+
+version: 2
+updates:
+  - package-ecosystem: "composer"
+    directory: "/"
+    open-pull-requests-limit: 30
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      # init/autobuild/analyze are separate dependencies to Dependabot, but CodeQL
+      # refuses to run when they are on different versions. Bump them in one PR.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
+
+  - package-ecosystem: "gomod"
+    directory: "/frankenphp"
+    schedule:
+      interval: "weekly"

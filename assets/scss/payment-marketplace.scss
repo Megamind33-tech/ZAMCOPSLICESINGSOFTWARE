@@ -1,0 +1,642 @@
+/**
+ * Payment Marketplace Styles
+ * Only payment-specific styles. Shared marketplace styles are in components/_marketplace.scss.
+ */
+
+@import '~bootstrap/scss/functions';
+@import '~bootstrap/scss/variables';
+@import '~bootstrap/scss/mixins';
+
+// ============================================================================
+// Payment Marketplace Container
+// ============================================================================
+
+.payment-marketplace {
+    padding-bottom: var(--tblr-space-8);
+}
+
+// ============================================================================
+// Mobile Tabs Navigation
+// ============================================================================
+
+.payment-marketplace > .nav-tabs {
+    border-bottom: 1px solid var(--tblr-border);
+
+    .nav-link {
+        padding: var(--tblr-space-3) var(--tblr-space-4);
+        font-size: var(--tblr-text-sm);
+        font-weight: 500;
+        color: var(--tblr-text-secondary);
+        border: none;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-2);
+        transition: var(--tblr-transition-colors);
+
+        &:hover {
+            color: var(--tblr-primary);
+            border-bottom-color: rgba(var(--tblr-primary-rgb), 0.3);
+        }
+
+        &.active {
+            color: var(--tblr-primary);
+            border-bottom-color: var(--tblr-primary);
+            background: transparent;
+        }
+
+        .badge-sm {
+            font-size: 0.625rem;
+            padding: 0.125rem 0.375rem;
+            font-weight: 600;
+        }
+    }
+}
+
+// ============================================================================
+// Gateway Cards Grid
+// ============================================================================
+
+.gateway-grid {
+    display: grid;
+    gap: var(--tblr-space-3);
+}
+
+.gateway-card {
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border-light);
+    border-radius: var(--tblr-radius-lg);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 5%);
+
+    &:hover {
+        border-color: var(--tblr-primary);
+        box-shadow: 0 4px 12px rgb(0 0 0 / 8%), 0 0 0 1px var(--tblr-primary);
+        transform: translateY(-2px);
+
+        .gateway-icon {
+            background: linear-gradient(135deg, var(--tblr-primary-light) 0%, var(--tblr-primary) 100%);
+            color: var(--tblr-primary);
+            box-shadow: 0 4px 8px rgba(var(--tblr-primary-rgb), 0.2);
+        }
+    }
+
+    &.is-configured {
+        background: linear-gradient(135deg, rgba(var(--tblr-success-rgb), 0.05) 0%, rgba(var(--tblr-success-rgb), 0.02) 100%);
+        border-color: rgba(var(--tblr-success-rgb), 0.3);
+
+        .gateway-icon {
+            background: linear-gradient(135deg, var(--tblr-success-light) 0%, var(--tblr-success) 100%);
+            color: #ffffff;
+        }
+
+        &:hover {
+            background: linear-gradient(135deg, rgba(var(--tblr-success-rgb), 0.08) 0%, rgba(var(--tblr-success-rgb), 0.04) 100%);
+            border-color: var(--tblr-success);
+        }
+    }
+
+    &.is-custom-gateway {
+        background: linear-gradient(135deg, rgba(var(--tblr-primary-rgb), 0.04) 0%, rgba(var(--tblr-primary-rgb), 0.01) 100%);
+        border: 2px dashed rgba(var(--tblr-primary-rgb), 0.3);
+        position: relative;
+        margin-bottom: var(--tblr-space-6);
+
+        // Add horizontal divider after custom gateway
+
+        &::after {
+            content: '';
+            position: absolute;
+            bottom: calc(-1 * var(--tblr-space-6) / 2);
+            left: var(--tblr-space-4);
+            right: var(--tblr-space-4);
+            height: 1px;
+            background: linear-gradient(90deg,
+                transparent 0%,
+                var(--tblr-border) 15%,
+                var(--tblr-border) 85%,
+                transparent 100%);
+        }
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(135deg, var(--tblr-primary), var(--tblr-primary-dark));
+            border-radius: var(--tblr-radius-lg);
+            opacity: 0;
+            z-index: -1;
+            transition: opacity 0.2s ease;
+        }
+
+        .gateway-icon {
+            background: linear-gradient(135deg, var(--tblr-primary-light) 0%, rgba(var(--tblr-primary-rgb), 0.2) 100%);
+            color: var(--tblr-primary);
+            border: 2px solid rgba(var(--tblr-primary-rgb), 0.2);
+        }
+
+        &:hover {
+            background: linear-gradient(135deg, rgba(var(--tblr-primary-rgb), 0.08) 0%, rgba(var(--tblr-primary-rgb), 0.02) 100%);
+            border-color: var(--tblr-primary);
+            border-style: solid;
+
+            &::before {
+                opacity: 0.08;
+            }
+
+            .gateway-icon {
+                background: linear-gradient(135deg, var(--tblr-primary) 0%, var(--tblr-primary-dark) 100%);
+                color: #ffffff;
+                border-color: var(--tblr-primary);
+            }
+        }
+    }
+
+    .gateway-card-body {
+        padding: var(--tblr-space-4);
+    }
+
+    .gateway-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        background: linear-gradient(135deg, var(--tblr-gray-100) 0%, var(--tblr-gray-200) 100%);
+        border-radius: var(--tblr-radius-lg);
+        color: var(--tblr-text-secondary);
+        flex-shrink: 0;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 4px rgb(0 0 0 / 4%);
+    }
+
+    h6 {
+        font-size: var(--tblr-text-base);
+        font-weight: 600;
+        color: var(--tblr-text-primary);
+        margin-bottom: 0;
+        letter-spacing: -0.01em;
+    }
+
+    .text-muted {
+        font-size: var(--tblr-text-sm);
+        line-height: 1.5;
+        color: var(--tblr-text-muted);
+    }
+
+    .btn {
+        font-size: var(--tblr-text-sm);
+        padding: var(--tblr-space-2) var(--tblr-space-3);
+        display: inline-flex;
+        align-items: center;
+        gap: var(--tblr-space-1);
+        font-weight: 500;
+        transition: all 0.2s ease;
+
+        &:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(var(--tblr-primary-rgb), 0.2);
+        }
+    }
+
+    .badge-sm {
+        font-size: 0.625rem;
+        padding: 0.2rem 0.5rem;
+        font-weight: 600;
+        border-radius: var(--tblr-radius-full);
+        letter-spacing: 0.02em;
+    }
+}
+
+// ============================================================================
+// Active Methods Panel - Right Side
+// ============================================================================
+
+.active-methods-panel {
+
+    h5 {
+        font-size: var(--tblr-text-lg);
+        font-weight: 600;
+        color: var(--tblr-text-primary);
+        letter-spacing: -0.01em;
+    }
+
+    > .d-flex > .badge {
+        font-size: 0.75rem;
+        padding: 0.35rem 0.75rem;
+        font-weight: 600;
+        border-radius: var(--tblr-radius-full);
+        background: linear-gradient(135deg, var(--tblr-gray-100) 0%, var(--tblr-gray-200) 100%);
+        color: var(--tblr-text-primary);
+        border: 1px solid var(--tblr-border-light);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+    }
+}
+
+.active-methods-list {
+    display: grid;
+    gap: var(--tblr-space-3);
+}
+
+.active-method-card {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid var(--tblr-border-light);
+    border-radius: var(--tblr-radius-lg);
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 5%);
+    background: var(--tblr-surface);
+
+    &:hover {
+        box-shadow: 0 4px 12px rgb(0 0 0 / 8%), 0 0 0 1px rgba(var(--tblr-primary-rgb), 0.1);
+        transform: translateY(-2px);
+        border-color: rgba(var(--tblr-primary-rgb), 0.2);
+
+        .payment-method-icon {
+            background: linear-gradient(135deg, var(--tblr-primary-light) 0%, rgba(var(--tblr-primary-rgb), 0.15) 100%);
+            box-shadow: 0 4px 8px rgba(var(--tblr-primary-rgb), 0.15);
+            color: var(--tblr-primary);
+        }
+
+        .btn-outline-secondary {
+            border-color: var(--tblr-primary);
+            color: var(--tblr-primary);
+            background: rgba(var(--tblr-primary-rgb), 0.04);
+        }
+    }
+
+    .card-body {
+        padding: var(--tblr-space-5);
+    }
+
+    h6 {
+        font-size: 1.0625rem;
+        font-weight: 600;
+        color: var(--tblr-text-primary);
+        margin-bottom: 0;
+        letter-spacing: -0.01em;
+    }
+
+    .payment-method-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        background: linear-gradient(135deg, var(--tblr-gray-100) 0%, var(--tblr-gray-200) 100%);
+        border-radius: var(--tblr-radius-lg);
+        color: var(--tblr-text-secondary);
+        flex-shrink: 0;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 4px rgb(0 0 0 / 4%);
+
+        svg {
+            width: 28px;
+            height: 28px;
+        }
+    }
+
+    .badge {
+        font-size: 0.6875rem;
+        padding: 0.3rem 0.75rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--tblr-space-1);
+        border-radius: var(--tblr-radius-full);
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+    }
+
+    .btn {
+        padding: var(--tblr-space-2) var(--tblr-space-3);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        border-radius: var(--tblr-radius-md);
+        min-width: 40px;
+        min-height: 40px;
+
+        &:hover {
+            transform: translateY(-1px);
+        }
+
+        &.btn-outline-secondary {
+            border-width: 1.5px;
+            font-weight: 500;
+
+            svg {
+                width: 18px;
+                height: 18px;
+            }
+        }
+    }
+}
+
+// ============================================================================
+// Configuration Form Styles
+// ============================================================================
+
+.payment-marketplace {
+    // Fix close button alignment in card header
+
+    .card-header {
+
+        .d-flex {
+            width: 100%;
+
+            > div:first-child {
+                flex: 1;
+            }
+
+            .btn-icon {
+                flex-shrink: 0;
+            }
+        }
+    }
+
+    // Add spacing between form switch fields (the containers with backgrounds)
+
+    form {
+
+        .form-switch-field + .form-switch-field {
+            margin-top: var(--tblr-space-4);
+        }
+
+        // Add spacing between regular form fields
+
+        .mb-3 + .mb-3 {
+            margin-top: var(--tblr-space-3);
+        }
+    }
+}
+
+// ============================================================================
+// Payment Configuration Modal
+// ============================================================================
+
+.payment-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 50%);
+    z-index: 1040;
+    animation: marketplace-fade-in 0.2s ease;
+    backdrop-filter: blur(2px);
+}
+
+.payment-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--tblr-space-4);
+    animation: marketplace-fade-in 0.2s ease;
+    overflow-y: auto;
+}
+
+.payment-modal-container {
+    background: var(--tblr-surface);
+    border-radius: var(--tblr-radius-xl);
+    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 10%),
+                0 10px 10px -5px rgb(0 0 0 / 4%);
+    width: 100%;
+    max-width: 920px;
+    max-height: calc(100vh - var(--tblr-space-8));
+    display: flex;
+    flex-direction: column;
+    animation: marketplace-slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.payment-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--tblr-space-6);
+    border-bottom: 1px solid var(--tblr-border);
+    flex-shrink: 0;
+}
+
+.payment-modal-title {
+    font-size: var(--tblr-text-xl);
+    font-weight: 600;
+    color: var(--tblr-text-primary);
+    margin: 0;
+}
+
+.payment-modal-close {
+    flex-shrink: 0;
+    margin-left: var(--tblr-space-4);
+}
+
+.payment-modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--tblr-space-6);
+
+    // Remove card styling from PaymentSettings when inside modal
+
+    > div > .card {
+        border: none;
+        box-shadow: none;
+        background: transparent;
+
+        .card-header {
+            display: none; // Hide the card header since modal has its own
+        }
+
+        .card-body {
+            padding: 0;
+        }
+
+        .card-footer {
+            padding: var(--tblr-space-6) 0 0 0;
+            border-top: 1px solid var(--tblr-border);
+            margin-top: var(--tblr-space-6);
+            background: transparent;
+        }
+    }
+}
+
+// Mobile adaptations
+@include media-breakpoint-down(md) {
+
+    .payment-modal {
+        padding: 0;
+        align-items: flex-end;
+    }
+
+    .payment-modal-container {
+        max-width: 100%;
+        max-height: 90vh;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        animation: marketplace-slide-up-mobile 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes marketplace-slide-up-mobile {
+
+        from {
+            transform: translateY(100%);
+        }
+
+        to {
+            transform: translateY(0);
+        }
+    }
+}
+
+// Prevent body scroll when modal is open
+
+body:has(.payment-modal) {
+    overflow: hidden;
+}
+
+// ============================================================================
+// Mobile Responsive
+// ============================================================================
+
+@include media-breakpoint-down(md) {
+
+    .marketplace-panel {
+        position: static;
+        max-height: none;
+        margin-bottom: var(--tblr-space-4);
+    }
+
+    .gateway-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .active-method-card {
+
+        .d-flex {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: var(--tblr-space-3);
+
+            .btn-group,
+            .d-flex.gap-2 {
+                width: 100%;
+
+                .btn {
+                    flex: 1;
+                }
+            }
+        }
+    }
+
+    // Horizontal scrolling tabs on mobile
+
+    .payment-marketplace > .nav-tabs {
+        margin-left: calc(var(--tblr-space-4) * -1);
+        margin-right: calc(var(--tblr-space-4) * -1);
+        padding-left: var(--tblr-space-4);
+        padding-right: var(--tblr-space-4);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        flex-wrap: nowrap;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-item {
+            flex-shrink: 0;
+        }
+    }
+}
+
+// ============================================================================
+// Print Styles
+// ============================================================================
+
+@media print {
+
+    .payment-marketplace {
+
+        .nav-tabs,
+        .marketplace-panel,
+        .btn {
+            display: none !important;
+        }
+
+        .active-method-card {
+            break-inside: avoid;
+        }
+    }
+}
+
+// ============================================================================
+// Gateway Groups (categorised marketplace sections)
+// ============================================================================
+
+.gateway-group {
+    margin-bottom: var(--tblr-space-4);
+
+    .gateway-group-header {
+
+        h6 {
+            letter-spacing: 0.04em;
+        }
+    }
+
+    // Custom "create your own" card sits inside the offline group now, so the
+    // legacy full-width divider it used to draw is no longer needed.
+
+    .is-custom-gateway {
+        margin-bottom: var(--tblr-space-3);
+
+        &::after {
+            display: none;
+        }
+    }
+}
+
+// Legacy / advanced processors are collapsed away by default.
+
+.gateway-group--more {
+    border-top: 1px solid var(--tblr-border-light);
+    padding-top: var(--tblr-space-3);
+
+    > summary {
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:hover h6 {
+            color: var(--tblr-primary);
+        }
+    }
+}
+
+// ============================================================================
+// "About this gateway" guidance panel (in the config modal)
+// ============================================================================
+
+.payment-gateway-about {
+
+    .alert-title {
+        margin-bottom: var(--tblr-space-1);
+    }
+
+    .payment-gateway-compare {
+
+        summary {
+            cursor: pointer;
+            list-style: none;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+        }
+    }
+}

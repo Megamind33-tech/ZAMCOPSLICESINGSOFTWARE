@@ -1,0 +1,241 @@
+/**
+ * SolidInvoice Design System - Typography
+ *
+ * Typography scale, font families, weights, and line heights.
+ * Uses system fonts for optimal performance and native feel.
+ */
+
+// ============================================================================
+// FONT FAMILIES
+// ============================================================================
+
+:root {
+    // System font stack - Modern, performant, native feel
+    --tblr-font-sans: -apple-system, blinkmacsystemfont, 'Segoe UI', roboto,
+                     'Helvetica Neue', arial, 'Noto Sans', sans-serif,
+                     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+                     'Noto Color Emoji';
+
+    // Monospace for code, numbers in tables
+    --tblr-font-mono: ui-monospace, sfmono-regular, 'SF Mono', menlo, monaco,
+                     consolas, 'Liberation Mono', 'Courier New', monospace;
+
+    // Default font family
+    --tblr-font-family: var(--tblr-font-sans);
+}
+
+// ============================================================================
+// FONT SIZES
+// ============================================================================
+
+:root {
+    --tblr-text-xs: 0.75rem;       // 12px - Fine print, badges
+    --tblr-text-sm: 0.8125rem;     // 13px - Help text, captions
+    --tblr-text-base: 0.9375rem;   // 15px - Body text (slightly larger than 14px for readability)
+    --tblr-text-md: 1rem;          // 16px - Emphasized body
+    --tblr-text-lg: 1.125rem;      // 18px - Card titles, section headers
+    --tblr-text-xl: 1.25rem;       // 20px - Page subtitles
+    --tblr-text-2xl: 1.5rem;       // 24px - Page titles
+    --tblr-text-3xl: 1.875rem;     // 30px - Hero titles
+    --tblr-text-4xl: 2.25rem;      // 36px - Large display
+    --tblr-text-5xl: 3rem;         // 48px - Extra large display
+}
+
+// ============================================================================
+// LINE HEIGHTS
+// ============================================================================
+
+:root {
+    --tblr-leading-none: 1;
+    --tblr-leading-tight: 1.25;
+    --tblr-leading-snug: 1.375;
+    --tblr-leading-normal: 1.5;
+    --tblr-leading-relaxed: 1.625;
+    --tblr-leading-loose: 2;
+}
+
+// ============================================================================
+// FONT WEIGHTS
+// ============================================================================
+
+:root {
+    --tblr-font-thin: 100;
+    --tblr-font-extralight: 200;
+    --tblr-font-light: 300;
+    --tblr-font-normal: 400;
+    --tblr-font-medium: 500;
+    --tblr-font-semibold: 600;
+    --tblr-font-bold: 700;
+    --tblr-font-extrabold: 800;
+    --tblr-font-black: 900;
+}
+
+// ============================================================================
+// LETTER SPACING
+// ============================================================================
+
+:root {
+    --tblr-tracking-tighter: -0.05em;
+    --tblr-tracking-tight: -0.025em;
+    --tblr-tracking-normal: 0;
+    --tblr-tracking-wide: 0.025em;
+    --tblr-tracking-wider: 0.05em;
+    --tblr-tracking-widest: 0.1em;
+}
+
+// ============================================================================
+// TYPOGRAPHY UTILITY CLASSES
+// ============================================================================
+
+// Page title - Large, prominent heading
+
+.text-page-title {
+    font-size: var(--tblr-text-2xl);
+    font-weight: var(--tblr-font-semibold);
+    line-height: var(--tblr-leading-tight);
+    color: var(--tblr-text-primary);
+    letter-spacing: var(--tblr-tracking-tight);
+}
+
+// Page subtitle
+
+.text-page-subtitle {
+    font-size: var(--tblr-text-base);
+    font-weight: var(--tblr-font-normal);
+    line-height: var(--tblr-leading-normal);
+    color: var(--tblr-text-muted);
+}
+
+// Card title
+
+.text-card-title {
+    font-size: var(--tblr-text-lg);
+    font-weight: var(--tblr-font-semibold);
+    line-height: var(--tblr-leading-snug);
+    color: var(--tblr-text-primary);
+}
+
+// Card subtitle
+
+.text-card-subtitle {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-normal);
+    line-height: var(--tblr-leading-normal);
+    color: var(--tblr-text-muted);
+}
+
+// Section title (with icon pattern)
+
+.text-section-title {
+    font-size: var(--tblr-text-md);
+    font-weight: var(--tblr-font-semibold);
+    line-height: var(--tblr-leading-snug);
+    color: var(--tblr-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+
+    svg,
+    i {
+        color: var(--tblr-primary);
+        opacity: 0.9;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+}
+
+// Label text (form labels, table headers)
+
+.text-label {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    line-height: var(--tblr-leading-normal);
+    color: var(--tblr-text-secondary);
+}
+
+// Body text
+
+.text-body {
+    font-size: var(--tblr-text-base);
+    font-weight: var(--tblr-font-normal);
+    line-height: var(--tblr-leading-relaxed);
+    color: var(--tblr-body-color);
+}
+
+// Small/Help text
+
+.text-help {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-normal);
+    line-height: var(--tblr-leading-normal);
+    color: var(--tblr-text-muted);
+}
+
+// Monospace text (for IDs, codes)
+
+.text-mono {
+    font-family: var(--tblr-font-mono);
+    font-size: var(--tblr-text-sm);
+}
+
+// Table header text
+
+.text-table-header {
+    font-size: var(--tblr-text-xs);
+    font-weight: var(--tblr-font-semibold);
+    line-height: var(--tblr-leading-normal);
+    color: var(--tblr-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tblr-tracking-wider);
+}
+
+// Emphasized/Highlight text
+
+.text-emphasis {
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+}
+
+// Muted text
+
+.text-subtle {
+    color: var(--tblr-text-muted);
+}
+
+// Link styling
+
+.text-link {
+    color: var(--tblr-link-color);
+    text-decoration: none;
+    transition: color var(--tblr-transition-fast);
+
+    &:hover {
+        color: var(--tblr-link-hover-color);
+        text-decoration: underline;
+    }
+}
+
+// Truncate text with ellipsis
+
+.text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Multi-line truncation (requires -webkit)
+
+.text-line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.text-line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}

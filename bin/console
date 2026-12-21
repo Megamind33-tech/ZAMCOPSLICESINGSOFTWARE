@@ -1,0 +1,58 @@
+#!/usr/bin/env php
+<?php
+
+use SolidInvoice\AppMode;
+use SolidInvoice\CoreBundle\SolidInvoiceCoreBundle;
+use SolidInvoice\Kernel;
+use SolidInvoice\Runtime;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+
+if (!is_dir(dirname(__DIR__).'/vendor')) {
+    throw new LogicException('Dependencies are missing. Try running "composer install".');
+}
+
+$_SERVER['APP_RUNTIME'] = Runtime::class;
+
+$_SERVER['APP_RUNTIME_OPTIONS'] = [
+    'env_var_name' => 'SOLIDINVOICE_ENV',
+    'debug_var_name' => 'SOLIDINVOICE_DEBUG',
+];
+
+require_once dirname(__DIR__).'/vendor/autoload_runtime.php';
+
+if (function_exists('ini_set')) {
+    $memoryInBytes = static function ($value) {
+        $unit = strtolower(substr($value, -1, 1));
+        $value = (int) $value;
+        switch($unit) {
+            case 'g':
+                $value *= 1024;
+            // no break (cumulative multiplier)
+            case 'm':
+                $value *= 1024;
+            // no break (cumulative multiplier)
+            case 'k':
+                $value *= 1024;
+        }
+
+        return $value;
+    };
+
+    $memoryLimit = trim(ini_get('memory_limit'));
+
+    // Increase memory_limit if it is lower than 256MB
+    if ($memoryLimit != -1 && $memoryInBytes($memoryLimit) < (1024 * 1024 * 256)) {
+        @ini_set('memory_limit', '256M');
+    }
+    unset($memoryInBytes);
+}
+
+return static function (AppMode $mode, array $context) {
+    $kernel = new Kernel($mode, $context['SOLIDINVOICE_ENV'], (bool) $context['SOLIDINVOICE_DEBUG']);
+
+    $application = new Application($kernel);
+    $application->setName(SolidInvoiceCoreBundle::APP_NAME);
+    $application->setVersion(SolidInvoiceCoreBundle::VERSION);
+
+    return $application;
+};

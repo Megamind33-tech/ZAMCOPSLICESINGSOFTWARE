@@ -1,0 +1,1923 @@
+/**
+ * SolidInvoice - Billing Form Styles
+ *
+ * Modern, clean invoice creation form with 2-column layout,
+ * sticky totals sidebar, and collapsible sections.
+ * Uses design system tokens for consistent styling.
+ */
+
+// ============================================================================
+// BILLING FORM PAGE CONTAINER
+// ============================================================================
+
+.billing-form-page {
+    min-height: 100%;
+}
+
+.billing-form-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-bottom: var(--tblr-space-24);
+}
+
+// ============================================================================
+// PAGE HEADER
+// ============================================================================
+
+.billing-form-header {
+    margin-bottom: var(--tblr-space-6);
+    padding: var(--tblr-space-6) 0;
+}
+
+.billing-form-header-content {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-4);
+}
+
+.billing-form-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, var(--tblr-primary-light) 0%, rgba(var(--tblr-primary-rgb), 0.15) 100%);
+    border-radius: var(--tblr-radius-lg);
+    color: var(--tblr-primary);
+}
+
+.billing-form-title {
+    font-size: 1.75rem;
+    font-weight: var(--tblr-font-bold);
+    color: var(--tblr-text-primary);
+    margin: 0;
+    letter-spacing: -0.025em;
+}
+
+.billing-form-subtitle {
+    font-size: var(--tblr-text-base);
+    color: var(--tblr-text-muted);
+    margin: var(--tblr-space-1) 0 0 0;
+}
+
+// ============================================================================
+// BILLING DETAILS SECTION (Client, Invoice ID, Dates, Discount)
+// ============================================================================
+
+.billing-details-section {
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    padding: var(--tblr-space-6);
+    margin-bottom: var(--tblr-space-6);
+    transition: box-shadow var(--tblr-transition-base);
+
+    &:focus-within {
+        border-color: rgba(var(--tblr-primary-rgb), 0.3);
+        box-shadow: 0 0 0 3px rgba(var(--tblr-primary-rgb), 0.08);
+    }
+}
+
+.billing-details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--tblr-space-6);
+
+    @media (width <= 768px) {
+        grid-template-columns: 1fr;
+    }
+
+    // Modifier for forms without date fields (e.g., Quotes)
+
+    &--no-dates {
+
+        .billing-details-right {
+            justify-content: flex-start;
+            padding-top: var(--tblr-space-2);
+        }
+    }
+}
+
+.billing-details-left {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-4);
+}
+
+.billing-details-right {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-4);
+}
+
+// Invoice ID with inline edit
+
+.billing-id-display {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    margin-bottom: var(--tblr-space-2);
+
+    .billing-id-label {
+        font-size: var(--tblr-text-2xl);
+        font-weight: var(--tblr-font-semibold);
+        color: var(--tblr-text-primary);
+    }
+
+    .billing-id-value {
+        font-size: var(--tblr-text-2xl);
+        font-weight: var(--tblr-font-bold);
+
+        // Identifiers are not money. Primary green is reserved for paid states and CTAs.
+        color: var(--tblr-text-primary);
+        font-family: var(--tblr-font-mono);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+    }
+
+    .billing-id-edit {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: var(--tblr-radius-sm);
+        color: var(--tblr-text-muted);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        transition: all var(--tblr-transition-fast);
+
+        &:hover {
+            color: var(--tblr-primary);
+            background: var(--tblr-primary-light);
+        }
+    }
+}
+
+.billing-id-form {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+
+    .form-control {
+        max-width: 200px;
+    }
+
+    .btn {
+        padding: var(--tblr-space-2);
+    }
+}
+
+// Date fields row
+
+.invoice-dates-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--tblr-space-4);
+
+    @media (width <= 576px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+// ============================================================================
+// CLIENT SELECTION
+// ============================================================================
+
+.client-selection {
+    margin-bottom: var(--tblr-space-4);
+}
+
+.selected-client-card {
+    background: var(--tblr-gray-50);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+    padding: var(--tblr-space-4);
+    animation: billing-slide-in 0.2s ease-out;
+}
+
+.selected-client-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--tblr-space-3);
+}
+
+.selected-client-name {
+    font-size: var(--tblr-text-lg);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+}
+
+.selected-client-change {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-primary);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.selected-client-contacts {
+    border-top: 1px dashed var(--tblr-border);
+    padding-top: var(--tblr-space-3);
+    margin-top: var(--tblr-space-3);
+}
+
+.contacts-label {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-secondary);
+    margin-bottom: var(--tblr-space-2);
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+}
+
+.contacts-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2);
+}
+
+.contact-checkbox {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-2) var(--tblr-space-3);
+    background: var(--tblr-surface);
+    border-radius: var(--tblr-radius-sm);
+    transition: background var(--tblr-transition-fast);
+
+    &:hover {
+        background: var(--tblr-gray-100);
+    }
+
+    .form-check-input {
+        margin: 0;
+    }
+
+    .contact-name {
+        font-weight: var(--tblr-font-medium);
+    }
+
+    .contact-email {
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-muted);
+    }
+}
+
+// ============================================================================
+// MAIN CONTENT - 2 COLUMN LAYOUT
+// ============================================================================
+
+.billing-form-main {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: var(--tblr-space-6);
+    align-items: start;
+
+    @media (width <= 1100px) {
+        grid-template-columns: 1fr 280px;
+    }
+
+    @media (width <= 900px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+// ============================================================================
+// LINE ITEMS SECTION
+// ============================================================================
+
+.billing-items-section {
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    overflow: hidden;
+}
+
+.billing-items-header {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4) var(--tblr-space-6);
+    background: var(--tblr-gray-50);
+    border-bottom: 1px solid var(--tblr-border-light);
+}
+
+.billing-items-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--tblr-primary-light) 0%, rgba(var(--tblr-primary-rgb), 0.2) 100%);
+    border-radius: var(--tblr-radius-md);
+    color: var(--tblr-primary);
+}
+
+.billing-items-title {
+    font-size: var(--tblr-text-lg);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    margin: 0;
+}
+
+.billing-items-body {
+    padding: var(--tblr-space-4);
+}
+
+// Line items list (responsive grid)
+
+.billing-items-list {
+    margin-bottom: var(--tblr-space-4);
+}
+
+.billing-items-header-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 2.6fr) minmax(130px, 1.1fr) 56px minmax(140px, 0.9fr) minmax(60px, 0.4fr) 24px;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-3);
+    border-bottom: 1px solid var(--tblr-border);
+
+    > div {
+        font-size: var(--tblr-text-xs);
+        font-weight: var(--tblr-font-semibold);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--tblr-text-muted);
+        white-space: nowrap;
+    }
+
+    .column-total {
+        text-align: right;
+    }
+
+    .column-actions {
+        text-align: center;
+    }
+
+    @media (width <= 900px) {
+        display: none;
+    }
+}
+
+// Without tax column - give description even more space
+
+.billing-items-list:not(:has(.column-tax)) {
+
+    .billing-items-header-row {
+        grid-template-columns: 28px minmax(0, 3.8fr) minmax(100px, 0.9fr) 56px minmax(60px, 0.4fr) 24px;
+    }
+
+    .billing-item-row {
+        grid-template-columns: 28px minmax(0, 3.8fr) minmax(100px, 0.9fr) 56px minmax(60px, 0.4fr) 24px;
+
+        @media (width <= 900px) {
+            // Two columns, not one: this undoes the desktop template above, and the stacked
+            // `grid-template-areas` puts price beside qty. A single column leaves the second
+            // one implicit and `auto`, which lets qty starve price of its width.
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+}
+
+// When the Tax column exists but no line-tax dropdowns are added on any row,
+// shrink the Tax slot so the "+ Add tax" button doesn't leave a visible gap
+// between Tax and Total. The wider slot returns the moment a tax row appears.
+
+.billing-items-list:has(.column-tax):not(:has(.line-tax-row)) {
+
+    .billing-items-header-row,
+    .billing-item-row {
+        grid-template-columns: 28px minmax(0, 3.2fr) minmax(130px, 1.1fr) 56px minmax(80px, 0.5fr) minmax(60px, 0.4fr) 24px;
+    }
+
+    .billing-item-row {
+        @media (width <= 900px) {
+            // Two columns, not one: this undoes the desktop template above, and the stacked
+            // `grid-template-areas` puts price beside qty. A single column leaves the second
+            // one implicit and `auto`, which lets qty starve price of its width.
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+}
+
+.billing-item-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 2.6fr) minmax(130px, 1.1fr) 56px minmax(140px, 0.9fr) minmax(60px, 0.4fr) 24px;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-3);
+    border-bottom: 1px solid var(--tblr-border-light);
+    align-items: start;
+    transition: background var(--tblr-transition-fast);
+
+    > div {
+        min-width: 0; // Prevent grid blowout
+    }
+
+    &:hover {
+        background: var(--tblr-gray-50);
+    }
+
+    &:last-child {
+        border-bottom: none;
+    }
+
+    .column-description {
+        min-width: 0; // Prevent grid blowout
+        overflow: hidden;
+
+        textarea {
+            min-height: 60px;
+            resize: vertical;
+            width: 100%;
+            max-width: 100%;
+        }
+    }
+
+    // The description is secondary to the name, and most lines never get one. A closed
+    // `<details>` keeps the common case to the single input it was before the name existed,
+    // and costs a click — not a trip elsewhere — when a line does need detail.
+
+    .line-description {
+        margin-top: 0.25rem;
+
+        > summary {
+            color: var(--tblr-secondary);
+            cursor: pointer;
+            font-size: 0.75rem;
+            list-style: none;
+            width: fit-content;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+
+            &::before {
+                content: '+';
+                margin-right: 0.25rem;
+            }
+
+            &:hover {
+                color: var(--tblr-primary);
+            }
+        }
+
+        &[open] > summary {
+            margin-bottom: 0.25rem;
+
+            &::before {
+                content: '−';
+            }
+        }
+    }
+
+    .column-price,
+    .column-qty,
+    .column-tax {
+
+        input,
+        select {
+            width: 100%;
+        }
+    }
+
+    .column-price {
+        // Slim down the leading currency-symbol addon (the "$"/"€" prefix)
+        // so it stops eating ~30% of the column's usable input width.
+
+        .input-group-text {
+            padding: 0.25rem 0.4rem;
+            font-size: var(--tblr-text-xs);
+            font-weight: var(--tblr-font-medium);
+            color: var(--tblr-text-muted);
+            background: var(--tblr-gray-50);
+            border-color: var(--tblr-border-light);
+        }
+
+        input {
+            min-width: 0;
+        }
+    }
+
+    .column-qty {
+
+        input {
+            text-align: center;
+        }
+    }
+
+    .column-total {
+        text-align: right;
+        padding-top: var(--tblr-space-1);
+
+        .item-total-value {
+            font-size: var(--tblr-text-sm);
+            font-weight: var(--tblr-font-semibold);
+            color: var(--tblr-text-primary);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .column-actions {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 0;
+    }
+
+    .column-drag {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        // Aligns the grip with the first line of the description, not the top of its box.
+        padding-top: var(--tblr-space-2);
+    }
+
+    // Quiet until the row is hovered or the handle is tabbed to, so a column of grips does
+    // not compete with the fields for attention.
+
+    .line-drag-handle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--tblr-radius-sm);
+        background: none;
+        color: var(--tblr-text-muted);
+        cursor: grab;
+        opacity: 0;
+        transition:
+            opacity var(--tblr-transition-fast),
+            background var(--tblr-transition-fast),
+            color var(--tblr-transition-fast);
+
+        &:hover {
+            background: var(--tblr-gray-100);
+            color: var(--tblr-text-primary);
+        }
+
+        &:active {
+            cursor: grabbing;
+        }
+
+        &:focus-visible {
+            opacity: 1;
+            outline: 2px solid var(--tblr-primary);
+            outline-offset: 1px;
+        }
+    }
+
+    &:hover .line-drag-handle {
+        opacity: 1;
+    }
+
+    .mobile-label {
+        display: none;
+    }
+
+    // Mobile responsive layout
+    @media (width <= 900px) {
+        display: grid;
+        position: relative;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+            'desc desc'
+            'price qty'
+            'tax tax'
+            'actions total';
+        gap: var(--tblr-space-3);
+        padding: var(--tblr-space-4);
+        margin-bottom: var(--tblr-space-3);
+        background: var(--tblr-gray-50);
+        border: 1px solid var(--tblr-border);
+        border-radius: var(--tblr-radius-md);
+
+        &:hover {
+            background: var(--tblr-gray-50);
+        }
+
+        &:last-child {
+            border-bottom: 1px solid var(--tblr-border);
+        }
+
+        .mobile-label {
+            display: block;
+            font-size: var(--tblr-text-xs);
+            font-weight: var(--tblr-font-semibold);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--tblr-text-muted);
+            margin-bottom: var(--tblr-space-1);
+        }
+
+        .column-description {
+            grid-area: desc;
+
+            textarea {
+                width: 100%;
+                min-height: 80px;
+            }
+        }
+
+        .column-price {
+            grid-area: price;
+
+            input {
+                width: 100%;
+            }
+        }
+
+        .column-qty {
+            grid-area: qty;
+
+            input {
+                width: 100%;
+            }
+        }
+
+        .column-tax {
+            grid-area: tax;
+
+            select {
+                width: 100%;
+            }
+        }
+
+        .column-actions {
+            grid-area: actions;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: var(--tblr-space-3);
+            border-top: 1px dashed var(--tblr-border);
+        }
+
+        // Out of the stacked flow and into the card's corner: the areas below have no column
+        // to spare, and there is no hover to reveal it on a touch screen.
+
+        .column-drag {
+            position: absolute;
+            top: var(--tblr-space-2);
+            right: var(--tblr-space-2);
+            padding-top: 0;
+        }
+
+        .line-drag-handle {
+            opacity: 1;
+        }
+
+        .column-total {
+            grid-area: total;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: var(--tblr-space-2);
+            padding-top: var(--tblr-space-3);
+            border-top: 1px dashed var(--tblr-border);
+
+            .mobile-label {
+                display: inline;
+                margin-bottom: 0;
+            }
+
+            .item-total-value {
+                font-size: var(--tblr-text-lg);
+                font-weight: var(--tblr-font-semibold);
+                color: var(--tblr-primary);
+            }
+        }
+    }
+}
+
+// Remove item button
+
+.remove-item-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 4px;
+    line-height: 1;
+    border: 1px solid var(--tblr-border);
+    background: var(--tblr-surface);
+    color: var(--tblr-text-muted);
+    border-radius: var(--tblr-radius-sm);
+    cursor: pointer;
+    transition: all var(--tblr-transition-fast);
+
+    svg {
+        width: 12px;
+        height: 12px;
+    }
+
+    &:hover {
+        color: var(--tblr-danger);
+        background: var(--tblr-danger-lighter);
+        border-color: var(--tblr-danger);
+    }
+
+    &:focus {
+        outline: 2px solid var(--tblr-primary);
+        outline-offset: 2px;
+    }
+}
+
+// Add item button
+
+.add-item-action {
+    padding-top: var(--tblr-space-4);
+    border-top: 1px dashed var(--tblr-border);
+}
+
+.add-item-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: var(--tblr-space-2);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-primary);
+    background: transparent;
+    border: 2px dashed var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+    cursor: pointer;
+    transition: all var(--tblr-transition-fast);
+
+    &:hover {
+        background: var(--tblr-primary-lighter);
+        border-color: var(--tblr-primary);
+        border-style: solid;
+    }
+}
+
+// "+ Add Item" and the "+ Add Product" picker share one row; the picker wraps below on narrow screens.
+
+.add-item-action-with-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--tblr-space-3);
+
+    .add-item-btn {
+        flex: 1 1 12rem;
+        width: auto;
+    }
+
+    .add-product-picker {
+        flex: 0 1 18rem;
+        min-width: 12rem;
+    }
+
+    .add-product-manage {
+        display: inline-block;
+        margin-top: var(--tblr-space-1);
+    }
+}
+
+// ============================================================================
+// PER-LINE MULTI-TAX (Stacked rows in the Tax column)
+// Each .line-tax-row uses a single-row flex layout:
+//   ┌─────────────────────────────────┬─────┐
+//   │ tax dropdown                    │  ×  │
+//   └─────────────────────────────────┴─────┘
+// Compound is a property of the underlying Tax rate (snapshotted into LineTax
+// via `snapshotFrom`) — there's no per-line override, so the form doesn't
+// expose it.
+// ============================================================================
+
+.line-tax-collection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-1);
+    min-width: 0;
+}
+
+.line-tax-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.line-tax-row {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-1);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+.line-tax-field-tax {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    select,
+    .form-select {
+        width: 100%;
+        min-width: 0;
+        padding: 4px 22px 4px 8px;
+        font-size: var(--tblr-text-xs);
+        line-height: 1.2;
+        background-position: right 6px center;
+        background-size: 12px;
+    }
+}
+
+.line-tax-actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+}
+
+.line-tax-remove-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 4px;
+    line-height: 1;
+    color: var(--tblr-text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--tblr-radius-sm);
+    cursor: pointer;
+    transition: color var(--tblr-transition-fast), background var(--tblr-transition-fast);
+
+    svg {
+        width: 12px;
+        height: 12px;
+    }
+
+    &:hover {
+        color: var(--tblr-danger);
+        background: rgba(var(--tblr-danger-rgb), 0.08);
+    }
+}
+
+.line-tax-add-btn {
+    align-self: flex-start;
+    padding: 2px 8px;
+    font-size: var(--tblr-text-xs);
+    font-weight: var(--tblr-font-medium);
+    line-height: 1.4;
+    color: var(--tblr-primary);
+    background: transparent;
+    border: 1px dashed var(--tblr-border);
+    border-radius: var(--tblr-radius-sm);
+    cursor: pointer;
+    transition: all var(--tblr-transition-fast);
+
+    &:hover {
+        color: var(--tblr-primary-dark);
+        border-color: var(--tblr-primary);
+        background: var(--tblr-primary-lighter);
+    }
+}
+
+// ============================================================================
+// INVOICE-LEVEL TAXES (Withholding & adjustments)
+// ============================================================================
+
+.billing-invoice-taxes {
+    margin-top: var(--tblr-space-4);
+    padding: var(--tblr-space-4) var(--tblr-space-6) var(--tblr-space-6);
+    border-top: 1px solid var(--tblr-border-light);
+    background: var(--tblr-gray-50);
+}
+
+.billing-invoice-taxes-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    margin-bottom: var(--tblr-space-3);
+}
+
+.billing-invoice-taxes-title {
+    font-size: var(--tblr-text-md);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    margin: 0;
+}
+
+.billing-invoice-taxes-subtitle {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: var(--tblr-text-sm);
+}
+
+.billing-invoice-taxes-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-3);
+    margin-bottom: var(--tblr-space-3);
+}
+
+.billing-invoice-tax-row {
+    display: grid;
+
+    // The direction select carries both a caret and a clear button, so a bare `1fr` collapses
+    // far enough for the longest option ("Informational") to run underneath them.
+    grid-template-columns: minmax(0, 2fr) minmax(10rem, 1fr) minmax(0, 3fr) auto;
+    gap: var(--tblr-space-3);
+    align-items: start;
+    padding: var(--tblr-space-3);
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+
+    @media (width <= 768px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+.invoice-tax-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-1);
+
+    .mobile-label {
+        display: none;
+        font-size: var(--tblr-text-xs);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--tblr-text-muted);
+
+        @media (width <= 768px) {
+            display: block;
+        }
+    }
+}
+
+.invoice-tax-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+// ============================================================================
+// TOTALS SIDEBAR (Sticky on Desktop)
+// ============================================================================
+
+.billing-totals-sidebar {
+    position: sticky;
+    top: var(--tblr-space-6);
+
+    @media (width <= 992px) {
+        position: static;
+    }
+}
+
+.billing-totals-card {
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    overflow: hidden;
+}
+
+.billing-totals-header {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4) var(--tblr-space-5);
+    background: var(--tblr-gray-50);
+    border-bottom: 1px solid var(--tblr-border-light);
+}
+
+.billing-totals-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--tblr-success-light) 0%, rgba(var(--tblr-success-rgb), 0.2) 100%);
+    border-radius: var(--tblr-radius-md);
+    color: var(--tblr-success);
+}
+
+.billing-totals-title {
+    font-size: var(--tblr-text-lg);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    margin: 0;
+}
+
+.billing-totals-body {
+    padding: var(--tblr-space-5);
+}
+
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--tblr-space-3) 0;
+
+    &:not(:last-child) {
+        border-bottom: 1px solid var(--tblr-border-light);
+    }
+}
+
+.totals-label {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-secondary);
+}
+
+.totals-value {
+    font-size: var(--tblr-text-base);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.totals-row-discount {
+    // A discount is a deduction, not an error. Quiet it down instead of flagging it red.
+
+    .totals-value {
+        color: var(--tblr-text-muted);
+    }
+}
+
+.totals-row-total {
+    padding-top: var(--tblr-space-4);
+    margin-top: var(--tblr-space-2);
+    border-top: 1px solid var(--tblr-border-dark);
+
+    .totals-label {
+        font-size: var(--tblr-text-lg);
+        font-weight: var(--tblr-font-semibold);
+        color: var(--tblr-text-primary);
+    }
+
+    // The grand total is informational, not a "Paid" state. Green only when the
+    // invoice is actually paid; on the edit screen this stays neutral text.
+
+    .totals-value {
+        font-size: var(--tblr-text-2xl);
+        font-weight: var(--tblr-font-bold);
+        color: var(--tblr-text-primary);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+    }
+}
+
+// Discount field in sidebar
+
+.discount-field {
+    margin-top: var(--tblr-space-4);
+    padding-top: var(--tblr-space-4);
+    border-top: 1px dashed var(--tblr-border);
+
+    .form-label {
+        font-size: var(--tblr-text-sm);
+        font-weight: var(--tblr-font-medium);
+        color: var(--tblr-text-secondary);
+    }
+}
+
+// ============================================================================
+// TERMS & NOTES COLLAPSIBLE SECTION
+// ============================================================================
+
+.billing-terms-section {
+    margin-top: var(--tblr-space-6);
+    background: var(--tblr-gray-50);
+    border: 1px dashed var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    overflow: hidden;
+
+    &[open] {
+        background: var(--tblr-surface);
+        border-style: solid;
+
+        .terms-summary {
+            border-bottom: 1px solid var(--tblr-border-light);
+        }
+
+        .terms-summary-icon {
+            transform: rotate(90deg);
+        }
+    }
+}
+
+.terms-summary {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4) var(--tblr-space-5);
+    cursor: pointer;
+    list-style: none;
+    transition: background var(--tblr-transition-fast);
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &:hover {
+        background: var(--tblr-gray-100);
+    }
+}
+
+.terms-summary-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--tblr-text-muted);
+    transition: transform var(--tblr-transition-fast);
+}
+
+.terms-summary-text {
+    flex: 1;
+}
+
+.terms-summary-title {
+    font-size: var(--tblr-text-base);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-primary);
+}
+
+
+.terms-content {
+    padding: var(--tblr-space-6);
+}
+
+.terms-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--tblr-space-4);
+
+    @media (width <= 768px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+// ============================================================================
+// FORM ACTIONS (Sticky Footer)
+// ============================================================================
+
+.billing-form-actions {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--tblr-surface);
+    border-top: 1px solid var(--tblr-border);
+    padding: var(--tblr-space-4) 0;
+    margin-top: var(--tblr-space-8);
+    z-index: 10;
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 5%);
+}
+
+.billing-form-actions-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 var(--tblr-space-4);
+}
+
+// Split button group for save actions
+
+.save-button-group {
+    box-shadow: var(--tblr-shadow-primary);
+    border-radius: var(--tblr-radius-md);
+
+    .btn-save-primary {
+        box-shadow: none;
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+
+        &:hover {
+            box-shadow: none;
+            transform: none;
+        }
+    }
+
+    .dropdown-toggle-split {
+        padding: var(--tblr-space-3) var(--tblr-space-3);
+        border-left: 1px solid rgb(255 255 255 / 20%);
+
+        &::after {
+            vertical-align: middle;
+        }
+    }
+
+    .dropdown-menu {
+        min-width: 180px;
+        padding: var(--tblr-space-2);
+        border-radius: var(--tblr-radius-md);
+        box-shadow: var(--tblr-shadow-lg);
+        border: 1px solid var(--tblr-border);
+    }
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-2);
+        padding: var(--tblr-space-2-5) var(--tblr-space-3);
+        border-radius: var(--tblr-radius-sm);
+        font-weight: var(--tblr-font-medium);
+        color: var(--tblr-text-primary);
+        transition: all var(--tblr-transition-fast);
+
+        svg {
+            color: var(--tblr-text-muted);
+            transition: color var(--tblr-transition-fast);
+        }
+
+        &:hover {
+            background: var(--tblr-primary-lighter);
+            color: var(--tblr-primary);
+
+            svg {
+                color: var(--tblr-primary);
+            }
+        }
+    }
+
+    &:hover {
+        box-shadow: var(--tblr-shadow-primary-lg);
+    }
+}
+
+// ============================================================================
+// MOBILE LINE ITEM CARDS
+// ============================================================================
+
+@media (width <= 768px) {
+
+    .billing-items-table {
+        display: none;
+    }
+
+    .billing-items-cards {
+        display: flex;
+        flex-direction: column;
+        gap: var(--tblr-space-4);
+    }
+}
+
+@media (width >= 769px) {
+
+    .billing-items-cards {
+        display: none;
+    }
+}
+
+.billing-item-card {
+    background: var(--tblr-gray-50);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+    padding: var(--tblr-space-4);
+    animation: billing-slide-in 0.2s ease-out;
+
+    &:focus-within {
+        border-color: rgba(var(--tblr-primary-rgb), 0.4);
+        box-shadow: 0 0 0 3px rgba(var(--tblr-primary-rgb), 0.08);
+    }
+}
+
+.billing-item-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--tblr-space-3);
+}
+
+.billing-item-card-number {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-muted);
+}
+
+.billing-item-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-3);
+}
+
+.billing-item-card-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: var(--tblr-space-3);
+}
+
+.billing-item-card-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: var(--tblr-space-3);
+    margin-top: var(--tblr-space-3);
+    border-top: 1px dashed var(--tblr-border);
+
+    .item-total-label {
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-muted);
+    }
+
+    .item-total-value {
+        font-size: var(--tblr-text-lg);
+        font-weight: var(--tblr-font-semibold);
+        color: var(--tblr-primary);
+    }
+}
+
+// ============================================================================
+// ANIMATIONS
+// ============================================================================
+
+@keyframes billing-slide-in {
+
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+// ============================================================================
+// RESPONSIVE ADJUSTMENTS
+// ============================================================================
+
+@media (width <= 768px) {
+
+    .billing-form-container {
+        padding: 0 var(--tblr-space-4);
+        padding-bottom: var(--tblr-space-20);
+    }
+
+    .billing-form-header {
+        margin-bottom: var(--tblr-space-4);
+        padding: var(--tblr-space-4) 0;
+    }
+
+    .billing-form-icon {
+        width: 48px;
+        height: 48px;
+    }
+
+    .billing-form-title {
+        font-size: 1.5rem;
+    }
+
+    .billing-details-section,
+    .billing-items-section,
+    .billing-totals-card {
+        border-radius: var(--tblr-radius-md);
+    }
+
+    .billing-form-actions-inner {
+        gap: var(--tblr-space-3);
+
+        .btn {
+            flex: 1;
+        }
+    }
+
+    .billing-id-display {
+        flex-wrap: wrap;
+
+        .billing-id-label,
+        .billing-id-value {
+            font-size: var(--tblr-text-xl);
+        }
+    }
+}
+
+
+// ============================================================================
+// RECURRING INVOICE STYLES
+// ============================================================================
+
+// Recurring Schedule Section (on create/edit page)
+
+.recurring-schedule-section {
+    margin-block: var(--tblr-space-6);
+    padding: var(--tblr-space-5);
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+
+    .section-header {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--tblr-space-3);
+        margin-block-end: var(--tblr-space-5);
+        padding-block-end: var(--tblr-space-4);
+        border-block-end: 1px solid var(--tblr-border-light);
+
+        .section-header-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: var(--tblr-radius-md);
+            background: linear-gradient(135deg, var(--tblr-primary) 0%, var(--tblr-primary-dark) 100%);
+            color: #ffffff;
+            flex-shrink: 0;
+        }
+
+        .section-header-content {
+            flex: 1;
+
+            .section-title {
+                font-size: var(--tblr-text-lg);
+                font-weight: var(--tblr-font-semibold);
+                color: var(--tblr-text-primary);
+                margin: 0 0 var(--tblr-space-1) 0;
+            }
+
+            .section-description {
+                font-size: var(--tblr-text-sm);
+                color: var(--tblr-text-secondary);
+                margin: 0;
+            }
+        }
+    }
+
+    .recurring-schedule-content {
+        display: flex;
+        flex-direction: column;
+        gap: var(--tblr-space-4);
+    }
+}
+
+// Recurring Options Wrapper - Style form fields rendered by DynamicFormBuilder
+
+.recurring-options-wrapper {
+    // Type field (radio buttons) - Make them visual cards
+
+    [id$='_type'], [id$='_endType'] {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--tblr-space-3);
+        margin-block-start: var(--tblr-space-2);
+
+        @media (width <= 768px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .form-check-label.required::after {
+            display: none;
+        }
+
+        > .form-check {
+            position: relative;
+            margin: 0;
+            padding: 0;
+
+            input[type='radio'] {
+                position: absolute;
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }
+
+            label {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: var(--tblr-space-1);
+                padding: var(--tblr-space-3);
+                border: 2px solid var(--tblr-border);
+                border-radius: var(--tblr-radius-md);
+                background: var(--tblr-surface);
+                transition: all 0.2s ease;
+                min-height: 70px;
+                cursor: pointer;
+                margin: 0;
+                font-size: var(--tblr-text-sm);
+                font-weight: var(--tblr-font-medium);
+                color: var(--tblr-text-primary);
+                text-align: center;
+            }
+
+            &:hover label {
+                border-color: var(--tblr-primary);
+                background: var(--tblr-primary-lighter);
+            }
+
+            input[type='radio']:checked + label {
+                border-color: var(--tblr-primary);
+                background: var(--tblr-primary);
+                color: #ffffff;
+            }
+        }
+    }
+
+    [id$='_endType'] {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+    }
+
+    // Days field for Weekly/Yearly (checkboxes for days/months) - Make them button toggles
+
+    [id$='_days'] {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+        gap: var(--tblr-space-2);
+        margin-block-start: var(--tblr-space-2);
+
+        @media (width <= 768px) {
+            grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+        }
+
+        > .form-check {
+            position: relative;
+            margin: 0;
+            padding: 0;
+
+            input[type='checkbox'] {
+                position: absolute;
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }
+
+            label {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                padding: var(--tblr-space-3) var(--tblr-space-2);
+                border: 2px solid var(--tblr-border);
+                border-radius: var(--tblr-radius-md);
+                background: var(--tblr-surface);
+                font-size: var(--tblr-text-sm);
+                font-weight: var(--tblr-font-medium);
+                color: var(--tblr-text-primary) !important;
+                transition: all 0.2s ease;
+                min-height: 44px;
+                text-align: center;
+                cursor: pointer;
+                margin: 0;
+                opacity: 1 !important;
+                visibility: visible !important;
+
+                // Ensure text content is visible
+
+                &::before,
+                &::after {
+                    content: none !important;
+                }
+            }
+
+            &:hover label {
+                border-color: var(--tblr-primary);
+                background: var(--tblr-primary-lighter);
+            }
+
+            input[type='checkbox']:checked + label {
+                border-color: var(--tblr-primary);
+                background: var(--tblr-primary);
+                color: #ffffff !important;
+            }
+        }
+    }
+}
+
+.recurring-frequency-display {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4);
+    background: linear-gradient(135deg, var(--tblr-primary-lighter) 0%, rgba(var(--tblr-primary-rgb), 0.05) 100%);
+    border: 1px solid rgba(var(--tblr-primary-rgb), 0.2);
+    border-radius: var(--tblr-radius-md);
+
+    .recurring-frequency-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background: var(--tblr-primary-light);
+        border-radius: var(--tblr-radius-md);
+        color: var(--tblr-primary);
+        flex-shrink: 0;
+    }
+
+    .recurring-frequency-text {
+        flex: 1;
+        font-size: var(--tblr-text-base);
+        color: var(--tblr-text-primary);
+
+        strong {
+            font-weight: var(--tblr-font-semibold);
+            color: var(--tblr-primary);
+        }
+    }
+}
+
+// Variable Help - Collapsible Info Box
+
+.recurring-variables-help {
+    margin-block-start: var(--tblr-space-3);
+    padding: var(--tblr-space-3);
+    border: 1px solid var(--tblr-info-light);
+    border-radius: var(--tblr-radius-md);
+    background: var(--tblr-info-lighter);
+
+    .variables-summary {
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-2);
+        font-size: var(--tblr-text-sm);
+        font-weight: var(--tblr-font-medium);
+        color: var(--tblr-info);
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        svg {
+            flex-shrink: 0;
+        }
+
+        &:hover {
+            color: var(--tblr-info-dark);
+        }
+    }
+
+    .variables-content {
+        margin-block-start: var(--tblr-space-3);
+        padding-block-start: var(--tblr-space-3);
+        border-block-start: 1px solid var(--tblr-info-light);
+
+        .variables-description {
+            font-size: var(--tblr-text-sm);
+            color: var(--tblr-text-secondary);
+            margin-block-end: var(--tblr-space-3);
+        }
+
+        .variables-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 var(--tblr-space-3) 0;
+
+            li {
+                display: flex;
+                align-items: baseline;
+                gap: var(--tblr-space-2);
+                padding: var(--tblr-space-2) 0;
+                font-size: var(--tblr-text-sm);
+                line-height: 1.6;
+
+                code {
+                    padding: 2px 8px;
+                    background: var(--tblr-surface);
+                    border: 1px solid var(--tblr-border);
+                    border-radius: var(--tblr-radius-sm);
+                    font-family: var(--tblr-font-mono);
+                    font-size: var(--tblr-text-xs);
+                    color: var(--tblr-primary);
+                    font-weight: var(--tblr-font-medium);
+                    white-space: nowrap;
+                }
+
+                .variable-description {
+                    color: var(--tblr-text-muted);
+                }
+            }
+        }
+
+        .variable-example {
+            padding: var(--tblr-space-3);
+            background: var(--tblr-surface);
+            border-inline-start: 3px solid var(--tblr-info);
+            border-radius: var(--tblr-radius-sm);
+            font-size: var(--tblr-text-sm);
+
+            strong {
+                color: var(--tblr-text-primary);
+                font-weight: var(--tblr-font-semibold);
+            }
+
+            .example-text {
+                display: block;
+                margin-block-start: var(--tblr-space-2);
+                color: var(--tblr-text-secondary);
+                font-family: var(--tblr-font-mono);
+                font-size: var(--tblr-text-xs);
+            }
+        }
+    }
+
+    &[open] .variables-summary {
+        margin-block-end: 0;
+    }
+}
+
+// ============================================================================
+// RECURRING INVOICE VIEW PAGE SIDEBAR
+// ============================================================================
+
+// Highlighted card (e.g., Recurring Schedule card)
+
+.invoice-sidebar-card-highlight {
+    border-left: 3px solid var(--tblr-primary);
+    background: linear-gradient(to right, rgba(var(--tblr-primary-rgb), 0.03), transparent);
+}
+
+// Recurring Schedule Grid (label | value pairs)
+
+.recurring-schedule-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-3);
+}
+
+.recurring-schedule-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: var(--tblr-space-2) 0;
+
+    &:not(:last-child) {
+        border-bottom: 1px solid var(--tblr-border-light);
+    }
+}
+
+.recurring-schedule-label {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-bold);
+    color: var(--tblr-text-secondary);
+}
+
+.recurring-schedule-value {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-primary);
+    text-align: right;
+}
+
+// Upcoming Occurrences List
+
+.occurrences-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.occurrence-item {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-3);
+    background: var(--tblr-gray-50);
+    border: 1px solid var(--tblr-border-light);
+    border-radius: var(--tblr-radius-md);
+    transition: all var(--tblr-transition-fast);
+
+    &:hover {
+        background: var(--tblr-surface);
+        border-color: rgba(var(--tblr-primary-rgb), 0.3);
+        transform: translateX(2px);
+    }
+}
+
+.occurrence-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--tblr-primary-lighter);
+    border-radius: var(--tblr-radius-md);
+    color: var(--tblr-primary);
+    flex-shrink: 0;
+}
+
+.occurrence-date {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-primary);
+}
+
+// Generated Invoices List
+
+.generated-invoices-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.generated-invoice-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-3);
+    background: var(--tblr-gray-50);
+    border: 1px solid var(--tblr-border-light);
+    border-radius: var(--tblr-radius-md);
+    transition: all var(--tblr-transition-fast);
+
+    &:hover {
+        background: var(--tblr-surface);
+        border-color: rgba(var(--tblr-primary-rgb), 0.3);
+    }
+}
+
+.generated-invoice-link {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    flex: 1;
+    min-width: 0;
+    text-decoration: none;
+    color: var(--tblr-text-primary);
+    transition: color var(--tblr-transition-fast);
+
+    &:hover {
+        color: var(--tblr-primary);
+
+        .generated-invoice-number {
+            color: var(--tblr-primary);
+        }
+    }
+}
+
+.generated-invoice-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: var(--tblr-success-lighter);
+    border-radius: var(--tblr-radius-sm);
+    color: var(--tblr-success);
+    flex-shrink: 0;
+}
+
+.generated-invoice-number {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    transition: color var(--tblr-transition-fast);
+}
+
+.generated-invoice-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    flex-shrink: 0;
+}
+
+.generated-invoice-total {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-secondary);
+    white-space: nowrap;
+}
+
+.view-all-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-3);
+    margin-top: var(--tblr-space-2);
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-primary);
+    text-decoration: none;
+    background: var(--tblr-primary-lighter);
+    border: 1px solid rgba(var(--tblr-primary-rgb), 0.2);
+    border-radius: var(--tblr-radius-md);
+    transition: all var(--tblr-transition-fast);
+
+    &:hover {
+        background: rgba(var(--tblr-primary-rgb), 0.15);
+        border-color: var(--tblr-primary);
+        transform: translateY(-1px);
+    }
+}

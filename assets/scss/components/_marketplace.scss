@@ -1,0 +1,215 @@
+/**
+ * SolidInvoice - Shared Marketplace Styles
+ *
+ * Common styles shared between PaymentBundle and NotificationBundle marketplace pages.
+ * Page-specific styles remain in payment-marketplace.scss and notification-marketplace.scss.
+ */
+
+// ============================================================================
+// MARKETPLACE PANEL - Left Side Sticky Panel
+// ============================================================================
+
+.marketplace-panel {
+    position: sticky;
+    top: var(--tblr-space-4);
+    max-height: calc(100vh - var(--tblr-space-16));
+    overflow-y: auto;
+    padding: var(--tblr-space-6);
+    background: var(--tblr-surface);
+    border-radius: var(--tblr-radius-lg);
+    border: 1px solid var(--tblr-border-light);
+    box-shadow: var(--tblr-shadow-sm);
+
+    &::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: var(--tblr-gray-100);
+        border-radius: var(--tblr-radius-full);
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: var(--tblr-gray-300);
+        border-radius: var(--tblr-radius-full);
+        transition: var(--tblr-transition-colors);
+
+        &:hover {
+            background: var(--tblr-gray-400);
+        }
+    }
+}
+
+.marketplace-header {
+
+    h5 {
+        font-size: var(--tblr-text-lg);
+        font-weight: 600;
+        color: var(--tblr-text-primary);
+        letter-spacing: -0.01em;
+    }
+
+    p {
+        line-height: 1.5;
+    }
+
+    .input-group {
+        box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+        border-radius: var(--tblr-radius-md);
+        overflow: hidden;
+
+        .input-group-text {
+            border-right: 0;
+            color: var(--tblr-text-muted);
+            background: var(--tblr-surface);
+        }
+
+        .form-control {
+            border-left: 0;
+            padding-left: 0;
+            background: var(--tblr-surface);
+
+            &:focus {
+                box-shadow: 0 0 0 3px rgba(var(--tblr-primary-rgb), 0.1);
+                border-color: var(--tblr-primary);
+            }
+
+            &::placeholder {
+                color: var(--tblr-text-muted);
+                opacity: 0.6;
+            }
+        }
+
+        &:has(.form-control:focus) {
+
+            .input-group-text {
+                border-color: var(--tblr-primary);
+            }
+        }
+    }
+}
+
+// ============================================================================
+// DELETE CONFIRMATION NESTED MODAL
+// ============================================================================
+
+.delete-confirmation-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 60%);
+    z-index: 1060;
+    animation: marketplace-fade-in 0.15s ease;
+    backdrop-filter: blur(4px);
+}
+
+.delete-confirmation-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1070;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--tblr-space-4);
+    animation: marketplace-fade-in 0.15s ease;
+}
+
+.delete-confirmation-container {
+    background: var(--tblr-surface);
+    border-radius: var(--tblr-radius-lg);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 25%);
+    width: 100%;
+    max-width: 480px;
+    animation: marketplace-scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.delete-confirmation-header {
+    padding: var(--tblr-space-6);
+    border-bottom: 1px solid var(--tblr-border);
+
+    h4 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--tblr-text-primary);
+    }
+
+    .delete-icon-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border-radius: var(--tblr-radius-md);
+        background: var(--tblr-danger-light);
+        flex-shrink: 0;
+    }
+}
+
+.delete-confirmation-body {
+    padding: var(--tblr-space-6);
+    color: var(--tblr-text-secondary);
+    line-height: 1.6;
+}
+
+.delete-confirmation-footer {
+    padding: var(--tblr-space-4) var(--tblr-space-6);
+    border-top: 1px solid var(--tblr-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--tblr-space-3);
+    background: var(--tblr-gray-50);
+    border-bottom-left-radius: var(--tblr-radius-lg);
+    border-bottom-right-radius: var(--tblr-radius-lg);
+}
+
+// ============================================================================
+// SHARED ANIMATIONS
+// ============================================================================
+
+@keyframes marketplace-fade-in {
+
+    from { opacity: 0; }
+
+    to { opacity: 1; }
+}
+
+@keyframes marketplace-slide-up {
+
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes marketplace-scale-in {
+
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+// ============================================================================
+// UTILITY
+// ============================================================================
+
+.badge-sm {
+    font-size: 0.625rem;
+    padding: 0.125rem 0.5rem;
+    font-weight: 500;
+    border-radius: var(--tblr-radius-sm);
+}
+
+.marketplace-search-clear {
+    z-index: 10;
+    right: 8px !important;
+}

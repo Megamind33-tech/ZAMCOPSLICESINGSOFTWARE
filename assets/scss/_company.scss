@@ -1,0 +1,292 @@
+/**
+ * Company Pages Styles
+ *
+ * Styles for company selection and creation pages
+ * All styles are scoped to .company-select-page and .company-create-page
+ * to avoid conflicts with other pages.
+ */
+
+// ============================================================================
+// Shared Styles (both select and create pages)
+// ============================================================================
+
+.company-select-page,
+.company-create-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+
+    // Application Header
+
+    .company-page-header {
+        background: var(--tblr-surface);
+        border-bottom: 1px solid var(--tblr-border);
+        box-shadow: var(--tblr-shadow-xs);
+    }
+
+    .company-page-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        img {
+            height: 48px;
+            width: auto;
+        }
+    }
+
+    .company-page-brand {
+
+        h1 {
+            font-weight: 700;
+            color: var(--tblr-text-primary);
+        }
+    }
+
+    // Page intro section (used by both select and create pages)
+
+    .company-page-intro {
+
+        h2 {
+            font-weight: 600;
+            color: var(--tblr-text-primary);
+            font-size: 1.75rem;
+        }
+
+        p {
+            font-size: 1.125rem;
+        }
+    }
+
+    .avatar-md {
+        width: 2.5rem;
+        height: 2.5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .avatar-lg {
+        width: 3.5rem;
+        height: 3.5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .avatar-2xl {
+        width: 4rem;
+        height: 4rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .avatar-xl {
+        width: 5rem;
+        height: 5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .avatar-initials {
+        font-weight: 600;
+        font-size: 1.25rem;
+        letter-spacing: -0.02em;
+    }
+
+    .form-hint {
+        font-size: 0.875rem;
+        color: var(--tblr-text-secondary);
+        display: flex;
+        align-items: center;
+    }
+
+    // Responsive adjustments
+    @media (width <= 767.98px) {
+
+        .avatar-lg {
+            width: 3rem;
+            height: 3rem;
+
+            svg {
+                width: 24px;
+                height: 24px;
+            }
+        }
+
+        .avatar-2xl {
+            width: 3rem;
+            height: 3rem;
+            font-size: 1rem;
+        }
+
+        .h2, h2 {
+            font-size: 1.5rem;
+        }
+    }
+}
+
+// ============================================================================
+// Company Selection Page
+// ============================================================================
+
+.company-select-page {
+    // Main Card Container
+
+    .card.shadow-sm {
+        box-shadow: var(--tblr-shadow-lg) !important;
+        border: none;
+        background: var(--tblr-surface);
+    }
+
+    // Company Cards
+
+    .card-company {
+        // A button, so the company is chosen with a POST: drop the browser's button look.
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        transition: var(--tblr-transition-all);
+        border: 2px solid var(--tblr-border);
+        background: var(--tblr-surface);
+        box-shadow: var(--tblr-shadow-md);
+        border-radius: var(--tblr-radius-lg);
+
+        &:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--tblr-shadow-xl);
+            border-color: var(--tblr-primary);
+
+            .company-arrow {
+                transform: translateX(4px);
+            }
+
+            h3 {
+                color: var(--tblr-primary);
+            }
+        }
+
+        &:active {
+            transform: translateY(-2px);
+        }
+    }
+
+    .company-avatar {
+        flex-shrink: 0;
+
+        .avatar {
+            box-shadow: var(--tblr-shadow-sm);
+        }
+
+        // Avatar with logo image
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            padding: var(--tblr-space-2);
+        }
+
+        // Avatar with initials. The dark step, not --tblr-primary: these are text at
+        // 20px/600, and white on --tblr-primary is 3.79:1. --tblr-primary-dark is 6.49:1.
+
+        .avatar.bg-primary {
+            background-color: var(--tblr-primary-dark) !important;
+            background-image: none !important;
+        }
+
+        // Avatar initials text - force white color
+
+        .avatar-initials,
+        .avatar.bg-primary span {
+            color: var(--tblr-text-inverse) !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
+
+    .company-arrow {
+        flex-shrink: 0;
+        transition: transform var(--tblr-duration-base) var(--tblr-ease-in-out);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .min-w-0 {
+        min-width: 0;
+    }
+
+    // Create Company Card
+
+    .card-create-company {
+        background: linear-gradient(135deg, rgba(var(--tblr-success-rgb), 0.05) 0%, rgba(var(--tblr-success-rgb), 0.02) 100%);
+        border: 2px dashed var(--tblr-border);
+        transition: var(--tblr-transition-all);
+
+        &:hover {
+            border-color: var(--tblr-success);
+            background: linear-gradient(135deg, rgba(var(--tblr-success-rgb), 0.08) 0%, rgba(var(--tblr-success-rgb), 0.04) 100%);
+        }
+    }
+
+    .w-md-auto {
+        width: auto !important;
+    }
+
+    @media (width >= 768px) {
+
+        .w-md-auto {
+            width: auto !important;
+        }
+    }
+}
+
+// ============================================================================
+// Company Creation Page
+// ============================================================================
+
+.company-create-page {
+
+    .form-smooth {
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--tblr-primary);
+            box-shadow: 0 0 0 0.25rem rgba(var(--tblr-primary-rgb), 0.1);
+        }
+    }
+
+    .card {
+        box-shadow: var(--tblr-shadow-lg);
+        border: none;
+    }
+
+    .alert {
+        border-radius: var(--tblr-radius-lg);
+        border: 1px solid transparent;
+
+        &.alert-info {
+            background-color: rgba(var(--tblr-info-rgb), 0.08);
+            border-color: rgba(var(--tblr-info-rgb), 0.2);
+        }
+
+        &.alert-warning {
+            background-color: rgba(var(--tblr-warning-rgb), 0.08);
+            border-color: rgba(var(--tblr-warning-rgb), 0.2);
+        }
+
+        &.alert-success {
+            background-color: rgba(var(--tblr-success-rgb), 0.08);
+            border-color: rgba(var(--tblr-success-rgb), 0.2);
+        }
+    }
+
+    .btn-primary {
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+}

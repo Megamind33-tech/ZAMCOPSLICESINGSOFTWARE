@@ -1,0 +1,560 @@
+/**
+ * SolidInvoice - Two-Factor Authentication Styles
+ *
+ * Modern 2FA configuration and login pages with elegant design.
+ * Matches the profile page patterns and Tabler design system.
+ */
+
+// ============================================================================
+// CONFIGURATION PAGE - 2FA SETTINGS SECTIONS
+// ============================================================================
+
+.two-factor-settings {
+
+    .form-page-sections {
+        gap: var(--tblr-space-5);
+    }
+}
+
+// Section Content Layout
+
+.two-factor-section-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tblr-space-4);
+    padding: var(--tblr-space-5);
+
+    @media (width <= 767.98px) {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: var(--tblr-space-4);
+    }
+}
+
+.two-factor-section-info {
+    flex: 1;
+}
+
+.two-factor-section-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    flex-shrink: 0;
+
+    @media (width <= 767.98px) {
+        width: 100%;
+        flex-direction: column;
+
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+}
+
+// ============================================================================
+// TOTP SETUP MODAL
+// ============================================================================
+
+.totp-setup-container {
+    padding: var(--tblr-space-4) 0;
+}
+
+.setup-steps {
+    display: flex;
+    justify-content: center;
+    gap: var(--tblr-space-3);
+    margin-bottom: var(--tblr-space-6);
+
+    @media (width <= 575.98px) {
+        flex-direction: column;
+        gap: var(--tblr-space-2);
+    }
+}
+
+.setup-steps .step {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-2) var(--tblr-space-4);
+    background: var(--tblr-gray-100);
+    border-radius: var(--tblr-radius-md);
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-muted);
+    transition: all var(--tblr-transition-base);
+
+    &.active {
+        background: var(--tblr-primary-light);
+        color: var(--tblr-primary);
+        box-shadow: var(--tblr-shadow-sm);
+    }
+
+    .step-number {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        background: currentcolor;
+        color: #ffffff;
+        border-radius: var(--tblr-radius-full);
+        font-size: var(--tblr-text-xs);
+        font-weight: var(--tblr-font-bold);
+        opacity: 0.8;
+    }
+
+    &.active .step-number {
+        opacity: 1;
+    }
+}
+
+.qr-code-container {
+    padding: var(--tblr-space-6);
+    background: var(--tblr-gray-50);
+    border-radius: var(--tblr-radius-lg);
+    margin-bottom: var(--tblr-space-5);
+
+    @media (width <= 575.98px) {
+        padding: var(--tblr-space-4);
+    }
+}
+
+.qr-code-image {
+    max-width: 300px;
+    width: 100%;
+    height: auto;
+    border: 2px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+    background: #ffffff;
+    padding: var(--tblr-space-3);
+    box-shadow: var(--tblr-shadow-sm);
+}
+
+.manual-entry-details {
+    text-align: center;
+
+    summary {
+        cursor: pointer;
+        color: var(--tblr-primary);
+        font-size: var(--tblr-text-sm);
+        font-weight: var(--tblr-font-medium);
+        user-select: none;
+        list-style: none;
+        padding: var(--tblr-space-2);
+        border-radius: var(--tblr-radius-md);
+        transition: background-color var(--tblr-transition-base);
+
+        &:hover {
+            background: rgba(var(--tblr-primary-rgb), 0.05);
+        }
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    .manual-entry-content {
+        margin-top: var(--tblr-space-3);
+        padding: var(--tblr-space-4);
+        background: #ffffff;
+        border: 1px solid var(--tblr-border);
+        border-radius: var(--tblr-radius-md);
+    }
+
+    .manual-entry-code {
+        display: block;
+        padding: var(--tblr-space-3);
+        background: var(--tblr-gray-50);
+        border: 1px solid var(--tblr-border);
+        border-radius: var(--tblr-radius-md);
+        font-size: var(--tblr-text-lg);
+        font-family: var(--tblr-font-mono);
+        letter-spacing: 0.1em;
+        word-break: break-all;
+        color: var(--tblr-text-primary);
+    }
+}
+
+// Verification Form
+
+.verification-form-container {
+    padding: var(--tblr-space-4) 0;
+}
+
+.verification-code-input {
+    font-family: var(--tblr-font-mono);
+    letter-spacing: 0.5em !important;
+    text-align: center;
+    font-size: 1.5rem !important;
+    padding: var(--tblr-space-4) !important;
+
+    &::placeholder {
+        letter-spacing: 0.3em;
+        opacity: 0.5;
+    }
+
+    &:focus {
+        letter-spacing: 0.5em !important;
+    }
+}
+
+// ============================================================================
+// BACKUP CODES MODAL
+// ============================================================================
+
+.backup-codes-modal-content {
+    padding: var(--tblr-space-2) 0;
+}
+
+.backup-codes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4);
+    background: var(--tblr-gray-50);
+    border-radius: var(--tblr-radius-lg);
+
+    @media (width <= 575.98px) {
+        grid-template-columns: 1fr;
+        gap: var(--tblr-space-2);
+    }
+}
+
+.backup-code-item {
+
+    code {
+        display: block;
+        padding: var(--tblr-space-3);
+        background: #ffffff;
+        border: 1px solid var(--tblr-border);
+        border-radius: var(--tblr-radius-md);
+        text-align: center;
+        font-size: var(--tblr-text-base);
+        font-weight: var(--tblr-font-medium);
+        font-family: var(--tblr-font-mono);
+        letter-spacing: 0.05em;
+        transition: all var(--tblr-transition-base);
+        color: var(--tblr-text-primary);
+
+        &:hover {
+            border-color: var(--tblr-primary);
+            box-shadow: var(--tblr-ring-primary);
+            transform: translateY(-2px);
+        }
+    }
+}
+
+// ============================================================================
+// LOGIN PAGES - 2FA VERIFICATION
+// ============================================================================
+
+.two-factor-login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tblr-gray-50);
+    padding: var(--tblr-space-4);
+}
+
+.two-factor-login-card {
+
+    .card {
+        border: none;
+        box-shadow: 0 4px 20px rgb(0 0 0 / 8%);
+        overflow: hidden;
+    }
+
+    .card-status-top {
+        height: 4px;
+        background: var(--tblr-primary);
+    }
+
+    .card-body {
+        padding: var(--tblr-space-8) var(--tblr-space-6);
+
+        @media (width <= 575.98px) {
+            padding: var(--tblr-space-6) var(--tblr-space-4);
+        }
+    }
+}
+
+// Avatar Icon
+
+.two-factor-avatar {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto var(--tblr-space-4);
+    background: linear-gradient(135deg, var(--tblr-primary-light) 0%, rgba(var(--tblr-primary-rgb), 0.15) 100%);
+    border-radius: var(--tblr-radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tblr-primary);
+    box-shadow: 0 4px 12px rgba(var(--tblr-primary-rgb), 0.2);
+
+    &.two-factor-avatar-success {
+        background: linear-gradient(135deg, rgba(var(--tblr-success-rgb), 0.2) 0%, rgba(var(--tblr-success-rgb), 0.1) 100%);
+        color: var(--tblr-success);
+        box-shadow: 0 4px 12px rgba(var(--tblr-success-rgb), 0.2);
+    }
+}
+
+// Login Heading
+
+.two-factor-login-title {
+    font-size: 1.5rem;
+    font-weight: var(--tblr-font-bold);
+    color: var(--tblr-text-primary);
+    margin-bottom: var(--tblr-space-2);
+    text-align: center;
+}
+
+.two-factor-login-description {
+    font-size: var(--tblr-text-base);
+    color: var(--tblr-text-muted);
+    margin-bottom: var(--tblr-space-6);
+    text-align: center;
+}
+
+// Verification Code Input (for login pages)
+
+.two-factor-code-input {
+    font-family: var(--tblr-font-mono);
+    letter-spacing: 0.5em;
+    text-align: center;
+    font-size: 1.75rem !important;
+    padding: var(--tblr-space-4) var(--tblr-space-3) !important;
+    border: 2px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    transition: all var(--tblr-transition-base);
+
+    &::placeholder {
+        letter-spacing: 0.3em;
+        opacity: 0.4;
+    }
+
+    &:focus {
+        border-color: var(--tblr-primary);
+        box-shadow: 0 0 0 4px rgba(var(--tblr-primary-rgb), 0.1);
+        letter-spacing: 0.5em !important;
+    }
+
+    @media (width <= 575.98px) {
+        font-size: 1.5rem !important;
+        padding: var(--tblr-space-3) !important;
+    }
+}
+
+// Form Hint
+
+.two-factor-form-hint {
+    text-align: center;
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    margin-top: var(--tblr-space-2);
+
+    a {
+        color: var(--tblr-primary);
+        text-decoration: none;
+        font-weight: var(--tblr-font-medium);
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+// Trust Device Option
+
+.trust-device-option {
+    padding: var(--tblr-space-3);
+    background: rgba(var(--tblr-info-rgb), 0.05);
+    border: 1px solid rgba(var(--tblr-info-rgb), 0.2);
+    border-radius: var(--tblr-radius-md);
+    margin: var(--tblr-space-4) 0;
+
+    .form-check {
+        margin: 0;
+    }
+
+    .form-check-input {
+        margin-top: 0.15em;
+    }
+
+    .form-check-label {
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-primary);
+        font-weight: var(--tblr-font-medium);
+        cursor: pointer;
+    }
+}
+
+// Alternative Methods Section
+
+.alternative-methods {
+    padding-top: var(--tblr-space-4);
+    margin-top: var(--tblr-space-4);
+    border-top: 1px solid var(--tblr-border);
+    text-align: center;
+
+    .alternative-methods-title {
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-muted);
+        margin-bottom: var(--tblr-space-3);
+    }
+
+    .alternative-methods-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--tblr-space-2);
+    }
+
+    .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+// Security Notice
+
+.two-factor-security-notice {
+    text-align: center;
+    margin-top: var(--tblr-space-4);
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--tblr-space-2);
+}
+
+// Email Resend Section
+
+.email-resend-section {
+    text-align: center;
+    margin-top: var(--tblr-space-4);
+    padding: var(--tblr-space-3);
+    background: rgba(var(--tblr-info-rgb), 0.05);
+    border-radius: var(--tblr-radius-md);
+    border: 1px solid rgba(var(--tblr-info-rgb), 0.2);
+
+    .resend-text {
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-secondary);
+        margin-bottom: var(--tblr-space-2);
+    }
+
+    .resend-link {
+        color: var(--tblr-primary);
+        text-decoration: none;
+        font-weight: var(--tblr-font-medium);
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .expiry-warning {
+        font-size: var(--tblr-text-xs);
+        color: var(--tblr-warning);
+        margin-top: var(--tblr-space-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--tblr-space-1);
+    }
+}
+
+// ============================================================================
+// RESPONSIVE DESIGN
+// ============================================================================
+
+@media (width <= 767.98px) {
+
+    .totp-setup-container {
+        padding: var(--tblr-space-2) 0;
+    }
+
+    .setup-steps {
+        margin-bottom: var(--tblr-space-4);
+    }
+
+    .qr-code-container {
+        padding: var(--tblr-space-4);
+        margin-bottom: var(--tblr-space-4);
+    }
+
+    .qr-code-image {
+        max-width: 250px;
+    }
+
+    .verification-form-container {
+        padding: var(--tblr-space-3) 0;
+    }
+
+    .backup-codes-grid {
+        padding: var(--tblr-space-3);
+    }
+}
+
+@media (width <= 575.98px) {
+
+    .qr-code-image {
+        max-width: 200px;
+    }
+
+    .two-factor-login-card .card-body {
+        padding: var(--tblr-space-6) var(--tblr-space-4);
+    }
+
+    .two-factor-avatar {
+        width: 64px;
+        height: 64px;
+    }
+
+    .two-factor-login-title {
+        font-size: 1.25rem;
+    }
+
+    .two-factor-login-description {
+        font-size: var(--tblr-text-sm);
+    }
+}
+
+// ============================================================================
+// ACCESSIBILITY IMPROVEMENTS
+// ============================================================================
+
+// Focus visible styles
+
+.backup-code-item code:focus-visible,
+.manual-entry-details summary:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 2px;
+}
+
+// High contrast mode support
+@media (prefers-contrast: high) {
+
+    .qr-code-image {
+        border-width: 3px;
+    }
+
+    .backup-code-item code {
+        border-width: 2px;
+    }
+}
+
+// Reduced motion support
+@media (prefers-reduced-motion: reduce) {
+
+    .backup-code-item code,
+    .setup-steps .step,
+    .manual-entry-details summary,
+    .two-factor-code-input {
+        transition: none;
+    }
+}

@@ -1,0 +1,210 @@
+/**
+ * Onboarding Checklist - Dashboard widget
+ *
+ * The first component a new user meets. Priorities, in order:
+ *   1. Convey state (todo / done / hovered / focused). Never decoration.
+ *   2. Stay on the SolidInvoice design system - `--tblr-*` tokens only.
+ *   3. Read correctly whether a row is an <a> (actionable) or a <span> (done).
+ *
+ * Structure comes from Tabler (`card`, `card-stamp`, `card-link-pop`,
+ * `offcanvas`, `visually-hidden`). This file only adds what Tabler does not
+ * already provide - it does not restate or fight it.
+ */
+
+// ============================================================================
+// SUCCESS CARD - all steps complete
+// ============================================================================
+
+// Matches `<div class="card card-active">`. Not interactive (its only control
+// is the dismiss button inside), so it gets no hover state - a lift here would
+// be a false affordance. A flat success tint plus a full 1px border carries
+// the state; the card keeps Tabler's resting `shadow-sm`.
+
+.card.card-active {
+    border-color: var(--tblr-success);
+    background: var(--tblr-success-lighter);
+}
+
+// Decorative watermark behind the card title (Tabler `.card-stamp`).
+
+.card-stamp-icon {
+    opacity: 0.15;
+}
+
+// ============================================================================
+// CHECKLIST ITEMS
+// ============================================================================
+
+.checklist-items-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2-5);
+}
+
+// Renders as <a> while incomplete and <span> once complete, so every
+// interactive style is gated behind `:not(.completed)`.
+
+.checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4);
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+    text-decoration: none;
+    color: inherit;
+    transition:
+        color var(--tblr-duration-fast) var(--tblr-ease-out),
+        background-color var(--tblr-duration-fast) var(--tblr-ease-out),
+        border-color var(--tblr-duration-fast) var(--tblr-ease-out),
+        box-shadow var(--tblr-duration-fast) var(--tblr-ease-out);
+
+    // Hover and focus resolve to the same surface so pointer and keyboard
+    // users are shown the same target; focus adds the halo below.
+
+    &:not(.completed):is(:hover, :focus-visible) {
+        background: var(--tblr-primary-lighter);
+        border-color: var(--tblr-primary);
+
+        .checklist-item-action {
+            color: var(--tblr-primary);
+        }
+    }
+
+    // Focus Halo. `--tblr-ring-primary` is a 15%-alpha green (~1.1:1 on white)
+    // and cannot carry a focus indicator on its own, so the border shifts to
+    // full `--tblr-primary` alongside it to meet WCAG 2.1 SC 2.4.11.
+
+    &:not(.completed):focus-visible {
+        outline: none;
+        box-shadow: var(--tblr-ring-primary);
+    }
+
+    // Done. Signalled by tint + strikethrough + weight drop + de-emphasis, so
+    // it survives without hue. The programmatic signal is A5's
+    // visually-hidden status text, not anything in here.
+
+    &.completed {
+        background: var(--tblr-success-lighter);
+        border-color: var(--tblr-success-light);
+        cursor: default;
+
+        .item-name {
+            color: var(--tblr-text-muted);
+            font-weight: var(--tblr-font-normal);
+            text-decoration: line-through;
+        }
+
+        .item-icon {
+            color: var(--tblr-text-light);
+        }
+
+        // Nothing left to navigate to.
+
+        .checklist-item-action {
+            display: none;
+        }
+    }
+}
+
+// Completion marker. Green check when done; a neutral ring when not.
+
+.checklist-item-icon {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: var(--tblr-space-0-5);
+    color: var(--tblr-success);
+}
+
+.checklist-item:not(.completed) .checklist-item-icon {
+    color: var(--tblr-gray-400);
+}
+
+.checklist-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.checklist-item-header {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    margin-bottom: var(--tblr-space-1);
+}
+
+// Scoped to the row: `item-icon` / `item-name` are too generic to own globally.
+
+.checklist-item .item-icon {
+    display: flex;
+    align-items: center;
+    color: var(--tblr-primary);
+}
+
+.checklist-item .item-name {
+    font-size: var(--tblr-text-base);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+}
+
+.checklist-item-description {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    margin: 0;
+    line-height: var(--tblr-leading-normal);
+}
+
+// Always visible, not hover-revealed: hover never fires on touch, so a
+// hover-only affordance is invisible to half the users who need it.
+
+.checklist-item-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-top: var(--tblr-space-0-5);
+    color: var(--tblr-text-light);
+}
+
+// ============================================================================
+// OFFCANVAS PANEL
+// ============================================================================
+
+.onboarding-offcanvas {
+    width: 420px;
+    max-width: 100%;
+}
+
+// Progress summary card at the top of the panel. Scoped to this widget - the
+// unscoped `.offcanvas-body .card` it replaces would restyle every card in
+// every offcanvas in the app.
+
+.onboarding-offcanvas .offcanvas-body .card {
+    border: 1px solid var(--tblr-border-light);
+    background: var(--tblr-primary-lighter);
+    box-shadow: var(--tblr-shadow-sm);
+}
+
+.onboarding-progress-label {
+    min-width: 3rem;
+}
+
+// ============================================================================
+// ACCESSIBILITY
+// ============================================================================
+
+// No motion survives in this file - no transforms, no keyframes. What is left
+// is a 150ms colour/shadow cross-fade, which is not vestibular. This block is
+// defensive only, and is pointed at a selector that actually exists.
+@media (prefers-reduced-motion: reduce) {
+
+    .checklist-item {
+        transition: none;
+    }
+}

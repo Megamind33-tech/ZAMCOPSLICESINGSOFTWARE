@@ -1,0 +1,91 @@
+name: Adhoc Pre-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to release from (e.g. 3.2.x)"
+        required: true
+        type: string
+      version:
+        description: "Pre-release version string (e.g. 3.2.0-alpha1, 3.2.0-rc2)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  pre-release:
+    name: "Bump version and create pre-release"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        with:
+          egress-policy: audit
+          allowed-endpoints: >
+            api.github.com:443
+            archive.ubuntu.com:80
+            auth.docker.io:443
+            bun.sh:443
+            github.com:443
+            objects.githubusercontent.com:443
+            packagist.org:443
+            ppa.launchpadcontent.net:443
+            production.cloudflare.docker.com:443
+            registry-1.docker.io:443
+            registry.yarnpkg.com:443
+            repo.packagist.org:443
+            raw.githubusercontent.com:443
+            security.ubuntu.com:80
+            uploads.github.com:443
+
+      - name: Validate version is a pre-release string
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-.+$ ]] || {
+            echo "Error: version must match X.Y.Z-<suffix> (e.g. 3.0.0-alpha1). Plain semver versions are not allowed here."
+            exit 1
+          }
+
+      - name: Checkout
+        uses: "actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0"
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 1
+          token: ${{ secrets.GH_ACCESS_TOKEN }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: 8.5
+          extensions: intl, gd, mysql, pdo_mysql, soap, zip, :xdebug
+          coverage: none
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Install jq
+        run: sudo apt-get install jq
+
+      - name: Bump version
+        env:
+          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          RELEASE: 1
+          INPUT_BRANCH: ${{ inputs.branch }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: "./scripts/bump_version.sh $INPUT_BRANCH $INPUT_VERSION"
+
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          gh release create "$INPUT_VERSION" \
+            --prerelease \
+            --target "$INPUT_BRANCH" \
+            --generate-notes

@@ -1,0 +1,59 @@
+{#
+# This file is part of SolidInvoice package.
+#
+# (c) Pierre du Plessis <open-source@solidworx.co>
+#
+# This source file is subject to the MIT license that is bundled
+# with this source code in the file LICENSE.
+#}
+
+{% extends '@Ui/Security/login.html.twig' %}
+
+{% block page_title %}{{ app_name }} - {{ "security.login.login"|trans }}{% endblock page_title %}
+
+{% block stylesheets %}
+    {{ parent() }}
+
+    {{ encore_entry_link_tags('app') }}
+    {{ encore_entry_link_tags('login') }}
+{% endblock stylesheets %}
+
+{% block social_login %}
+    {% toggle 'google_oauth_login' %}
+        <div class="hr-text">{{ 'security.login.or'|trans }}</div>
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col">
+                    <a href="{{ path('_oauth_connect', {'service': 'google' }) }}" class="btn btn-outline-secondary w-100">
+                        {{ ux_icon('tabler:brand-google', {width: 24, height: 24}) }}
+                        {{ 'security.login.login_with_google'|trans }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endtoggle %}
+{% endblock social_login %}
+
+{% block brand %}
+    <span class="text-white h1">
+        {{ app_logo(showDefault: true, showOnlyAppIcon: true) }} {{ app_name }}
+    </span>
+
+{% endblock brand %}
+
+{% block content %}
+
+    {{ parent() }}
+
+    {% toggle 'allow_registration' %}
+        <div class="text-center text-secondary mt-3 bg-white p-2">
+            {{ 'security.login.no_account'|trans }}
+            <a href="{{ path('_register') }}" tabindex="-1">
+                {{ 'security.login.register_now'|trans }}
+            </a>
+        </div>
+    {% endtoggle %}
+
+    {{ include('@SolidInvoiceUser/Security/_photo_credit.html.twig') }}
+{% endblock content %}

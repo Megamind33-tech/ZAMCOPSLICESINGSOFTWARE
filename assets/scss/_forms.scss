@@ -1,0 +1,611 @@
+/**
+ * SolidInvoice Design System - Form Styles
+ *
+ * Generic form component styles for the entire application.
+ * Uses design system tokens for consistent styling.
+ */
+
+// ============================================================================
+// FORM CONTROL BASE STYLES
+// ============================================================================
+
+.form-control,
+.form-select {
+    border-radius: var(--tblr-input-radius);
+    border-color: var(--tblr-input-border);
+    padding: var(--tblr-input-padding-y) var(--tblr-input-padding-x);
+    font-size: var(--tblr-text-base);
+    transition: border-color var(--tblr-transition-fast),
+                box-shadow var(--tblr-transition-fast);
+
+    &:focus {
+        border-color: var(--tblr-input-focus-border);
+        box-shadow: var(--tblr-input-focus-ring);
+    }
+
+    &::placeholder {
+        color: var(--tblr-text-light);
+    }
+}
+
+// Tom Select marks a control that holds a selection with `.full`, and Tabler tints those with
+// the page background — which reads as a disabled field next to the white inputs beside it.
+// A select that has an answer is not a different kind of control to one that does not.
+
+.ts-wrapper.full .ts-control {
+    background-color: var(--tblr-surface);
+}
+
+// These cards clip with `overflow: hidden` to keep their header inside the rounded corners, and
+// Tom Select positions its dropdown inside the card, so a select near the bottom edge opened into
+// a sliver. Stop clipping only while a dropdown is open.
+
+:is(.form-page-section, .address-card, .billing-items-section, .billing-terms-section):has(.ts-wrapper.dropdown-active) {
+    overflow: visible;
+}
+
+// ============================================================================
+// FORM LABELS
+// ============================================================================
+
+.form-label {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-secondary);
+    margin-bottom: var(--tblr-space-2);
+
+    // Required indicator
+
+    &.required::after {
+        content: ' *';
+        color: var(--tblr-danger);
+    }
+}
+
+// ============================================================================
+// FORM FIELD WRAPPER
+// ============================================================================
+
+.form-field {
+
+    .form-label {
+        font-weight: var(--tblr-font-medium);
+        color: var(--tblr-body-color);
+        margin-bottom: var(--tblr-space-2);
+    }
+
+    .form-control,
+    .form-select {
+        border-color: var(--tblr-border);
+        transition: border-color var(--tblr-transition-fast),
+                    box-shadow var(--tblr-transition-fast);
+
+        &:focus {
+            border-color: var(--tblr-primary);
+            box-shadow: var(--tblr-ring-primary);
+        }
+    }
+
+    .input-group-text {
+        background-color: var(--tblr-gray-50);
+        border-color: var(--tblr-border);
+        color: var(--tblr-text-muted);
+    }
+}
+
+// ============================================================================
+// FORM HELP TEXT
+// ============================================================================
+
+.form-help,
+.form-text,
+.form-help-text {
+    color: var(--tblr-text-muted);
+    font-size: var(--tblr-text-sm);
+    line-height: var(--tblr-leading-normal);
+    margin-top: var(--tblr-space-1);
+
+    small {
+        font-size: inherit;
+    }
+}
+
+// ============================================================================
+// TOGGLE SWITCH (Checkbox as Switch)
+// ============================================================================
+
+.form-switch-field {
+    padding: var(--tblr-space-3-5) var(--tblr-space-4);
+    background-color: var(--tblr-gray-50);
+    border-radius: var(--tblr-radius-md);
+    border: 1px solid var(--tblr-border);
+    transition: border-color var(--tblr-transition-fast),
+                background-color var(--tblr-transition-fast);
+
+    &:hover {
+        border-color: rgba(var(--tblr-primary-rgb), 0.3);
+        background-color: var(--tblr-primary-lighter);
+    }
+}
+
+.form-switch-wrapper {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    margin-bottom: 0;
+
+    .form-check-input {
+        width: 2.5rem;
+        height: 1.25rem;
+        margin-top: 0;
+        cursor: pointer;
+        background-color: var(--tblr-gray-300);
+        border: none;
+        transition: background-color var(--tblr-transition-fast);
+
+        &:checked {
+            background-color: var(--tblr-primary);
+        }
+
+        &:focus {
+            box-shadow: var(--tblr-ring-primary);
+        }
+    }
+
+    .form-check-label {
+        font-weight: var(--tblr-font-medium);
+        cursor: pointer;
+        margin-bottom: 0;
+        margin-left: 0.5rem;
+        flex: 1;
+    }
+}
+
+// ============================================================================
+// INPUT WITH ICON (Input Groups)
+// ============================================================================
+
+.input-icon-group {
+
+    .input-group-text {
+        background-color: var(--tblr-gray-50);
+        border-color: var(--tblr-border);
+        color: var(--tblr-text-muted);
+
+        svg {
+            width: 18px;
+            height: 18px;
+        }
+    }
+
+    .form-control {
+        border-left: none;
+
+        &:focus {
+            border-color: var(--tblr-primary);
+            box-shadow: var(--tblr-ring-primary);
+
+            ~ .input-group-text,
+            + .input-group-text {
+                border-color: var(--tblr-primary);
+            }
+        }
+    }
+
+    // When icon is on the left
+
+    .input-group-text:first-child {
+        border-right: none;
+
+        + .form-control {
+            border-left: none;
+        }
+    }
+}
+
+// ============================================================================
+// VALIDATION BUTTON IN INPUT GROUP
+// ============================================================================
+
+.input-validate-group {
+
+    .btn-validate {
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-1-5);
+        font-size: var(--tblr-text-sm);
+
+        svg {
+            width: 16px;
+            height: 16px;
+        }
+    }
+}
+
+// ============================================================================
+// FORM GROUPS (Nested/Grouped Fields)
+// ============================================================================
+
+.form-group-card {
+    padding: var(--tblr-space-5);
+    background-color: var(--tblr-gray-50);
+    border-radius: var(--tblr-radius-lg);
+    border: 1px solid var(--tblr-border);
+
+    .form-group-header {
+        margin-bottom: var(--tblr-space-4);
+    }
+
+    .form-group-title {
+        font-size: var(--tblr-text-base);
+        font-weight: var(--tblr-font-semibold);
+        color: var(--tblr-body-color);
+        margin: 0;
+    }
+
+    .form-group-content {
+
+        .mb-3:last-child,
+        .mb-4:last-child {
+            margin-bottom: 0 !important;
+        }
+    }
+}
+
+// ============================================================================
+// ADDRESS WIDGET
+// ============================================================================
+
+.address-widget {
+
+    .card-body {
+        padding: var(--tblr-space-4);
+    }
+
+    .form-label {
+        font-size: var(--tblr-text-sm);
+        font-weight: var(--tblr-font-medium);
+    }
+
+    .form-control,
+    .form-select {
+        font-size: var(--tblr-text-base);
+    }
+}
+
+// ============================================================================
+// FORM VALIDATION STATES
+// ============================================================================
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+    border-color: var(--tblr-danger);
+    padding-right: calc(1.5em + 0.75rem);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23ef4444'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23ef4444' stroke='none'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+
+    &:focus {
+        border-color: var(--tblr-danger);
+        box-shadow: var(--tblr-ring-danger);
+    }
+}
+
+.form-control.is-valid,
+.form-select.is-valid {
+    border-color: var(--tblr-success);
+
+    &:focus {
+        border-color: var(--tblr-success);
+        box-shadow: 0 0 0 3px rgb(16 185 129 / 15%);
+    }
+}
+
+.invalid-feedback {
+    color: var(--tblr-danger);
+    font-size: var(--tblr-text-sm);
+    margin-top: var(--tblr-space-1-5);
+}
+
+.valid-feedback {
+    color: var(--tblr-success);
+    font-size: var(--tblr-text-sm);
+    margin-top: var(--tblr-space-1-5);
+}
+
+// ============================================================================
+// FILE UPLOAD / DROPZONE STYLING
+// ============================================================================
+
+.file-upload-area {
+    border: 2px dashed var(--tblr-gray-300);
+    border-radius: var(--tblr-radius-md);
+    padding: var(--tblr-space-6);
+    text-align: center;
+    background: var(--tblr-surface);
+    transition: border-color var(--tblr-transition-fast),
+                background-color var(--tblr-transition-fast);
+    cursor: pointer;
+
+    &:hover,
+    &.dragover {
+        border-color: var(--tblr-primary);
+        background-color: var(--tblr-primary-lighter);
+    }
+
+    .upload-icon {
+        color: var(--tblr-text-light);
+        margin-bottom: var(--tblr-space-2);
+
+        svg {
+            width: 32px;
+            height: 32px;
+        }
+    }
+
+    .upload-text {
+        color: var(--tblr-text-muted);
+        font-size: var(--tblr-text-sm);
+    }
+
+    .upload-hint {
+        color: var(--tblr-text-light);
+        font-size: var(--tblr-text-xs);
+        margin-top: var(--tblr-space-1);
+    }
+}
+
+// Symfony UX Dropzone styling
+
+.dropzone {
+    border: 2px dashed var(--tblr-gray-300);
+    border-radius: var(--tblr-radius-md);
+    padding: var(--tblr-space-4);
+    text-align: center;
+    background: var(--tblr-surface);
+    transition: border-color var(--tblr-transition-fast),
+                background-color var(--tblr-transition-fast);
+    min-height: auto;
+
+    &:hover,
+    &.dropzone-dragover {
+        border-color: var(--tblr-primary);
+        background-color: var(--tblr-primary-lighter);
+    }
+}
+
+// ============================================================================
+// SECTION TITLES (For organized forms)
+// ============================================================================
+
+.form-section-title {
+    font-size: var(--tblr-text-md);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-body-color);
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    margin-bottom: var(--tblr-space-4);
+
+    svg,
+    i {
+        color: var(--tblr-primary);
+        opacity: 0.9;
+        width: 20px;
+        height: 20px;
+    }
+}
+
+// ============================================================================
+// FORM ACTIONS (Card footer with buttons)
+// ============================================================================
+
+/**
+ * Standard Form Actions Pattern:
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ [Cancel (ghost)]                      [Save (primary + icon)]│
+ * └─────────────────────────────────────────────────────────────┘
+ *
+ * - Cancel: Left side OR ghost style
+ * - Save: Right side, primary style, with save icon
+ */
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4) var(--tblr-space-6);
+    background: var(--tblr-gray-50);
+    border-top: 1px solid var(--tblr-border-light);
+
+    // When used in a card footer
+
+    .card-footer & {
+        padding: 0;
+        background: transparent;
+        border-top: none;
+    }
+
+    // Spread buttons (cancel left, save right)
+
+    &.form-actions-spread {
+        justify-content: space-between;
+    }
+}
+
+// ============================================================================
+// INLINE FORM
+// ============================================================================
+
+.form-inline {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    flex-wrap: wrap;
+
+    .form-control,
+    .form-select {
+        width: auto;
+    }
+}
+
+// ============================================================================
+// HORIZONTAL FORM
+// ============================================================================
+
+.form-horizontal {
+
+    .form-group,
+    .mb-3,
+    .mb-4 {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: var(--tblr-space-4);
+        align-items: start;
+
+        @media (width <= 768px) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .form-label {
+        padding-top: var(--tblr-space-2-5);
+        margin-bottom: 0;
+        text-align: right;
+
+        @media (width <= 768px) {
+            text-align: left;
+            padding-top: 0;
+        }
+    }
+}
+
+// ============================================================================
+// COMPACT FORM
+// ============================================================================
+
+.form-compact {
+
+    .mb-3,
+    .mb-4 {
+        margin-bottom: var(--tblr-space-3) !important;
+    }
+
+    .form-control,
+    .form-select {
+        padding: var(--tblr-space-2) var(--tblr-space-3);
+        font-size: var(--tblr-text-sm);
+    }
+
+    .form-label {
+        font-size: var(--tblr-text-xs);
+        margin-bottom: var(--tblr-space-1);
+    }
+}
+
+// ============================================================================
+// GLOBAL BUTTON ENHANCEMENTS
+// ============================================================================
+
+// Tabler's .btn already sets display: inline-flex and align-items: center,
+// but does not set gap. Add consistent spacing between icon and text.
+
+.btn {
+    gap: var(--tblr-space-2);
+}
+
+// ============================================================================
+// ICON BUTTONS
+// ============================================================================
+
+.btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: var(--tblr-radius-md);
+
+    svg {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+.btn-ghost-danger {
+    color: var(--tblr-text-muted);
+    background: transparent;
+    border: none;
+
+    &:hover {
+        color: var(--tblr-danger);
+        background: var(--tblr-danger-lighter);
+    }
+
+    &:focus {
+        box-shadow: var(--tblr-ring-danger);
+    }
+}
+
+// ============================================================================
+// TAB NAVIGATION IN CARD HEADERS
+// ============================================================================
+
+// Reduce font size for tabs in card headers
+
+.card-header-tabs .nav-link {
+    font-size: 0.875rem;
+}
+
+// ============================================================================
+// RESPONSIVE ADJUSTMENTS
+// ============================================================================
+
+// Bootstrap 5 does not include a 500-weight utility; add it here as a shared utility.
+
+.fw-medium {
+    font-weight: 500 !important;
+}
+
+@media (width <= 576px) {
+
+    .form-switch-field {
+        padding: var(--tblr-space-3);
+    }
+
+    .form-switch-wrapper {
+
+        .form-check-input {
+            width: 2.25rem;
+            height: 1.125rem;
+        }
+    }
+
+    .form-group-card {
+        padding: var(--tblr-space-4);
+    }
+
+    .form-actions {
+        padding: var(--tblr-space-3) var(--tblr-space-4);
+        flex-wrap: wrap;
+
+        .btn {
+            flex: 1;
+            min-width: 100px;
+        }
+    }
+}
+
+// Onboarding "How did you hear about us?" (SaasBundle): the free-text box only shows when "Other" is picked.
+
+.heard-about-other {
+    display: none;
+}
+
+form:has(.heard-about option[value='other']:checked) .heard-about-other {
+    display: block;
+}

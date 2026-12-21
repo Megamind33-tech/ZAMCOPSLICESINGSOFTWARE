@@ -1,0 +1,25 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends '@SolidInvoiceCore/Layout/default_no_nav.html.twig' %}
+
+{% block content %}
+    <div class="subscription-page subscription-pricing-page">
+        <div class="subscription-container">
+            <h1 class="subscription-title">{{ 'saas.pricing.title'|trans }}</h1>
+            <p class="subscription-subtitle">
+                {{ 'saas.pricing.subtitle'|trans }}
+            </p>
+
+            <div class="mt-4">
+                {% include '@SolidInvoiceSaas/subscription/_plans_grid.html.twig' with { plans: plans } only %}
+            </div>
+        </div>
+    </div>
+{% endblock content %}

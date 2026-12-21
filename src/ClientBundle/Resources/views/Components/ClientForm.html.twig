@@ -1,0 +1,248 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+<div {{ attributes.defaults({class: 'form-page'}) }}>
+    {{ form_start(form, {
+        attr: {
+            'data-action': 'live#action:prevent',
+            'data-live-action-param': 'save',
+            'class': 'client-form'
+        }
+    }) }}
+
+    {{ form_errors(form) }}
+
+    <div class="form-page-container form-page-container--medium">
+        {# Page Header #}
+        <div class="form-page-header">
+            <div class="form-page-header-content">
+                <div class="form-page-icon">
+                    {{ ux_icon('tabler:building-store', {width: 28, height: 28}) }}
+                </div>
+                <div>
+                    {% if client is not empty %}
+                        <h1 class="form-page-title">{{ 'client.form.title.edit'|trans({'%client%': client.name}) }}</h1>
+                    {% else %}
+                        <h1 class="form-page-title">{{ 'client.form.title.add'|trans }}</h1>
+                        <p class="form-page-subtitle">{{ 'client.form.subtitle'|trans }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# Main Form Content - Single Column Flow #}
+        <div class="form-page-sections">
+
+            {# Section 1: Business Details #}
+            <section class="form-page-section" id="client-info">
+                <div class="section-header">
+                    <div class="section-icon">
+                        {{ ux_icon('tabler:building', {width: 20, height: 20}) }}
+                    </div>
+                    <div class="section-header-text">
+                        <h2 class="section-title">{{ 'client.info'|trans }}</h2>
+                        <p class="section-description">{{ 'client.form.info_description'|trans }}</p>
+                    </div>
+                </div>
+
+                <div class="section-content">
+                    <div class="form-grid">
+                        <div class="form-field form-field-wide">
+                            {{ form_row(form.name, {
+                                attr: {
+                                    placeholder: 'client.form.name.placeholder'|trans
+                                }
+                            }) }}
+                        </div>
+
+                        <div class="form-field">
+                            {{ form_row(form.website, {
+                                attr: {
+                                    placeholder: 'https://example.com'
+                                }
+                            }) }}
+                        </div>
+
+                        <div class="form-field">
+                            {{ form_row(form.currencyCode) }}
+                            {%- if form.currencyCode.vars.feature_gated_active ?? false %}
+                                <small class="form-hint text-muted feature-gated-hint">
+                                    {%- if form.currencyCode.vars.feature_gated_plan ?? null %}
+                                        {{ 'client.form.feature_gated.with_plan'|trans({'%plan%': form.currencyCode.vars.feature_gated_plan}) }}
+                                    {%- else %}
+                                        {{ 'client.form.feature_gated.generic'|trans }}
+                                    {%- endif %}
+                                    {%- set trial = trial_offer(form.currencyCode.vars.feature_gated_feature) %}
+                                    {%- if trial %}
+                                        <a href="{{ trial.url }}" class="ms-1">{{ (trial.moving_up ? 'feature.trial_move_up' : 'feature.trial_start_short')|trans({'%plan%': trial.plan}) }}</a>
+                                    {%- else %}
+                                        <a href="{{ path('saas_subscription_plans') }}" class="ms-1">{{ 'client.form.feature_gated.upgrade'|trans }}</a>
+                                    {%- endif %}
+                                </small>
+                            {%- endif %}
+                        </div>
+
+                        <div class="form-field">
+                            {{ form_row(form.paymentTerms) }}
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            {# Section 2: Contacts #}
+            <section class="form-page-section" id="client-contacts-collection">
+                <div class="section-header">
+                    <div class="section-icon section-icon-required">
+                        {{ ux_icon('tabler:users', {width: 20, height: 20}) }}
+                    </div>
+                    <div class="section-header-text">
+                        <h2 class="section-title">
+                            {{ 'client.contact.info'|trans }}
+                            <span class="status-chip status-chip--info ms-1">{{ 'label.required'|trans }}</span>
+                        </h2>
+                        <p class="section-description">{{ 'client.form.contact_description'|trans }}</p>
+                    </div>
+                </div>
+
+                <div class="section-content">
+                    <div class="contacts-list">
+                        {% for contact in form.contacts %}
+                            {{ form_row(contact) }}
+                        {% else %}
+                            <div class="empty-contacts-hint">
+                                <p class="text-muted mb-0">{{ 'client.contact.empty_hint'|trans }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    {{ form_errors(form.contacts) }}
+
+                    <div class="add-item-action">
+                        {{ form_widget(form.contacts.vars.button_add, {
+                            label: 'client.contact.add'|trans,
+                            attr: {
+                                class: 'btn btn-outline-primary add-item-btn'
+                            }
+                        }) }}
+                    </div>
+                </div>
+            </section>
+
+            {# Section: Tax Identifiers (Optional) #}
+            <section class="form-page-section client-form-section-optional" id="client-tax-identifiers-collection">
+                <div class="section-header">
+                    <div class="section-icon">
+                        {{ ux_icon('tabler:receipt-tax', {width: 20, height: 20}) }}
+                    </div>
+                    <div class="section-header-text">
+                        <h2 class="section-title">
+                            {{ 'client.tax_identifiers.info'|trans }}
+                            <span class="status-chip status-chip--neutral ms-1">{{ 'label.optional'|trans }}</span>
+                        </h2>
+                        <p class="section-description">{{ 'client.form.tax_identifiers_description'|trans }}</p>
+                    </div>
+                </div>
+
+                <div class="section-content">
+                    <div class="tax-identifiers-list">
+                        {% for taxIdentifier in form.taxIdentifiers %}
+                            {{ form_row(taxIdentifier) }}
+                        {% endfor %}
+                    </div>
+
+                    {{ form_errors(form.taxIdentifiers) }}
+
+                    <div class="add-item-action">
+                        {{ form_widget(form.taxIdentifiers.vars.button_add, {
+                            label: 'client.tax_identifiers.add'|trans,
+                            attr: {
+                                class: 'btn btn-outline-primary add-item-btn'
+                            }
+                        }) }}
+                    </div>
+                </div>
+            </section>
+
+            {# Section 3: Addresses (Optional) #}
+            <section class="form-page-section client-form-section-optional" id="client-address-collection">
+                <div class="section-header">
+                    <div class="section-icon">
+                        {{ ux_icon('tabler:map-pin', {width: 20, height: 20}) }}
+                    </div>
+                    <div class="section-header-text">
+                        <h2 class="section-title">
+                            {{ 'client.address.info'|trans }}
+                            <span class="status-chip status-chip--neutral ms-1">{{ 'label.optional'|trans }}</span>
+                        </h2>
+                        <p class="section-description">{{ 'client.form.address_description'|trans }}</p>
+                    </div>
+                </div>
+
+                <div class="section-content">
+                    <div class="addresses-list">
+                        {% for address in form.addresses %}
+                            {{ form_row(address) }}
+                        {% else %}
+                            <div class="empty-addresses-hint">
+                                <p class="text-muted mb-0">{{ 'client.address.empty_hint'|trans }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    {{ form_errors(form.addresses) }}
+
+                    <div class="add-item-action">
+                        {{ form_widget(form.addresses.vars.button_add, {
+                            label: 'client.address.add'|trans,
+                            attr: {
+                                class: 'btn btn-outline-primary add-item-btn'
+                            }
+                        }) }}
+                    </div>
+                </div>
+            </section>
+            {# Section 4: Custom Fields (Optional) #}
+            {% if form.customFields is defined and form.customFields|length > 0 %}
+            <section class="form-page-section client-form-section-optional" id="client-custom-fields">
+                <div class="section-header">
+                    <div class="section-icon">
+                        {{ ux_icon('tabler:forms', {width: 20, height: 20}) }}
+                    </div>
+                    <div class="section-header-text">
+                        <h2 class="section-title">{{ 'client.custom_fields'|trans }}</h2>
+                    </div>
+                </div>
+
+                <div class="section-content">
+                    {{ form_widget(form.customFields) }}
+                </div>
+            </section>
+            {% endif %}
+        </div>
+
+        {{ form_rest(form) }}
+
+        {# Sticky Footer with Actions #}
+        <div class="form-page-actions">
+            <div class="form-page-actions-inner form-page-actions-inner--medium">
+                <button type="button" class="btn btn-ghost" onclick="history.back()">
+                    {{ ux_icon('tabler:arrow-left', {width: 18, height: 18}) }}
+                    {{ 'action.cancel'|trans }}
+                </button>
+                <button type="submit" class="btn btn-primary btn-save">
+                    {{ ux_icon('tabler:device-floppy', {width: 18, height: 18}) }}
+                    {{ 'client.save'|trans }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{ form_end(form) }}
+</div>

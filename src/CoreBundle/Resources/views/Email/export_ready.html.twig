@@ -1,0 +1,57 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends "@SolidInvoiceCore/Layout/Email/base.html.twig" %}
+{% import "@SolidInvoiceCore/Layout/Email/components.html.twig" as email %}
+
+{%- block title -%}
+    {{ 'export.email.ready'|trans }}
+{%- endblock -%}
+
+{%- block content -%}
+    {% apply inky_to_html %}
+        <row>
+            <columns>
+                <p style="color: #0891b2; font-size: 18px; font-weight: 600; line-height: 1.5; margin: 0 0 16px 0; Margin: 0 0 16px 0;">
+                    {{ 'export.email.ready_heading'|trans }}
+                </p>
+                <p style="color: #1e293b; font-size: 16px; line-height: 1.5; margin: 0 0 24px 0; Margin: 0 0 24px 0;">
+                    {{ 'export.email.ready_body'|trans }}
+                </p>
+            </columns>
+        </row>
+    {% endapply %}
+
+    {{ email.spacer('sm') }}
+
+    {{ email.info_row('export.format'|trans, job.format.value|upper) }}
+    {{ email.spacer('xs') }}
+    {{ email.info_row('export.email.requested'|trans, job.createdAt|date('Y-m-d H:i')) }}
+
+    {% if job.fileSize %}
+        {{ email.spacer('xs') }}
+        {{ email.info_row('export.email.archive_size'|trans, 'export.email.archive_size_value'|trans({'%size%': (job.fileSize / 1024 / 1024)|number_format(2)})) }}
+    {% endif %}
+
+    {{ email.divider('md') }}
+
+    {{ email.button('export.email.download_export'|trans, downloadUrl, 'primary', 'large') }}
+
+    {{ email.spacer('md') }}
+
+    {% apply inky_to_html %}
+        <row>
+            <columns>
+                <p style="color: #64748b; font-size: 13px; line-height: 1.5; margin: 0; Margin: 0;">
+                    {{ 'export.email.auth_note'|trans }}
+                </p>
+            </columns>
+        </row>
+    {% endapply %}
+{%- endblock -%}

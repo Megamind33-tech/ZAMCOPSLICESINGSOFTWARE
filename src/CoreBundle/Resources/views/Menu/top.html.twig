@@ -1,0 +1,53 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+{% if not is_custom_domain() %}
+    <div class="nav-item dropdown">
+        <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-label="{{ 'layout.aria.open_user_menu'|trans }}">
+            {{ app_logo(25) }}
+            {{ company_name() }}
+        </button>
+        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+            {% set availableCompanies = app.user.companies|filter(v => not v.id.equals(company_id())) %}
+            {% for company in availableCompanies %}
+                {{ include('@SolidInvoiceCore/Company/_switch_form.html.twig', {company: company, label: company.name, class: 'dropdown-item', form_class: 'm-0'}) }}
+            {% endfor %}
+
+            {% if availableCompanies|length > 0 %}
+                <div class="dropdown-divider">
+                </div>
+            {% endif %}
+
+            <a href="{{ path('solidworx_platform_tenant_onboarding') }}" class="dropdown-item">
+                {{ ux_icon('tabler:plus', {width: 16, height: 16}) }}
+                {{ 'layout.add_company'|trans }}
+            </a>
+        </div>
+    </div>
+{% endif %}
+
+<div class="nav-item dropdown mx-4">
+    <button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-label="{{ 'layout.aria.open_create_menu'|trans }}">
+        {{ ux_icon('tabler:plus', {width: 16, height: 16}) }}
+        {{ 'action.create'|trans }}
+    </button>
+    <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+        <a href="{{ path('_clients_add') }}" class="dropdown-item">
+            {{ ux_icon('tabler:user-plus', {width: 16, height: 16}) }}
+            {{ 'dashboard.create.client'|trans }}
+        </a>
+        <a href="{{ path('_quotes_create') }}" class="dropdown-item">
+            {{ ux_icon('tabler:file-text', {width: 16, height: 16}) }}
+            {{ 'dashboard.create.quote'|trans }}
+        </a>
+        <a href="{{ path('_invoices_create') }}" class="dropdown-item">
+            {{ ux_icon('tabler:file-invoice', {width: 16, height: 16}) }}
+            {{ 'dashboard.create.invoice'|trans }}
+        </a>
+    </div>
+</div>

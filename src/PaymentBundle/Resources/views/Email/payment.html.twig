@@ -1,0 +1,74 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends "@SolidInvoiceCore/Layout/Email/notification.html.twig" %}
+{% import "@SolidInvoiceCore/Layout/Email/components.html.twig" as email %}
+
+{%- block title -%}
+    {{ 'payment.description'|trans({}, 'email') }}
+{%- endblock -%}
+
+{%- block content -%}
+    {% apply inky_to_html %}
+        <row>
+            <columns>
+                <p style="color: #1e293b; font-size: 16px; line-height: 1.5; margin: 0 0 24px 0; Margin: 0 0 24px 0;">
+                    {{ 'payment.notification.message'|trans({}, 'email') }}
+                </p>
+            </columns>
+        </row>
+    {% endapply %}
+
+    {{ email.spacer('sm') }}
+
+    {# Payment amount - highlighted in success style #}
+    {{ email.info_row('payment.details.amount'|trans({}, 'email'), payment.totalAmount|formatCurrency(payment.currencyCode), true) }}
+
+    {{ email.spacer('sm') }}
+
+    {# Payment details #}
+    {% if payment.invoice is not empty %}
+        {{ email.info_row('payment.details.invoice'|trans({}, 'email'), payment.invoice.invoiceId) }}
+        {{ email.spacer('xs') }}
+    {% endif %}
+
+    {% if payment.client is not empty %}
+        {{ email.info_row('payment.details.client'|trans({}, 'email'), payment.client.name) }}
+        {{ email.spacer('xs') }}
+    {% endif %}
+
+    {{ email.info_row('payment.details.method'|trans({}, 'email'), payment.method.name ?? payment.method) }}
+    {{ email.spacer('xs') }}
+    {{ email.info_row('payment.details.date'|trans({}, 'email'), payment.created|format_datetime('long', 'short')) }}
+
+    {{ email.spacer('sm') }}
+
+    {# Status display #}
+    {% apply inky_to_html %}
+        <row>
+            <columns>
+                <p style="font-weight: 600; color: #1e293b; margin: 0 0 8px 0; Margin: 0 0 8px 0;">
+                    {{ 'payment.details.status'|trans({}, 'email') }}
+                </p>
+                <div style="margin: 8px 0; Margin: 8px 0;">
+                    {{ payment_label(payment.status) }}
+                </div>
+            </columns>
+        </row>
+    {% endapply %}
+
+    {% if payment.invoice is not empty %}
+        {{ email.divider('md') }}
+
+        {# View invoice button #}
+        {{ email.button('payment.view_invoice'|trans({}, 'email'), url('_invoices_view', {'id': payment.invoice.id}), 'success', 'large') }}
+    {% endif %}
+
+    {{ email.spacer('md') }}
+{%- endblock -%}

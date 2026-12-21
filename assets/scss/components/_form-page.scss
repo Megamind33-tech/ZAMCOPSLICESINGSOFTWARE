@@ -1,0 +1,329 @@
+/**
+ * SolidInvoice - Shared Form Page Styles
+ *
+ * Consolidated form-page layout pattern used across TaxBundle, ClientBundle,
+ * UserBundle (Profile, Invite, ChangePassword) and similar form pages.
+ *
+ * Template structure:
+ *   .form-page > .form-page-container[--narrow|--medium|--wide] >
+ *     .form-page-header > .form-page-header-content >
+ *       .form-page-icon[--security] + div(.form-page-title + .form-page-subtitle)
+ *     .form-page-sections > .form-page-section >
+ *       .section-header > .section-icon[--security] + .section-header-text
+ *         (.section-title + .section-description)
+ *       .section-content > .form-grid > .form-field[.form-field-wide]
+ *     .form-page-actions > .form-page-actions-inner[--medium]
+ */
+
+// ============================================================================
+// PAGE WRAPPER
+// ============================================================================
+
+.form-page {
+    min-height: 100%;
+}
+
+// ============================================================================
+// WIDTH-CONSTRAINED CONTAINER
+// ============================================================================
+
+.form-page-container {
+    margin: 0 auto;
+    padding-bottom: var(--tblr-space-24);
+
+    &--narrow { max-width: 800px; }
+
+    &--medium { max-width: 900px; }
+
+    &--wide   { max-width: 1100px; }
+}
+
+// ============================================================================
+// PAGE HEADER
+// ============================================================================
+
+.form-page-header {
+    margin-bottom: var(--tblr-space-8);
+    padding: var(--tblr-space-6) 0;
+}
+
+.form-page-header-content {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-4);
+}
+
+.form-page-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, var(--tblr-primary-light) 0%, rgba(var(--tblr-primary-rgb), 0.15) 100%);
+    border-radius: var(--tblr-radius-lg);
+    color: var(--tblr-primary);
+    flex-shrink: 0;
+
+    &--security {
+        background: linear-gradient(135deg, rgba(var(--tblr-success-rgb), 0.2) 0%, rgba(var(--tblr-success-rgb), 0.1) 100%);
+        color: var(--tblr-success);
+    }
+}
+
+.form-page-title {
+    font-size: 1.75rem;
+    font-weight: var(--tblr-font-bold);
+    color: var(--tblr-text-primary);
+    margin: 0;
+    letter-spacing: -0.025em;
+}
+
+.form-page-subtitle {
+    font-size: var(--tblr-text-base);
+    color: var(--tblr-text-muted);
+    margin: var(--tblr-space-1) 0 0 0;
+}
+
+// ============================================================================
+// SECTIONS LIST
+// ============================================================================
+
+.form-page-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-6);
+}
+
+// ============================================================================
+// INDIVIDUAL SECTION CARD
+// ============================================================================
+
+.form-page-section {
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    overflow: hidden;
+    transition: box-shadow var(--tblr-transition-base),
+                border-color var(--tblr-transition-base);
+
+    &:hover {
+        border-color: var(--tblr-border-dark);
+    }
+
+    &:focus-within {
+        border-color: var(--tblr-primary);
+        box-shadow: var(--tblr-ring-primary);
+    }
+}
+
+// ============================================================================
+// SHARED SECTION HEADER (used inside form-page-section)
+// ============================================================================
+
+.section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-5) var(--tblr-space-6) var(--tblr-space-4);
+    background: var(--tblr-gray-50);
+    border-bottom: 1px solid var(--tblr-border);
+}
+
+.section-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, var(--tblr-primary-light) 0%, rgba(var(--tblr-primary-rgb), 0.1) 100%);
+    border-radius: var(--tblr-radius-md);
+    color: var(--tblr-primary);
+    flex-shrink: 0;
+
+    &--security {
+        background: linear-gradient(135deg, rgba(var(--tblr-success-rgb), 0.15) 0%, rgba(var(--tblr-success-rgb), 0.05) 100%);
+        color: var(--tblr-success);
+    }
+}
+
+.section-header-text {
+    flex: 1;
+    padding-top: var(--tblr-space-1);
+}
+
+.section-title {
+    font-size: var(--tblr-text-lg);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    margin: 0 0 var(--tblr-space-1);
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    flex-wrap: wrap;
+}
+
+.section-description {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+// ============================================================================
+// SECTION BODY
+// ============================================================================
+
+.section-content {
+    padding: var(--tblr-space-6);
+}
+
+// ============================================================================
+// TWO-COLUMN FORM GRID
+// ============================================================================
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--tblr-space-4);
+
+    @media (width <= 768px) {
+        grid-template-columns: 1fr;
+        gap: var(--tblr-space-3);
+    }
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-field-wide {
+    grid-column: 1 / -1;
+}
+
+// ============================================================================
+// STICKY FOOTER ACTIONS BAR
+// ============================================================================
+
+.form-page-actions {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--tblr-surface);
+    border-top: 1px solid var(--tblr-border);
+    padding: var(--tblr-space-4) 0;
+    margin-top: var(--tblr-space-8);
+    z-index: 10;
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 5%);
+}
+
+.form-page-actions-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 var(--tblr-space-4);
+
+    &--medium { max-width: 900px; }
+}
+
+// ============================================================================
+// ENHANCED SAVE BUTTON
+// ============================================================================
+
+.btn-save,
+.btn-save-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-3) var(--tblr-space-6);
+    font-weight: var(--tblr-font-semibold);
+    box-shadow: var(--tblr-shadow-primary);
+
+    &:hover {
+        box-shadow: var(--tblr-shadow-primary-lg);
+        transform: translateY(-1px);
+    }
+
+    &:active {
+        transform: translateY(0);
+    }
+}
+
+// ============================================================================
+// RESPONSIVE DESIGN
+// ============================================================================
+
+@media (width <= 767.98px) {
+
+    .form-page {
+        padding: var(--tblr-space-4);
+    }
+
+    .form-page-header {
+        padding: var(--tblr-space-4) 0;
+        margin-bottom: var(--tblr-space-6);
+    }
+
+    .form-page-header-content {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: var(--tblr-space-3);
+    }
+
+    .form-page-icon {
+        width: 48px;
+        height: 48px;
+    }
+
+    .form-page-title {
+        font-size: 1.5rem;
+    }
+
+    .section-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: var(--tblr-space-4) var(--tblr-space-4) var(--tblr-space-3);
+    }
+
+    .section-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .section-content {
+        padding: var(--tblr-space-4);
+    }
+
+    .form-page-actions-inner {
+        gap: var(--tblr-space-3);
+
+        .btn {
+            flex: 1;
+        }
+    }
+}
+
+// ============================================================================
+// PRINT STYLES
+// ============================================================================
+
+@media print {
+
+    .form-page-actions {
+        display: none !important;
+    }
+
+    .form-page {
+        padding: 0;
+    }
+
+    .form-page-container {
+        max-width: none;
+    }
+}

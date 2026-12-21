@@ -1,0 +1,723 @@
+/**
+ * SolidInvoice Dashboard Styles
+ *
+ * Styles for the redesigned dashboard including hero stats,
+ * charts, attention required section, quick actions, and activity feed.
+ */
+
+// =============================================================================
+// HERO STATS
+// =============================================================================
+
+// Four tiles, but deliberately not four equal tiles. The row is laid out on a
+// nine-track grid: ordinary tiles span two tracks, the urgent one spans three.
+// Spans are used instead of positional column sizes so the emphasis follows the
+// `--urgent` class rather than the tile's position in the markup.
+
+.dashboard-hero-stats {
+    display: grid;
+    gap: var(--tblr-space-4);
+    grid-template-columns: 1fr;
+
+    @media (width >= 577px) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (width >= 1201px) {
+        grid-template-columns: repeat(9, 1fr);
+    }
+}
+
+.stat-card {
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border-light);
+    border-radius: var(--tblr-radius-lg);
+    box-shadow: var(--tblr-shadow-sm);
+    padding: var(--tblr-space-6);
+
+    // No hover treatment: the tile is an inert div with no link and no handler.
+    // Nothing here transitions, so there is nothing for reduced-motion to undo.
+
+    @media (width >= 1201px) {
+        grid-column: span 2;
+    }
+
+    // State is carried by the icon tint, the value colour and the surface tint.
+    // Never a side stripe, never a glow.
+    // The tint lives on --danger alone, never on --urgent. --urgent is applied
+    // unconditionally to hold the grid track, so tinting it would paint a red
+    // card for a user with zero overdue invoices: the same defect as rendering
+    // a $0.00 total in success green, mirrored.
+
+    &--danger {
+        background: var(--tblr-danger-lighter);
+        border-color: var(--tblr-danger-light);
+    }
+
+    // "Overdue" is the only actionable number in the row, so it must not read as
+    // interchangeable with the totals beside it: half again as wide where there
+    // is room for an asymmetric row, and a full type step larger at every width.
+
+    &--urgent {
+        @media (width >= 1201px) {
+            grid-column: span 3;
+        }
+
+        .stat-value {
+            font-size: var(--tblr-text-3xl);
+        }
+    }
+}
+
+.stat-card-content {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--tblr-space-4);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--tblr-radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    &--primary {
+        background: var(--tblr-primary-light);
+        color: var(--tblr-primary);
+    }
+
+    &--success {
+        background: var(--tblr-success-light);
+        color: var(--tblr-success);
+    }
+
+    &--danger {
+        background: var(--tblr-danger-light);
+        color: var(--tblr-danger);
+    }
+
+    &--warning {
+        background: var(--tblr-warning-light);
+        color: var(--tblr-warning);
+    }
+
+    &--info {
+        background: var(--tblr-info-light);
+        color: var(--tblr-info);
+    }
+}
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-1);
+    min-width: 0;
+}
+
+.stat-label {
+    font-size: var(--tblr-text-xs);
+    color: var(--tblr-text-muted);
+    font-weight: var(--tblr-font-semibold);
+    text-transform: uppercase;
+    letter-spacing: var(--tblr-tracking-wider);
+}
+
+.stat-value {
+    font-size: var(--tblr-text-2xl);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    line-height: 1.2;
+    letter-spacing: var(--tblr-tracking-tight);
+    font-variant-numeric: tabular-nums;
+
+    // Green means "Paid". A lifetime revenue aggregate is not a payment state,
+    // so there is no `--success` here; paid semantics live in `.money--paid`.
+
+    &--danger {
+        color: var(--tblr-danger-hover);
+    }
+
+    // The tile already carries the emphasis: `.stat-value` is the largest text in
+    // the card. `.money--total` stepping it up another 12.5% on top of that is what
+    // pushed "USD 120,882.19" past the card edge on a span-2 tile. The modifier is
+    // kept for its weight, which the tile still wants; only the size step is undone.
+    // `.money` is `white-space: nowrap` by design (a currency code must never be
+    // orphaned from its number), so an amount that does not fit overflows rather
+    // than wrapping. Width has to be won back here, not absorbed at render time.
+
+    .money--total .money-amount {
+        font-size: 1em;
+    }
+}
+
+.stat-subvalue {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+// =============================================================================
+// CHART CONTAINERS
+// =============================================================================
+
+.dashboard-chart-container {
+    min-height: 280px;
+    position: relative;
+}
+
+.dashboard-revenue-chart {
+    height: 280px !important;
+}
+
+.dashboard-donut-container {
+    min-height: 280px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dashboard-donut-chart {
+    height: 280px !important;
+}
+
+.dashboard-donut-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    // Chart.js paints the legend inside the canvas along its bottom edge, so the
+    // ring's centre sits a little above the container's midpoint. This nudge
+    // compensates. It is a fixed distance rather than a percentage of this
+    // element's own height, so changing the total's type size or wrapping its
+    // label can no longer drag the number off the ring's centre.
+    transform: translate(-50%, calc(-50% - var(--tblr-space-1-5)));
+    text-align: center;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.dashboard-donut-total {
+    display: block;
+
+    // Demoted from 32px: the least actionable widget on the page should not own
+    // its largest number. That now belongs to the overdue count.
+    font-size: var(--tblr-text-2xl);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    line-height: 1;
+    letter-spacing: var(--tblr-tracking-tight);
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-donut-label {
+    display: block;
+    font-size: var(--tblr-text-xs);
+    color: var(--tblr-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tblr-tracking-wider);
+    font-weight: var(--tblr-font-semibold);
+    margin-top: var(--tblr-space-1);
+}
+
+.dashboard-chart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--tblr-space-8);
+    text-align: center;
+}
+
+.dashboard-chart-empty-icon {
+    // Was `--tblr-text-light` (2.56:1 on surface): technically decoration, but
+    // close enough to invisible that it read as a rendering fault. `--text-muted`
+    // clears 1.4.11 for a meaningful graphic and still sits a step lighter than
+    // the text below it, so the icon supports the message instead of leading it.
+    color: var(--tblr-text-muted);
+    margin-bottom: var(--tblr-space-3);
+}
+
+.dashboard-chart-empty-text {
+    color: var(--tblr-text-secondary);
+    margin-bottom: var(--tblr-space-2);
+}
+
+// A failed query is not an empty account, and must never impersonate one. The
+// empty state above is calm and encouraging; this one names a problem and offers
+// a way out of it. Colour amplifies the distinction, it never carries it alone:
+// the text label does that.
+
+.dashboard-chart-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--tblr-space-8);
+    text-align: center;
+}
+
+.dashboard-chart-error-icon {
+    // Contained in a tinted medallion, unlike the empty state's bare icon. This
+    // is the same "state medallion" shape `.attention-empty-icon` already uses,
+    // so the two states are told apart by form before colour is read at all.
+    width: 64px;
+    height: 64px;
+    border-radius: var(--tblr-radius-full);
+    background: var(--tblr-danger-light);
+    color: var(--tblr-danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--tblr-space-3);
+
+    svg {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+.dashboard-chart-error-title {
+    // Heavier and darker than `.dashboard-chart-empty-text`: a statement of what
+    // went wrong, not a shrug.
+    font-size: var(--tblr-text-base);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    margin: 0 0 var(--tblr-space-1);
+}
+
+.dashboard-chart-error-text {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    margin: 0 0 var(--tblr-space-4);
+    max-width: 42ch;
+}
+
+// =============================================================================
+// ATTENTION REQUIRED
+// =============================================================================
+
+.attention-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--tblr-space-8);
+    text-align: center;
+}
+
+.attention-empty-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--tblr-radius-full);
+    background: var(--tblr-success-lighter);
+    color: var(--tblr-success);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--tblr-space-3);
+}
+
+.attention-empty-text {
+    color: var(--tblr-text-secondary);
+    margin: 0;
+}
+
+.attention-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-4);
+}
+
+.attention-section {
+
+    &:not(:last-child) {
+        padding-bottom: var(--tblr-space-4);
+        border-bottom: 1px solid var(--tblr-border-light);
+    }
+}
+
+.attention-section-header {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    font-size: var(--tblr-text-xs);
+    font-weight: var(--tblr-font-semibold);
+    text-transform: uppercase;
+    letter-spacing: var(--tblr-tracking-wider);
+    margin-bottom: var(--tblr-space-3);
+
+    &--danger {
+        color: var(--tblr-danger);
+    }
+
+    &--warning {
+        color: var(--tblr-warning-hover);
+    }
+
+    &--info {
+        color: var(--tblr-info);
+    }
+
+    &--primary {
+        color: var(--tblr-primary);
+    }
+}
+
+.attention-badge {
+    // Was 11px, off-ramp. Badge text is the documented Label step (12px).
+    font-size: var(--tblr-text-xs);
+    padding: 2px 6px;
+    border-radius: var(--tblr-radius-full);
+    font-weight: var(--tblr-font-semibold);
+
+    &--danger {
+        background: var(--tblr-danger-light);
+        color: var(--tblr-danger);
+    }
+
+    &--warning {
+        background: var(--tblr-warning-light);
+        color: var(--tblr-warning-hover);
+    }
+
+    &--info {
+        background: var(--tblr-info-light);
+        color: var(--tblr-info);
+    }
+
+    &--primary {
+        background: var(--tblr-primary-light);
+        color: var(--tblr-primary);
+    }
+}
+
+.attention-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2);
+}
+
+.attention-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-3);
+    border-radius: var(--tblr-radius-md);
+    text-decoration: none;
+    color: inherit;
+    transition: background-color var(--tblr-transition-fast),
+                box-shadow var(--tblr-transition-fast);
+
+    &:hover {
+        background: var(--tblr-surface-hover);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--tblr-ring-primary);
+    }
+
+    &--danger {
+        background: var(--tblr-danger-lighter);
+
+        &:hover {
+            background: var(--tblr-danger-light);
+        }
+
+        &:focus-visible {
+            box-shadow: var(--tblr-ring-danger);
+        }
+    }
+}
+
+.attention-item-main {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    min-width: 0;
+    flex: 1;
+}
+
+.attention-item-id {
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    font-family: var(--tblr-font-mono);
+    font-size: var(--tblr-text-sm);
+}
+
+.attention-item-client {
+    color: var(--tblr-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.attention-item-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    flex-shrink: 0;
+}
+
+.attention-item-amount {
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.attention-item-date {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+// =============================================================================
+// QUICK ACTIONS
+// =============================================================================
+
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--tblr-space-3);
+}
+
+.quick-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-4);
+    border-radius: var(--tblr-radius-md);
+    text-decoration: none;
+    transition: transform var(--tblr-transition-fast),
+                background-color var(--tblr-transition-fast),
+                box-shadow var(--tblr-transition-fast);
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--tblr-shadow-md);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--tblr-ring-primary);
+    }
+
+    &--primary {
+        background: var(--tblr-primary-lighter);
+        color: var(--tblr-primary-dark);
+
+        &:hover {
+            background: var(--tblr-primary-light);
+        }
+    }
+
+    &--secondary {
+        background: var(--tblr-accent-lighter);
+        color: var(--tblr-accent-dark);
+
+        &:hover {
+            background: var(--tblr-accent-light);
+        }
+    }
+
+    &--info {
+        background: var(--tblr-info-lighter);
+        color: var(--tblr-info-hover);
+
+        &:hover {
+            background: var(--tblr-info-light);
+        }
+    }
+
+    &--success {
+        background: var(--tblr-success-lighter);
+        color: var(--tblr-success-hover);
+
+        &:hover {
+            background: var(--tblr-success-light);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+        &,
+        &:hover {
+            transition: none;
+            transform: none;
+        }
+    }
+}
+
+.quick-action-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.quick-action-label {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-semibold);
+    text-align: center;
+}
+
+// =============================================================================
+// ACTIVITY TIMELINE
+// =============================================================================
+
+
+.activity-timeline {
+    display: flex;
+    flex-direction: column;
+}
+
+.activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4) 0;
+    border-bottom: 1px solid var(--tblr-border-light);
+
+    &:last-child {
+        border-bottom: none;
+    }
+}
+
+.activity-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--tblr-radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+
+    &--payment {
+        background: var(--tblr-success-light);
+        color: var(--tblr-success);
+    }
+
+    &--invoice,
+    &--invoice_sent {
+        background: var(--tblr-primary-light);
+        color: var(--tblr-primary);
+    }
+
+    &--quote_accepted {
+        background: var(--tblr-success-light);
+        color: var(--tblr-success);
+    }
+
+    &--quote_declined {
+        background: var(--tblr-danger-light);
+        color: var(--tblr-danger);
+    }
+
+    &--recurring_generated {
+        background: var(--tblr-info-light);
+        color: var(--tblr-info);
+    }
+}
+
+.activity-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2);
+}
+
+.activity-description {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    flex-wrap: wrap;
+    line-height: 1.4;
+}
+
+
+.activity-text {
+    color: var(--tblr-text-secondary);
+
+    // Was 14px, off-ramp. Body is 15px, and it pairs with the 13px mono doc-link
+    // nested inside it exactly as the ramp intends. It also keeps this row a step
+    // above `.activity-details` below, which the 13px step would have flattened.
+    font-size: var(--tblr-text-base);
+}
+
+.activity-doc-link {
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-primary);
+    text-decoration: none;
+    font-family: var(--tblr-font-mono);
+    font-size: var(--tblr-text-sm);
+    border-radius: var(--tblr-radius-sm);
+
+    &:hover {
+        text-decoration: underline;
+        color: var(--tblr-primary-dark);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--tblr-ring-primary);
+    }
+}
+
+.activity-details {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    flex-wrap: wrap;
+    font-size: var(--tblr-text-sm);
+}
+
+.activity-client-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--tblr-text-secondary);
+    text-decoration: none;
+    border-radius: var(--tblr-radius-sm);
+    transition: color var(--tblr-transition-fast);
+
+    &:hover {
+        color: var(--tblr-primary);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--tblr-ring-primary);
+        color: var(--tblr-primary);
+    }
+
+    svg {
+        opacity: 0.6;
+    }
+}
+
+.activity-separator {
+    // This is text, not a rule or a graphic. `--tblr-text-light` is 2.56:1 on the
+    // card surface and fails AA outright.
+    color: var(--tblr-text-muted);
+}
+
+.activity-amount {
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.activity-time {
+    color: var(--tblr-text-muted);
+}
+

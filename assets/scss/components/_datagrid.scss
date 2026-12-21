@@ -1,0 +1,1435 @@
+/**
+ * SolidInvoice DataGrid Component Styles
+ *
+ * Modern, clean data grid styling following the SolidInvoice design system.
+ * Uses design tokens from _tokens.scss for consistency.
+ */
+
+// No `.datagrid`, `.datagrid-title` or `.datagrid-item` rules here: those are Tabler's key/value
+// grid (the profile details, the installer summary), and the grid component never uses them.
+
+// ============================================================================
+// SEARCH & FILTER BAR
+// ============================================================================
+
+.datagrid-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tblr-space-4);
+    padding: var(--tblr-space-4) var(--tblr-space-6);
+    background: var(--tblr-surface);
+    border-bottom: 1px solid var(--tblr-border-light);
+
+    @media (width <= 768px) {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+.datagrid-toolbar-start {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    flex: 1;
+    min-width: 0;
+}
+
+.datagrid-toolbar-end {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    flex-shrink: 0;
+}
+
+.datagrid-search {
+    position: relative;
+    flex: 1;
+    max-width: 320px;
+
+    .datagrid-search-icon {
+        position: absolute;
+        left: var(--tblr-space-3);
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--tblr-text-muted);
+        pointer-events: none;
+        width: 18px;
+        height: 18px;
+    }
+
+    .datagrid-search-input {
+        width: 100%;
+        padding: var(--tblr-space-2) var(--tblr-space-4) var(--tblr-space-2) var(--tblr-space-10);
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-primary);
+        background: var(--tblr-gray-50);
+        border: 1px solid transparent;
+        border-radius: var(--tblr-radius-md);
+        transition: background-color var(--tblr-transition-fast),
+                    border-color var(--tblr-transition-fast),
+                    box-shadow var(--tblr-transition-fast);
+
+        &::placeholder {
+            color: var(--tblr-text-muted);
+        }
+
+        &:hover {
+            background: var(--tblr-gray-100);
+        }
+
+        &:focus {
+            background: var(--tblr-surface);
+            border-color: var(--tblr-primary);
+            box-shadow: var(--tblr-ring-primary);
+            outline: none;
+        }
+    }
+}
+
+// ============================================================================
+// ACTIVE FILTERS (Chips in toolbar)
+// ============================================================================
+
+.datagrid-active-filters {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    flex-wrap: wrap;
+}
+
+.datagrid-active-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-1);
+    padding: var(--tblr-space-1) var(--tblr-space-2);
+    font-size: var(--tblr-text-xs);
+    color: var(--tblr-text-primary);
+    background: var(--tblr-gray-100);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+    cursor: pointer;
+    transition: all var(--tblr-transition-fast);
+
+    &:hover {
+        background: var(--tblr-danger-lighter);
+        border-color: var(--tblr-danger-light);
+
+        .datagrid-active-filter-remove {
+            color: var(--tblr-danger);
+        }
+    }
+
+    .datagrid-active-filter-key {
+        font-weight: var(--tblr-font-medium);
+        color: var(--tblr-text-muted);
+
+        &::after {
+            content: ':';
+            margin-right: var(--tblr-space-1);
+        }
+    }
+
+    .datagrid-active-filter-value {
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .datagrid-active-filter-remove {
+        width: 14px;
+        height: 14px;
+        margin-left: var(--tblr-space-1);
+        color: var(--tblr-text-muted);
+        transition: color var(--tblr-transition-fast);
+    }
+}
+
+// ============================================================================
+// FILTER PANEL (Dropdown)
+// ============================================================================
+
+.datagrid-filter-dropdown {
+    position: relative;
+}
+
+.datagrid-filter-panel {
+    width: 320px;
+    max-height: calc(100vh - 200px);
+    padding: 0 !important;
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    box-shadow: var(--tblr-shadow-lg);
+    overflow: hidden;
+
+    // Ensure nested dropdowns (like select2) appear above the panel
+
+    .dropdown-menu,
+    .select2-container--open {
+        z-index: 1060 !important;
+    }
+}
+
+.datagrid-filter-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--tblr-space-3) var(--tblr-space-4);
+    background: var(--tblr-gray-50);
+    border-bottom: 1px solid var(--tblr-border-light);
+}
+
+.datagrid-filter-panel-title {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    margin: 0;
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+
+    svg {
+        width: 16px;
+        height: 16px;
+        color: var(--tblr-text-muted);
+    }
+}
+
+.datagrid-filter-panel-body {
+    padding: var(--tblr-space-4);
+    max-height: calc(100vh - 350px);
+    overflow-y: auto;
+}
+
+.datagrid-filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-4);
+}
+
+.datagrid-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2);
+
+    // Ensure dropdowns within fields have proper z-index
+
+    .form-select,
+    select {
+        position: relative;
+        z-index: 1;
+    }
+
+    // Date range fields
+
+    .row {
+        --bs-gutter-x: 0.5rem;
+    }
+}
+
+.datagrid-filter-label {
+    font-size: var(--tblr-text-xs);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.datagrid-filter-widget {
+    // Container for form widgets
+
+    // Date range fields - display inline (side by side)
+    // The DateRangeFormType creates a container div with start/end date fields
+
+    > div:has(> div > input[type="date"]) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--tblr-space-2);
+
+        > div {
+            // Each date field container
+
+            .form-label {
+                display: block;
+                font-size: var(--tblr-text-xs);
+                font-weight: var(--tblr-font-medium);
+                color: var(--tblr-text-muted);
+                margin-bottom: var(--tblr-space-1);
+            }
+
+            input[type="date"] {
+                width: 100%;
+            }
+        }
+    }
+
+    // Expanded choice (checkboxes/radios) - render as standard checkboxes
+
+    .form-check {
+        display: flex !important;
+        align-items: center;
+        gap: var(--tblr-space-2);
+        padding: var(--tblr-space-2) var(--tblr-space-3);
+        margin: 0;
+        border-radius: var(--tblr-radius-sm);
+        transition: background-color var(--tblr-transition-fast);
+
+        &:hover {
+            background: var(--tblr-gray-50);
+        }
+
+        // Override any switch styles - force regular checkbox appearance
+
+        &.form-switch {
+            padding-left: var(--tblr-space-3);
+        }
+
+        .form-check-input {
+            width: 16px !important;
+            height: 16px !important;
+            min-width: 16px;
+            margin: 0 !important;
+            flex-shrink: 0;
+            border-radius: 3px !important;
+            border: 1px solid var(--tblr-border-dark);
+            background-color: var(--tblr-surface);
+            cursor: pointer;
+
+            &:checked {
+                background-color: var(--tblr-primary);
+                border-color: var(--tblr-primary);
+            }
+
+            &:focus {
+                box-shadow: var(--tblr-ring-primary);
+            }
+
+            // Remove switch/pill appearance
+
+            &[type="checkbox"] {
+                border-radius: 3px !important;
+                background-image: none;
+
+                &:checked {
+                    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10l3 3l6-6'/%3e%3c/svg%3e");
+                }
+            }
+        }
+
+        .form-check-label {
+            display: inline-block !important;
+            font-size: var(--tblr-text-sm);
+            font-weight: var(--tblr-font-normal);
+            color: var(--tblr-text-primary);
+            cursor: pointer;
+            margin-left: var(--tblr-space-2);
+            user-select: none;
+        }
+    }
+
+    // Space between checkboxes
+
+    .form-check + .form-check {
+        margin-top: var(--tblr-space-1);
+    }
+}
+
+.datagrid-filter-panel-footer {
+    padding-top: var(--tblr-space-4);
+    margin-top: var(--tblr-space-2);
+    border-top: 1px solid var(--tblr-border-light);
+}
+
+// Form elements within filter panel
+
+.datagrid-filter-panel {
+    // Standard form controls
+
+    .form-control,
+    .form-select {
+        font-size: var(--tblr-text-sm);
+        padding: var(--tblr-space-2) var(--tblr-space-3);
+        border-radius: var(--tblr-radius-md);
+        border-color: var(--tblr-border);
+
+        &:focus {
+            border-color: var(--tblr-primary);
+            box-shadow: var(--tblr-ring-primary);
+        }
+    }
+
+    // Hide nested labels from DateRangeFormType (we show our own)
+
+    .datagrid-filter-field > .form-label {
+        display: none;
+    }
+
+    // Date range sub-labels
+
+    .datagrid-filter-field .row {
+
+        .form-label {
+            display: block;
+            font-size: var(--tblr-text-xs);
+            font-weight: var(--tblr-font-normal);
+            color: var(--tblr-text-muted);
+            margin-bottom: var(--tblr-space-1);
+        }
+
+        > div {
+            padding-left: var(--tblr-space-1);
+            padding-right: var(--tblr-space-1);
+
+            &:first-child {
+                padding-left: 0;
+            }
+
+            &:last-child {
+                padding-right: 0;
+            }
+        }
+    }
+
+    // Multiple choice checkboxes
+
+    .form-check {
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-2);
+        padding: var(--tblr-space-1-5) var(--tblr-space-2);
+        margin: 0;
+        border-radius: var(--tblr-radius-sm);
+        transition: background-color var(--tblr-transition-fast);
+
+        &:hover {
+            background: var(--tblr-gray-50);
+        }
+
+        .form-check-input {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            flex-shrink: 0;
+        }
+
+        .form-check-label {
+            font-size: var(--tblr-text-sm);
+            color: var(--tblr-text-primary);
+            cursor: pointer;
+        }
+    }
+
+    // When multiple checkboxes in a list
+
+    .form-check + .form-check {
+        margin-top: var(--tblr-space-1);
+    }
+
+    // Select dropdown adjustments
+
+    select[multiple] {
+        min-height: 120px;
+        padding: var(--tblr-space-1);
+
+        option {
+            padding: var(--tblr-space-2);
+            border-radius: var(--tblr-radius-sm);
+
+            &:checked {
+                background: var(--tblr-primary-lighter);
+                color: var(--tblr-primary-dark);
+            }
+        }
+    }
+}
+
+// ============================================================================
+// EXPORT MENU (Dropdown)
+// ============================================================================
+
+.datagrid-export-dropdown {
+    position: relative;
+}
+
+.datagrid-export-menu {
+    width: 280px;
+    padding: 0 !important;
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    box-shadow: var(--tblr-shadow-lg);
+    overflow: hidden;
+}
+
+.datagrid-export-menu-header {
+    padding: var(--tblr-space-3) var(--tblr-space-4);
+    background: var(--tblr-gray-50);
+    border-bottom: 1px solid var(--tblr-border-light);
+}
+
+.datagrid-export-menu-title {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    margin: 0;
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+
+    svg {
+        width: 16px;
+        height: 16px;
+        color: var(--tblr-text-muted);
+    }
+}
+
+.datagrid-export-menu-subtitle {
+    margin: var(--tblr-space-1) 0 0;
+    font-size: var(--tblr-text-xs);
+    color: var(--tblr-text-muted);
+}
+
+.datagrid-export-menu-body {
+    display: flex;
+    flex-direction: column;
+    padding: var(--tblr-space-2);
+    gap: var(--tblr-space-1);
+}
+
+.datagrid-export-option {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-2) var(--tblr-space-3);
+    border-radius: var(--tblr-radius-md);
+    color: var(--tblr-text-primary);
+    text-decoration: none;
+    transition: background-color var(--tblr-transition-fast),
+                color var(--tblr-transition-fast);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--tblr-gray-50);
+        color: var(--tblr-text-primary);
+        outline: none;
+    }
+}
+
+.datagrid-export-option-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    color: var(--tblr-text-secondary);
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border-light);
+    border-radius: var(--tblr-radius-md);
+
+    .datagrid-export-option:hover &,
+    .datagrid-export-option:focus-visible & {
+        color: var(--tblr-primary);
+        border-color: var(--tblr-primary-light);
+        background: var(--tblr-primary-lighter);
+    }
+}
+
+.datagrid-export-option-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.datagrid-export-option-label {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    letter-spacing: 0.02em;
+}
+
+.datagrid-export-option-hint {
+    font-size: var(--tblr-text-xs);
+    color: var(--tblr-text-muted);
+}
+
+// ============================================================================
+// COLUMN VISIBILITY
+// ============================================================================
+
+.datagrid-column-picker {
+
+    .dropdown-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        color: var(--tblr-text-secondary);
+        background: transparent;
+        border: 1px solid var(--tblr-border);
+        border-radius: var(--tblr-radius-md);
+        cursor: pointer;
+        transition: color var(--tblr-transition-fast),
+                    background-color var(--tblr-transition-fast),
+                    border-color var(--tblr-transition-fast);
+
+        &:hover {
+            color: var(--tblr-text-primary);
+            background: var(--tblr-gray-50);
+            border-color: var(--tblr-border-dark);
+        }
+
+        &::after {
+            display: none; // Hide default dropdown caret
+        }
+    }
+
+    .dropdown-menu {
+        min-width: 200px;
+        max-height: 320px;
+        overflow-y: auto;
+        padding: var(--tblr-space-2);
+    }
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-2);
+        padding: var(--tblr-space-2) var(--tblr-space-3);
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-primary);
+        border-radius: var(--tblr-radius-sm);
+        cursor: pointer;
+
+        &:hover {
+            background: var(--tblr-gray-50);
+        }
+
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--tblr-primary);
+        }
+    }
+}
+
+// ============================================================================
+// TABLE STYLES
+// ============================================================================
+
+.datagrid-table-wrapper {
+    overflow-x: auto;
+}
+
+.datagrid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--tblr-text-sm);
+
+    th,
+    td {
+        padding: var(--tblr-space-3) var(--tblr-space-4);
+        text-align: left;
+        vertical-align: middle;
+        border-bottom: 1px solid var(--tblr-border-light);
+    }
+
+    th {
+        font-size: var(--tblr-text-xs);
+        font-weight: var(--tblr-font-semibold);
+        color: var(--tblr-text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        background: var(--tblr-gray-50);
+        white-space: nowrap;
+        user-select: none;
+    }
+
+    tbody {
+        // Tabular figures across the table so amounts, IDs and dates align cleanly
+        font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr {
+        transition: background-color var(--tblr-transition-fast);
+
+        &:hover {
+            background: var(--tblr-surface-hover);
+        }
+
+        &.selected {
+            background: var(--tblr-primary-lighter);
+
+            &:hover {
+                background: var(--tblr-primary-light);
+            }
+        }
+    }
+
+    // Column types
+
+    .col-checkbox {
+        width: 40px;
+        text-align: center;
+    }
+
+    th.col-checkbox {
+        // Keep header checkbox centered to match cells
+        text-align: center;
+    }
+
+    .col-id {
+        font-family: var(--tblr-font-mono);
+        font-size: var(--tblr-text-xs);
+        color: var(--tblr-text-muted);
+    }
+
+    .col-date {
+        white-space: nowrap;
+    }
+
+    // Money columns: right-align both header and cell, tabular figures on system font.
+    // Mono is reserved for identifiers per the design system; money reads as data, not code.
+
+    .col-amount,
+    .col-money {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-weight: var(--tblr-font-medium);
+    }
+
+    th.col-amount,
+    th.col-money {
+        text-align: right;
+    }
+
+    // The sortable link inside a right-aligned header needs its content pushed right too
+
+    th.col-amount .datagrid-sort-link,
+    th.col-money .datagrid-sort-link {
+        justify-content: flex-end;
+    }
+
+    .col-status {
+        white-space: nowrap;
+    }
+
+    .col-actions {
+        width: 1%;
+        white-space: nowrap;
+        text-align: right;
+    }
+}
+
+// Sortable column headers
+
+.datagrid-sort-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-1);
+    color: var(--tblr-text-muted);
+    text-decoration: none;
+    transition: color var(--tblr-transition-fast);
+
+    &:hover {
+        color: var(--tblr-text-primary);
+    }
+
+    &.sorted {
+        color: var(--tblr-primary);
+    }
+
+    .datagrid-sort-icon {
+        display: inline-flex;
+        width: 14px;
+        height: 14px;
+        opacity: 0.35;
+        transition: opacity var(--tblr-transition-fast);
+
+        &.is-active {
+            opacity: 1;
+        }
+    }
+
+    &:hover .datagrid-sort-icon {
+        opacity: 1;
+    }
+}
+
+// ============================================================================
+// ROW ACTIONS (Icon Buttons)
+// ============================================================================
+
+.datagrid-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--tblr-space-1);
+}
+
+.datagrid-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--tblr-text-muted);
+    background: transparent;
+    border: none;
+    border-radius: var(--tblr-radius-md);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color var(--tblr-transition-fast),
+                background-color var(--tblr-transition-fast);
+
+    svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    &:hover {
+        color: var(--tblr-primary);
+        background: var(--tblr-primary-lighter);
+    }
+
+    &.action-view:hover {
+        color: var(--tblr-info);
+        background: var(--tblr-info-lighter);
+    }
+
+    &.action-edit:hover {
+        color: var(--tblr-primary);
+        background: var(--tblr-primary-lighter);
+    }
+
+    &.action-delete:hover {
+        color: var(--tblr-danger);
+        background: var(--tblr-danger-lighter);
+    }
+}
+
+// Three-dot menu button
+
+.datagrid-more-btn {
+    opacity: 0.6;
+    transition: opacity var(--tblr-transition-fast),
+                color var(--tblr-transition-fast),
+                background-color var(--tblr-transition-fast);
+
+    &:hover,
+    &[aria-expanded="true"] {
+        opacity: 1;
+        color: var(--tblr-text-primary);
+        background: var(--tblr-gray-100);
+    }
+}
+
+// Three-dot dropdown menu container
+
+.datagrid-more-menu {
+
+    .dropdown-menu {
+        min-width: 160px;
+        padding: var(--tblr-space-1);
+        border-radius: var(--tblr-radius-md);
+        box-shadow: var(--tblr-shadow-md);
+    }
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-2);
+        padding: var(--tblr-space-2) var(--tblr-space-3);
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-primary);
+        border-radius: var(--tblr-radius-sm);
+        cursor: pointer;
+
+        svg {
+            width: 16px;
+            height: 16px;
+            color: var(--tblr-text-muted);
+        }
+
+        &:hover {
+            background: var(--tblr-gray-50);
+        }
+
+        &.text-danger {
+            color: var(--tblr-danger);
+
+            svg {
+                color: var(--tblr-danger);
+            }
+
+            &:hover {
+                background: var(--tblr-danger-lighter);
+            }
+        }
+    }
+
+    .dropdown-divider {
+        margin: var(--tblr-space-1) 0;
+    }
+}
+
+// Show more button on row hover only (subtle UX)
+
+tbody tr:not(:hover) .datagrid-more-btn {
+    opacity: 0;
+}
+
+tbody tr:hover .datagrid-more-btn,
+.datagrid-more-menu.show .datagrid-more-btn {
+    opacity: 0.6;
+}
+
+// ============================================================================
+// CHECKBOX STYLES
+// ============================================================================
+
+.datagrid-checkbox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: var(--tblr-primary);
+        cursor: pointer;
+    }
+}
+
+// ============================================================================
+// EMPTY STATE
+// ============================================================================
+
+.datagrid-empty {
+    padding: var(--tblr-space-16) var(--tblr-space-6);
+    text-align: center;
+}
+
+.datagrid-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto var(--tblr-space-6);
+    color: var(--tblr-gray-300);
+    background: var(--tblr-gray-50);
+    border-radius: var(--tblr-radius-full);
+
+    svg {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+.datagrid-empty-title {
+    margin: 0 0 var(--tblr-space-2);
+    font-size: var(--tblr-text-lg);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+}
+
+.datagrid-empty-message {
+    margin: 0 0 var(--tblr-space-6);
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.datagrid-empty-action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+}
+
+// ============================================================================
+// FLOATING BULK ACTION BAR
+// ============================================================================
+
+.datagrid-bulk-bar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    z-index: 9999; // Very high to ensure visibility above everything
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 300ms cubic-bezier(0, 0, 0.2, 1),
+                opacity 300ms cubic-bezier(0, 0, 0.2, 1),
+                visibility 0s 300ms;
+
+    &.visible {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: transform 300ms cubic-bezier(0, 0, 0.2, 1),
+                    opacity 300ms cubic-bezier(0, 0, 0.2, 1),
+                    visibility 0s;
+    }
+}
+
+.datagrid-bulk-bar-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-4);
+    padding: var(--tblr-space-3) var(--tblr-space-4) var(--tblr-space-3) var(--tblr-space-6);
+    background: var(--tblr-gray-900);
+    border-radius: var(--tblr-radius-xl);
+    box-shadow: var(--tblr-shadow-xl);
+}
+
+.datagrid-bulk-count {
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-inverse);
+    white-space: nowrap;
+
+    .count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 var(--tblr-space-2);
+        margin-right: var(--tblr-space-1);
+        font-size: var(--tblr-text-xs);
+        color: var(--tblr-gray-900);
+        background: var(--tblr-gray-100);
+        border-radius: var(--tblr-radius-full);
+    }
+}
+
+.datagrid-bulk-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+}
+
+.datagrid-bulk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-2) var(--tblr-space-4);
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-inverse);
+    background: rgb(255 255 255 / 10%);
+    border: none;
+    border-radius: var(--tblr-radius-md);
+    cursor: pointer;
+    transition: background-color var(--tblr-transition-fast);
+
+    svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    &:hover {
+        background: rgb(255 255 255 / 20%);
+    }
+
+    &.btn-danger {
+        color: var(--tblr-danger-light);
+
+        &:hover {
+            background: rgb(239 68 68 / 20%);
+        }
+    }
+}
+
+.datagrid-bulk-divider {
+    width: 1px;
+    height: 24px;
+    background: rgb(255 255 255 / 20%);
+}
+
+.datagrid-bulk-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--tblr-gray-400);
+    background: transparent;
+    border: none;
+    border-radius: var(--tblr-radius-md);
+    cursor: pointer;
+    transition: color var(--tblr-transition-fast),
+                background-color var(--tblr-transition-fast);
+
+    svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    &:hover {
+        color: var(--tblr-text-inverse);
+        background: rgb(255 255 255 / 10%);
+    }
+}
+
+// ============================================================================
+// PAGINATION FOOTER
+// ============================================================================
+
+.datagrid-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tblr-space-4);
+    padding: var(--tblr-space-4) var(--tblr-space-6);
+    border-top: 1px solid var(--tblr-border-light);
+    background: var(--tblr-surface);
+
+    @media (width <= 768px) {
+        flex-direction: column;
+        gap: var(--tblr-space-3);
+    }
+}
+
+.datagrid-footer-info {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+}
+
+.datagrid-per-page {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+
+    select {
+        padding: var(--tblr-space-1-5) var(--tblr-space-3);
+        font-size: var(--tblr-text-sm);
+        color: var(--tblr-text-primary);
+        background: var(--tblr-surface);
+        border: 1px solid var(--tblr-border);
+        border-radius: var(--tblr-radius-md);
+        cursor: pointer;
+
+        &:focus {
+            border-color: var(--tblr-primary);
+            box-shadow: var(--tblr-ring-primary);
+            outline: none;
+        }
+    }
+}
+
+.datagrid-pagination {
+
+    .pagination {
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-1);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .page-item {
+
+        .page-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 32px;
+            padding: 0 var(--tblr-space-2);
+            font-size: var(--tblr-text-sm);
+            color: var(--tblr-text-secondary);
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: var(--tblr-radius-md);
+            text-decoration: none;
+            transition: color var(--tblr-transition-fast),
+                        background-color var(--tblr-transition-fast),
+                        border-color var(--tblr-transition-fast);
+
+            &:hover {
+                color: var(--tblr-text-primary);
+                background: var(--tblr-gray-50);
+                border-color: var(--tblr-border);
+            }
+        }
+
+        &.active .page-link {
+            color: var(--tblr-primary);
+            background: var(--tblr-primary-lighter);
+            border-color: var(--tblr-primary-light);
+            font-weight: var(--tblr-font-medium);
+        }
+
+        &.disabled .page-link {
+            color: var(--tblr-text-light);
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+    }
+}
+
+// ============================================================================
+// STATUS BADGES
+// ============================================================================
+
+.datagrid-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-1);
+    padding: var(--tblr-space-0-5) var(--tblr-space-2);
+    font-size: var(--tblr-text-xs);
+    font-weight: var(--tblr-font-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    border-radius: var(--tblr-radius-sm);
+
+    &.status-success {
+        color: #065f46;
+        background: var(--tblr-success-lighter);
+    }
+
+    &.status-danger {
+        color: #991b1b;
+        background: var(--tblr-danger-lighter);
+    }
+
+    &.status-warning {
+        color: #92400e;
+        background: var(--tblr-warning-lighter);
+    }
+
+    &.status-info {
+        color: #1e40af;
+        background: var(--tblr-info-lighter);
+    }
+
+    &.status-primary {
+        color: var(--tblr-primary-dark);
+        background: var(--tblr-primary-lighter);
+    }
+
+    &.status-secondary {
+        color: var(--tblr-gray-700);
+        background: var(--tblr-gray-100);
+    }
+}
+
+// ============================================================================
+// RELATIVE DATE
+// ============================================================================
+
+.datagrid-relative-date {
+    cursor: help;
+    text-decoration: underline dotted var(--tblr-border-dark);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+}
+
+// ============================================================================
+// LOADING STATE
+// ============================================================================
+
+.datagrid-loading {
+    position: relative;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgb(255 255 255 / 70%);
+        z-index: 10;
+    }
+}
+
+.datagrid-loading-indicator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 11;
+}
+
+// ============================================================================
+// RESPONSIVE ADJUSTMENTS
+// ============================================================================
+
+@media (width <= 768px) {
+
+    .datagrid-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .datagrid-search {
+        max-width: none;
+    }
+
+    .datagrid-table {
+
+        th,
+        td {
+            padding: var(--tblr-space-2) var(--tblr-space-3);
+        }
+    }
+
+    .datagrid-bulk-bar-inner {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--tblr-space-3);
+        padding: var(--tblr-space-4);
+    }
+
+    .datagrid-bulk-divider {
+        display: none;
+    }
+}
+
+// ============================================================================
+// EXPANDABLE ROWS
+// ============================================================================
+
+.datagrid-table {
+    // Expand column styling
+
+    .col-expand {
+        width: 40px;
+        text-align: center;
+        padding-right: var(--tblr-space-2);
+    }
+}
+
+.datagrid-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--tblr-text-muted);
+    background: transparent;
+    border: none;
+    border-radius: var(--tblr-radius-sm);
+    cursor: pointer;
+    transition: color var(--tblr-transition-fast),
+                background-color var(--tblr-transition-fast);
+
+    span {
+        display: inline-flex;
+        transition: transform 200ms ease;
+    }
+
+    &:hover {
+        color: var(--tblr-text-primary);
+        background: var(--tblr-gray-100);
+    }
+}
+
+// Detail row (hidden by default)
+
+.datagrid-detail-row {
+    display: none;
+    background: var(--tblr-gray-50);
+
+    &.visible {
+        display: table-row;
+    }
+
+    td {
+        padding: 0;
+        border-bottom: none;
+    }
+}
+
+.datagrid-detail-content {
+    padding: var(--tblr-space-4) var(--tblr-space-6);
+    animation: datagrid-slide-down 200ms ease;
+
+    // Override nested datagrid card styles when inside detail row
+
+    .card {
+        box-shadow: none;
+        border: 1px solid var(--tblr-border-light);
+    }
+}
+
+@keyframes datagrid-slide-down {
+
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+// ============================================================================
+// API TOKEN HISTORY (Expandable Row Detail)
+// ============================================================================
+
+.api-token-history {
+
+    h4 {
+        font-size: 1rem;
+        font-weight: var(--tblr-font-semibold);
+        color: var(--tblr-text-primary);
+    }
+
+    .table {
+        margin-bottom: 0;
+        background: var(--tblr-surface);
+        border: 1px solid var(--tblr-border-light);
+        border-radius: var(--tblr-radius-md);
+        overflow: hidden;
+
+        thead th {
+            font-size: 0.75rem;
+            font-weight: var(--tblr-font-semibold);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--tblr-text-muted);
+            background: var(--tblr-gray-50);
+            border-bottom: 2px solid var(--tblr-border-light);
+            padding: var(--tblr-space-2) var(--tblr-space-3);
+        }
+
+        tbody {
+
+            tr {
+                transition: background-color var(--tblr-transition-fast);
+
+                &:hover {
+                    background-color: var(--tblr-surface-hover);
+                }
+
+                td {
+                    padding: var(--tblr-space-2) var(--tblr-space-3);
+                    vertical-align: middle;
+                    font-size: 0.875rem;
+                    border-bottom: 1px solid var(--tblr-border-light);
+                }
+            }
+
+            tr:last-child td {
+                border-bottom: none;
+            }
+        }
+    }
+}

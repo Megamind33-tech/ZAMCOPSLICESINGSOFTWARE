@@ -1,0 +1,173 @@
+# yaml-language-server: $schema=./vendor/solidworx/platform/platform-schema.json
+platform:
+    name: !php/const SolidInvoice\CoreBundle\SolidInvoiceCoreBundle::APP_NAME
+    version: !php/const SolidInvoice\CoreBundle\SolidInvoiceCoreBundle::VERSION
+
+    security:
+        reset_password:
+            enabled: true
+        two_factor:
+            enabled: true
+            base_template: "@SolidInvoiceCore/Layout/default_no_nav.html.twig"
+        email_verification:
+            enabled: '%env(bool:default:email_verification_enabled:SOLIDINVOICE_EMAIL_VERIFICATION_ENABLED)%'
+            banner_template: "@SolidInvoiceUser/EmailVerification/banner.html.twig"
+            email:
+                template: "@SolidInvoiceUser/Email/confirm_email.html.twig"
+                subject: "Please Confirm your Email"
+    models:
+        user: SolidInvoice\UserBundle\Entity\User
+    multi_tenancy:
+        enabled: true
+        models:
+            tenant: SolidInvoice\CoreBundle\Entity\Company
+            user_tenant: SolidInvoice\CoreBundle\Entity\CompanyUser
+        # The tenant relation keeps SolidInvoice's column.
+        tenant_column:
+            name: company_id
+            nullable: false
+        # SolidInvoice resolves custom domains itself (CustomDomainTenantResolver), so a company
+        # whose plan lost the custom_domain feature is not pinned to its domain.
+        resolvers:
+            domain: false
+        default_route: _dashboard
+        onboarding:
+            form_type: SolidInvoice\CoreBundle\Form\Type\CompanyType
+    kms:
+        enabled: true
+        key_id: !php/const SolidInvoice\CoreBundle\SolidInvoiceCoreBundle::APP_NAME
+        allow_local_key_in_prod: true
+
+licensing:
+    app_id: solidinvoice
+    # Resolved at runtime; BuildIdLoader generates and persists it when missing.
+    install_id: '%env(SOLIDINVOICE_BUILD_ID)%'
+    vault_directory: '%env(SOLIDINVOICE_CONFIG_DIR)%'
+    products:
+        remove_branding:
+            feature: custom_branding
+            scope: install
+            label: licensing.product.remove_branding.label
+            description: licensing.product.remove_branding.description
+        template_classic:
+            scope: subject
+            label: licensing.product.template.label
+            description: licensing.product.template.description
+        template_compact:
+            scope: subject
+            label: licensing.product.template.label
+            description: licensing.product.template.description
+        template_editorial:
+            scope: subject
+            label: licensing.product.template.label
+            description: licensing.product.template.description
+        template_friendly:
+            scope: subject
+            label: licensing.product.template.label
+            description: licensing.product.template.description
+        template_modern:
+            scope: subject
+            label: licensing.product.template.label
+            description: licensing.product.template.description
+        template_monochrome:
+            scope: subject
+            label: licensing.product.template.label
+            description: licensing.product.template.description
+        template_photographer:
+            scope: subject
+            label: licensing.product.template.label
+            description: licensing.product.template.description
+        template_studio:
+            scope: subject
+            label: licensing.product.template.label
+            description: licensing.product.template.description
+
+saas:
+    doctrine:
+        subscriptions:
+            entity: SolidInvoice\CoreBundle\Entity\Company
+        trial:
+            user_entity: SolidInvoice\UserBundle\Entity\User
+    payment:
+        return_route: saas_payment_success
+    integration:
+        lemon_squeezy:
+            enabled: true
+            api_key: '%env(SOLIDINVOICE_LEMON_SQUEEZY_API_KEY)%'
+            webhook_secret: '%env(SOLIDINVOICE_LEMON_SQUEEZY_WEBHOOK_SECRET)%'
+            store_id: '%env(SOLIDINVOICE_LEMON_SQUEEZY_STORE_ID)%'
+    # Canonical catalogue of every gated feature. Keep the keys here in lock-step
+    # with `SolidInvoice\SaasBundle\Feature\Feature` (asserted by FeatureCatalogTest).
+    # Defaults are the un-overridden values returned by FeatureGate::resolve()
+    # when no plan/subscriber is in context (CLI commands, fixtures, etc.).
+    features:
+        total_clients:
+            type: integer
+            default: -1
+            description: 'Maximum number of clients per company (-1 = unlimited).'
+        invoices_per_month:
+            type: integer
+            default: -1
+            description: 'Invoices that can be issued per calendar month (-1 = unlimited).'
+        team_seats:
+            type: integer
+            default: -1
+            description: 'Number of user seats per company (-1 = unlimited).'
+        quotes:
+            type: boolean
+            default: true
+            description: 'Quote management and conversion-to-invoice workflow.'
+        online_payments:
+            type: boolean
+            default: true
+            description: 'Accept online payments via the Payum gateway.'
+        recurring_invoices:
+            type: boolean
+            default: true
+            description: 'Schedule and auto-generate recurring invoices.'
+        automated_reminders:
+            type: boolean
+            default: true
+            description: 'Automatic invoice reminders for overdue invoices.'
+        multi_currency:
+            type: boolean
+            default: true
+            description: 'Issue invoices, quotes and accept payments in multiple currencies.'
+        custom_branding:
+            type: boolean
+            default: true
+            description: 'Custom logo, theme and white-label PDF/email templates.'
+        rest_api_access:
+            type: boolean
+            default: true
+            description: 'Public REST API access and API token management.'
+        mcp_access:
+            type: boolean
+            default: true
+            description: 'Model Context Protocol server access for AI agents.'
+        custom_domain:
+            type: boolean
+            default: true
+            description: 'Host SolidInvoice on a custom domain or subdomain.'
+        custom_fields:
+            type: boolean
+            default: true
+            description: 'Capture and display custom fields on clients, contacts, invoices, quotes and recurring invoices.'
+        custom_templates:
+            type: boolean
+            default: true
+            description: 'Choose a custom design template for invoices and quotes across PDFs, emails and the client portal.'
+        products:
+            type: boolean
+            default: true
+            description: 'Save the products and services you sell and add them to invoices and quotes in one click.'
+
+ui:
+    icon_pack: tabler
+    templates:
+        login: '@SolidInvoiceUser/Security/login.html.twig'
+        layouts:
+            app: '@SolidInvoiceCore/Layout/default.html.twig'
+        tenant:
+            select: '@SolidInvoiceCore/Company/select.html.twig'
+            onboarding: '@SolidInvoiceCore/Company/onboarding.html.twig'

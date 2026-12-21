@@ -1,0 +1,31 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# @var ui_layout_condensed string #}
+
+{% extends ui_layout_condensed %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {{ encore_entry_link_tags('app') }}
+{% endblock stylesheets %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {{ encore_entry_script_tags('app') }}
+{% endblock javascripts %}
+
+{% block brand %}
+    <div class="company-page-logo">
+        {{ app_logo('48', showDefault: true, showOnlyAppIcon: true) }}
+    </div>
+    <div class="company-page-brand">
+        <h1 class="h3 mb-0">{{ app_name }}</h1>
+    </div>
+{% endblock brand %}

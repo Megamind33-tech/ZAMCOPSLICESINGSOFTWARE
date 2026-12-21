@@ -1,0 +1,459 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of SolidInvoice project.
+ *
+ * (c) Pierre du Plessis <open-source@solidworx.co>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace SolidInvoice\QuoteBundle\Entity;
+
+use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Link;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
+use Brick\Math\BigDecimal;
+use Brick\Math\BigNumber;
+use Brick\Math\Exception\MathException;
+use Brick\Math\Exception\RoundingNecessaryException;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use SolidInvoice\ApiBundle\Serializer\Normalizer\BigIntegerNormalizer;
+use SolidInvoice\ApiBundle\State\Processor\QuoteLinePersistProcessor;
+use SolidInvoice\CoreBundle\Billing\LineName;
+use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
+use SolidInvoice\CoreBundle\Doctrine\Type\QuantityType;
+use SolidInvoice\CoreBundle\Entity\LineInterface;
+use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
+use SolidInvoice\CoreBundle\Traits\Entity\LinePosition;
+use SolidInvoice\CoreBundle\Traits\Entity\TimeStampable;
+use SolidInvoice\ProductBundle\Entity\Product;
+use SolidInvoice\QuoteBundle\Repository\LineRepository;
+use SolidInvoice\TaxBundle\Entity\LineTax;
+use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
+use Stringable;
+use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
+use Symfony\Bridge\Doctrine\Types\UlidType;
+use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
+use Symfony\Component\Uid\Ulid;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * @see \SolidInvoice\QuoteBundle\Tests\Entity\LineTest
+ */
+#[ORM\Table(name: Line::TABLE_NAME)]
+#[ORM\Entity(repositoryClass: LineRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+#[ApiResource(
+    shortName: 'QuoteLine',
+    operations: [
+        new GetCollection(
+            uriTemplate: '/quotes/{quoteId}/lines',
+            uriVariables: [
+                'quoteId' => new Link(
+                    fromProperty: 'lines',
+                    fromClass: Quote::class,
+                ),
+            ],
+        ),
+        new Post(
+            uriTemplate: '/quotes/{quoteId}/lines',
+            uriVariables: [
+                'quoteId' => new Link(
+                    fromProperty: 'lines',
+                    fromClass: Quote::class,
+                ),
+            ],
+            // The `lines` link would otherwise have API Platform deserialize into the owner's
+            // existing line, so a second post overwrites the first. A create has nothing to read.
+            read: false,
+            processor: QuoteLinePersistProcessor::class,
+        ),
+        new Get(
+            uriTemplate: '/quotes/{quoteId}/line/{id}',
+            uriVariables: [
+                'quoteId' => new Link(
+                    fromProperty: 'lines',
+                    fromClass: Quote::class,
+                ),
+                'id' => new Link(
+                    fromClass: Line::class,
+                ),
+            ],
+        ),
+        new Patch(
+            uriTemplate: '/quotes/{quoteId}/line/{id}',
+            uriVariables: [
+                'quoteId' => new Link(
+                    fromProperty: 'lines',
+                    fromClass: Quote::class,
+                ),
+                'id' => new Link(
+                    fromClass: Line::class,
+                ),
+            ],
+        ),
+        new Delete(
+            uriTemplate: '/quotes/{quoteId}/line/{id}',
+            uriVariables: [
+                'quoteId' => new Link(
+                    fromProperty: 'lines',
+                    fromClass: Quote::class,
+                ),
+                'id' => new Link(
+                    fromClass: Line::class,
+                ),
+            ],
+        ),
+    ],
+    normalizationContext: [
+        AbstractObjectNormalizer::SKIP_NULL_VALUES => false,
+    ],
+    denormalizationContext: [
+        AbstractObjectNormalizer::SKIP_NULL_VALUES => false,
+    ]
+)]
+#[ORM\AssociationOverrides([new ORM\AssociationOverride(name: 'tenant', inversedBy: 'quoteLines')])]
+class Line implements LineInterface, Stringable, TenantAwareInterface
+{
+    final public const string TABLE_NAME = 'quote_lines';
+
+    use TimeStampable;
+    use CompanyAware;
+    use LinePosition;
+
+    #[ORM\Column(name: 'id', type: UlidType::NAME)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(class: UlidGenerator::class)]
+    #[Groups(['quote_api:read'])]
+    private ?Ulid $id = null;
+
+    #[ORM\Column(name: 'name', type: Types::STRING, length: LineName::MAX_LENGTH, options: ['default' => ''])]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: LineName::MAX_LENGTH)]
+    #[Groups(['quote_api:read', 'quote_api:write'])]
+    private string $name = '';
+
+    #[ORM\Column(name: 'description', type: Types::TEXT, nullable: true)]
+    #[Groups(['quote_api:read', 'quote_api:write'])]
+    private ?string $description = null;
+
+    /**
+     * {@see LineInterface::UNPLACED} until the quote places it — that is what makes an added
+     * line an append. Read-only over the API: reorder by sending the quote's `lines` in the
+     * order you want, not by setting this on a single line.
+     */
+    #[ORM\Column(name: 'position', type: Types::INTEGER, options: ['default' => 0])]
+    #[Groups(['quote_api:read'])]
+    #[ApiProperty(writable: false)]
+    private int $position = LineInterface::UNPLACED;
+
+    #[ORM\Column(name: 'price_amount', type: BigIntegerType::NAME)]
+    #[Assert\NotBlank]
+    #[Groups(['quote_api', 'client_api', 'create_quote_api', 'quote_api:read', 'quote_api:write'])]
+    #[ApiProperty(
+        openapiContext: [
+            'type' => 'number',
+        ],
+        jsonSchemaContext: [
+            'type' => 'number',
+        ]
+    )]
+    private BigNumber $price;
+
+    #[ORM\Column(name: 'qty', type: QuantityType::NAME, precision: QuantityType::PRECISION, scale: QuantityType::SCALE)]
+    #[Assert\NotBlank]
+    #[Groups(['quote_api:read', 'quote_api:write'])]
+    #[Context(
+        normalizationContext: [BigIntegerNormalizer::MONETARY => false],
+        denormalizationContext: [BigIntegerNormalizer::MONETARY => false],
+    )]
+    #[ApiProperty(
+        openapiContext: [
+            'type' => 'number',
+        ],
+        jsonSchemaContext: [
+            'type' => 'number',
+        ]
+    )]
+    private BigNumber $qty;
+
+    #[ORM\ManyToOne(targetEntity: Quote::class, inversedBy: 'lines')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    #[ApiProperty(
+        writable: false,
+        writableLink: false,
+        example: '/api/quotes/3fa85f64-5717-4562-b3fc-2c963f66afa6'
+    )]
+    private ?Quote $quote = null;
+
+    /**
+     * Where this line's values were copied from. Informational only: nothing reads the
+     * product after the copy, and the link is cleared when the product is deleted.
+     */
+    #[ORM\ManyToOne(targetEntity: Product::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    #[Groups(['quote_api:read'])]
+    #[ApiProperty(writable: false)]
+    private ?Product $product = null;
+
+    /**
+     * @var Collection<int, LineTax>
+     */
+    #[ORM\OneToMany(targetEntity: LineTax::class, mappedBy: 'quoteLine', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[Groups(['quote_api:read', 'quote_api:write'])]
+    private Collection $taxes;
+
+    #[ORM\Column(name: 'total_amount', type: BigIntegerType::NAME)]
+    #[Groups(['quote_api:read'])]
+    #[ApiProperty(
+        openapiContext: [
+            'type' => 'number',
+        ],
+        jsonSchemaContext: [
+            'type' => 'number',
+        ]
+    )]
+    private BigNumber $total;
+
+    public function __construct()
+    {
+        $this->total = BigDecimal::zero();
+        $this->price = BigDecimal::zero();
+        $this->qty = BigDecimal::one();
+        $this->taxes = new ArrayCollection();
+    }
+
+    public function getId(): Ulid
+    {
+        return $this->id;
+    }
+
+    /**
+     * An empty name with a description already set derives from it, the same way
+     * {@see self::setDescription()} does when the name is the field that is missing.
+     *
+     * Without that, `{"description": …, "name": ""}` and `{"name": "", "description": …}`
+     * would not mean the same thing: the serializer calls setters in payload key order, so
+     * the first would land on an empty name and be rejected while the second derived one.
+     * A name can never legitimately be cleared — it is `NotBlank` — so there is nothing lost
+     * in reading an empty one as "work it out from the description".
+     */
+    public function setName(string $name): static
+    {
+        if ($name === '' && ($this->description ?? '') !== '') {
+            $name = LineName::fromDescription($this->description);
+        }
+
+        $this->name = $name;
+
+        return $this;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * Deriving the name here, rather than in a lifecycle callback, is what keeps a caller
+     * that only sends a description valid: `name` is `NotBlank`, so it has to hold a value
+     * by the time the object is validated, which is long before it is persisted.
+     *
+     * The description itself is stored exactly as given, never cleared. The serializer
+     * calls setters in payload key order, so anything this setter does to another field
+     * would make `{"description": …, "name": …}` and `{"name": …, "description": …}`
+     * persist differently. Not printing the same text twice is the `line_description`
+     * macro's job, where it costs no data.
+     */
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
+
+        if ($this->name !== '' || ($description ?? '') === '') {
+            return $this;
+        }
+
+        $derived = LineName::fromDescription($description);
+
+        if ($derived !== '') {
+            $this->name = $derived;
+        }
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    /**
+     * @return iterable<LineInterface>
+     */
+    protected function siblingLines(): iterable
+    {
+        if (! $this->quote instanceof Quote) {
+            return [];
+        }
+
+        return $this->quote->getLines();
+    }
+
+    /**
+     * `DELETE /quotes/{id}/line/{id}` never passes through {@see Quote::removeLine()}, which
+     * is what closes the gap. PreRemove fires before the flush computes changes, so the
+     * renumbered siblings go out with the delete.
+     */
+    #[ORM\PreRemove]
+    public function detachFromOwner(): void
+    {
+        $this->quote?->removeLine($this);
+    }
+
+    /**
+     * @throws MathException
+     */
+    public function setPrice(BigNumber | int | string $price): static
+    {
+        $this->price = BigNumber::of($price);
+
+        return $this;
+    }
+
+    public function getPrice(): BigNumber
+    {
+        return $this->price;
+    }
+
+    /**
+     * @throws MathException
+     */
+    public function setQty(BigNumber | int | string $qty): static
+    {
+        // Normalized on the way in, not on the way out: updateTotal() runs before DBAL
+        // converts the quantity, so the total has to be computed from the same value the
+        // column will hold. See QuantityType::normalize().
+        $this->qty = QuantityType::normalize(BigNumber::of($qty));
+
+        return $this;
+    }
+
+    public function getQty(): BigNumber
+    {
+        return $this->qty;
+    }
+
+    public function getProduct(): ?Product
+    {
+        return $this->product;
+    }
+
+    public function setProduct(?Product $product): static
+    {
+        $this->product = $product;
+
+        return $this;
+    }
+
+    public function setQuote(?Quote $quote = null): static
+    {
+        $this->quote = $quote;
+
+        return $this;
+    }
+
+    public function getQuote(): Quote
+    {
+        return $this->quote;
+    }
+
+    /**
+     * @throws MathException
+     */
+    public function setTotal(BigNumber | int | string $total): static
+    {
+        $this->total = BigNumber::of($total);
+
+        return $this;
+    }
+
+    public function getTotal(): BigNumber
+    {
+        return $this->total;
+    }
+
+    /**
+     * @return Collection<int, LineTax>
+     */
+    public function getTaxes(): Collection
+    {
+        return $this->taxes;
+    }
+
+    public function addTax(LineTax $lineTax): static
+    {
+        if (! $this->taxes->contains($lineTax)) {
+            $this->taxes->add($lineTax);
+            $lineTax->setQuoteLine($this);
+        }
+
+        return $this;
+    }
+
+    public function removeTax(LineTax $lineTax): static
+    {
+        if ($this->taxes->removeElement($lineTax) && $lineTax->getQuoteLine() === $this) {
+            $lineTax->setQuoteLine(null);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Doctrine's change tracking compares the old and new value with `===`, so handing it a
+     * freshly constructed value object on every call marks the line dirty even when the number
+     * is unchanged, and Gedmo then bumps `updated` on a plain read. Comparing numerically and
+     * keeping the existing instance when nothing moved avoids that.
+     *
+     * This guard is partial: a line whose price × qty is not a whole number of minor units
+     * (for example qty 0.0833 × price 12000) can never equal the hydrated total, because
+     * {@see BigIntegerType} rounds the column to scale 0. That residual is a lossy-column
+     * problem on the money path, not a dirty-tracking one, and is out of scope here.
+     *
+     * @throws MathException
+     * @throws RoundingNecessaryException
+     */
+    #[ORM\PrePersist]
+    public function updateTotal(): static
+    {
+        $total = $this->getPrice()
+            ->toBigDecimal()
+            ->multipliedBy($this->qty->toBigDecimal());
+
+        if (! $this->total->isEqualTo($total)) {
+            $this->total = $total;
+        }
+
+        return $this;
+    }
+
+    public function __toString(): string
+    {
+        return $this->name;
+    }
+}

@@ -1,0 +1,650 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% block page_title %}
+    {{ "invoice.title"|trans({"%id%" : invoice.invoiceId}) }}
+{% endblock page_title %}
+
+{% block content %}
+{% import '@SolidInvoiceInvoice/Templates/_macros.html.twig' as inv %}
+{% import '@SolidInvoiceInvoice/Default/_send_gate.html.twig' as send_gate %}
+{% set gated = is_email_verification_gated() %}
+{% set currency = invoice.currency %}
+<div class="doc-view-page">
+    <div class="doc-view-header no-print">
+        <div class="doc-view-header-left">
+            <div class="doc-view-icon">
+                {{ ux_icon('tabler:file-invoice', {width: 32, height: 32}) }}
+            </div>
+            <div class="doc-view-title-group">
+                <h1 class="doc-view-title">{{ "invoice.title"|trans({"%id%" : invoice.invoiceId}) }}</h1>
+                <div class="doc-view-meta">
+                    {{ invoice_label(invoice.status) }}
+                    {% if invoice.due is not empty %}
+                        <span class="doc-view-meta-item">
+                            {{ ux_icon('tabler:calendar', {width: 14, height: 14}) }}
+                            {{ 'billing.due_date'|trans }}: {{ invoice.due|format_date('medium') ~ (invoice.paymentTerms.value != 'custom' ? ' · ' ~ invoice.paymentTerms.label|trans : '') }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="doc-view-header-actions">
+            {# Always available actions #}
+            <div class="doc-view-utility-actions">
+                <button type="button" onclick="window.print()" class="btn btn-ghost btn-icon" title="{{ 'invoice.action.print'|trans }}">
+                    {{ ux_icon('tabler:printer', {width: 20, height: 20}) }}
+                </button>
+                {# The public page 404s while the company is unverified, and the archivable filter hides archived invoices from it, so only offer a link that works. #}
+                {% if not gated and invoice.status not in [enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Draft, enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Archived] %}
+                    <span {{ stimulus_controller('clipboard', {'success-content': 'invoice.view.toolbar.link_copied'|trans}) }}>
+                        <input type="hidden" value="{{ url('_view_invoice_external', {'uuid': invoice.uuid}) }}" {{ stimulus_target('clipboard', 'source') }}>
+                        <button type="button" class="btn btn-ghost" {{ stimulus_target('clipboard', 'button') }} {{ stimulus_action('clipboard', 'copy') }}>
+                            {{ ux_icon('tabler:link', {width: 18, height: 18}) }}
+                            {{ 'invoice.view.toolbar.copy_link'|trans }}
+                        </button>
+                    </span>
+                {% endif %}
+                {% if can_print_pdf() %}
+                    <a href="{{ path('_invoices_view', {'id': invoice.id, '_format': 'pdf'}) }}" target="_blank" class="btn btn-ghost btn-icon" title="{{ 'invoice.action.pdf'|trans }}">
+                        {{ ux_icon('tabler:file-type-pdf', {width: 20, height: 20}) }}
+                    </a>
+                {% endif %}
+
+                {# More Actions Dropdown #}
+                <div class="dropdown">
+                    <button class="btn btn-ghost btn-icon" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ 'invoice.view.toolbar.more_actions'|trans }}">
+                        {{ ux_icon('tabler:dots-vertical', {width: 20, height: 20}) }}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% if invoice.quote is not null and invoice.quote.valid %}
+                            <li>
+                                <a class="dropdown-item" href="{{ path('_quotes_view', {'id' : invoice.quote.id}) }}">
+                                    {{ ux_icon('tabler:file-text', {width: 16, height: 16}) }}
+                                    {{ "invoice.view.toolbar.view_quote"|trans }}
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+
+                        <li>
+                            <a class="dropdown-item" href="{{ path('_invoices_clone', {'id' : invoice.id}) }}">
+                                {{ ux_icon('tabler:copy', {width: 16, height: 16}) }}
+                                {{ "invoice.view.toolbar.clone"|trans }}
+                            </a>
+                        </li>
+
+                        {% if invoice.status in [enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Pending, enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue] and invoice.users|length > 0 %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#send-reminder-modal">
+                                    {{ ux_icon('tabler:bell', {width: 16, height: 16}) }}
+                                    {{ "invoice.view.toolbar.send_reminder"|trans }}
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Paid and invoice.users|length > 0 %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                {% if gated %}
+                                    <span class="d-block" tabindex="0"
+                                          data-bs-toggle="tooltip"
+                                          title="{{ 'email_verification.tooltip.send_invoice'|trans }}">
+                                        <button type="button" class="dropdown-item disabled" disabled style="pointer-events: none;">
+                                            {{ ux_icon('tabler:send', {width: 16, height: 16}) }}
+                                            {{ "invoice.view.toolbar.send"|trans }}
+                                        </button>
+                                    </span>
+                                {% else %}
+                                    <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#send-paid-invoice-modal">
+                                        {{ ux_icon('tabler:send', {width: 16, height: 16}) }}
+                                        {{ "invoice.view.toolbar.send"|trans }}
+                                    </a>
+                                {% endif %}
+                            </li>
+                        {% endif %}
+
+                        {% if workflow_can(invoice, 'edit') %}
+                            <li>
+                                <a class="dropdown-item" href="{{ path('_invoices_edit', {'id' : invoice.id}) }}">
+                                    {{ ux_icon('tabler:pencil', {width: 16, height: 16}) }}
+                                    {{ "action.edit"|trans }}
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if workflow_can(invoice, 'reopen') %}
+                            <li>
+                                <a class="dropdown-item" href="{{ path('_action_invoice', {'action' : 'reopen', 'id' : invoice.id}) }}">
+                                    {{ ux_icon('tabler:refresh', {width: 16, height: 16}) }}
+                                    {{ "invoice.view.toolbar.reopen"|trans }}
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if workflow_can(invoice, 'archive') %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{{ path('_action_invoice', {'action' : 'archive', 'id' : invoice.id}) }}">
+                                    {{ ux_icon('tabler:archive', {width: 16, height: 16}) }}
+                                    {{ "action.archive"|trans }}
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if workflow_can(invoice, 'cancel') %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-danger" href="{{ path('_action_invoice', {'action' : 'cancel', 'id' : invoice.id}) }}">
+                                    {{ ux_icon('tabler:x', {width: 16, height: 16}) }}
+                                    {{ "invoice.view.toolbar.cancel"|trans }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+
+            {# Hero Action - Changes based on invoice state #}
+            {% if workflow_can(invoice, 'pay') %}
+                <a href="{{ path('_payments_create', {'uuid' : invoice.uuid}) }}" class="btn btn-primary btn-hero {{ invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue ? 'btn-hero-urgent' : '' }}">
+                    {{ ux_icon('tabler:credit-card', {width: 18, height: 18}) }}
+                    {{ "invoice.view.toolbar.pay_now"|trans }}
+                </a>
+                {% if gated %}
+                    {{ send_gate.hint() }}
+                    {{ send_gate.test_copy(invoice) }}
+                    <button type="button" class="btn btn-primary btn-hero {{ invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue ? 'btn-hero-urgent' : '' }}" disabled aria-describedby="send-gated-hint">
+                        {{ ux_icon('tabler:send', {width: 18, height: 18}) }}
+                        {{ "invoice.view.toolbar.send"|trans }}
+                    </button>
+                {% else %}
+                    <form method="post" action="{{ path('_send_invoice', {'id' : invoice.id}) }}" class="d-inline">
+                        <input type="hidden" name="_token" value="{{ csrf_token('send_invoice') }}">
+                        <button type="submit" class="btn btn-primary btn-hero {{ invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue ? 'btn-hero-urgent' : '' }}">
+                            {{ ux_icon('tabler:send', {width: 18, height: 18}) }}
+                            {{ "invoice.view.toolbar.send"|trans }}
+                        </button>
+                    </form>
+                {% endif %}
+            {% elseif workflow_can(invoice, 'accept') %}
+                {% if gated %}
+                    {{ send_gate.hint() }}
+                    {{ send_gate.test_copy(invoice) }}
+                {% endif %}
+                <div class="btn-group">
+                    {% if gated %}
+                        <button type="button" class="btn btn-primary btn-hero" disabled aria-describedby="send-gated-hint">
+                            {{ ux_icon('tabler:send', {width: 18, height: 18}) }}
+                            {{ 'invoice.save.send'|trans }}
+                        </button>
+                    {% else %}
+                        <form method="post" action="{{ path('_send_invoice', {'id' : invoice.id}) }}" class="d-inline">
+                            <input type="hidden" name="_token" value="{{ csrf_token('send_invoice') }}">
+                            <button type="submit" class="btn btn-primary btn-hero rounded-end-0">
+                                {{ ux_icon('tabler:send', {width: 18, height: 18}) }}
+                                {{ 'invoice.save.send'|trans }}
+                            </button>
+                        </form>
+                    {% endif %}
+                    <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="visually-hidden">{{ 'invoice.view.toolbar.toggle_dropdown'|trans }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" href="{{ path('_action_invoice', {'action' : 'accept', 'id' : invoice.id}) }}">
+                                {{ ux_icon('tabler:check', {width: 16, height: 16}) }}
+                                {{ 'invoice.save.publish_only'|trans }}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# ═══════════════════════════════════════════════════════════════════════
+       MAIN CONTENT - Invoice Document + Sidebar
+    ═══════════════════════════════════════════════════════════════════════ #}
+    <div class="doc-view-content">
+        {# Invoice Document (Main Area) #}
+        <div class="doc-view-document">
+            {% if documentTemplate|default(null) is not empty %}
+                {% include documentTemplate %}
+            {% else %}
+            <div class="doc-card">
+                {# Document Header - From/To #}
+                <div class="doc-header-from-to">
+                    <div class="doc-party doc-party-from">
+                        <div class="doc-party-label">{{ 'invoice.from'|trans }}</div>
+                        <h3 class="doc-party-name">{{ company_name() }}</h3>
+
+                        {% for identifier in tax_identifiers() %}
+                            <div class="doc-party-detail">
+                                <span class="detail-label">{{ identifier.label }}</span>
+                                <span class="detail-value">{{ identifier.value }}</span>
+                            </div>
+                        {% endfor %}
+
+                        {% set email = setting('system/company/contact_details/email') %}
+                        {% if email is not empty %}
+                            <div class="doc-party-detail">
+                                {{ ux_icon('tabler:mail', {width: 14, height: 14}) }}
+                                <span class="detail-value">{{ email }}</span>
+                            </div>
+                        {% endif %}
+
+                        {% set phoneNumber = setting('system/company/contact_details/phone_number') %}
+                        {% if phoneNumber is not empty %}
+                            <div class="doc-party-detail">
+                                {{ ux_icon('tabler:phone', {width: 14, height: 14}) }}
+                                <span class="detail-value">{{ phoneNumber }}</span>
+                            </div>
+                        {% endif %}
+
+                        {% set address = setting('system/company/contact_details/address', null, true) %}
+                        {% if address is not null and address|filter(v => v) is not empty %}
+                            <div class="doc-party-detail">
+                                {{ ux_icon('tabler:map-pin', {width: 14, height: 14}) }}
+                                <span class="detail-value">{{ address(address)|replace({"\n": ", "}) }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="doc-party doc-party-to">
+                        <div class="doc-party-label">{{ 'invoice.to'|trans }}</div>
+                        <h3 class="doc-party-name">{{ invoice.client }}</h3>
+
+                        {% if invoice.client.website is not empty %}
+                            <div class="doc-party-detail">
+                            {% set website_url = invoice.client.website starts with 'http://' or invoice.client.website starts with 'https://' ? invoice.client.website : 'https://' ~ invoice.client.website %}
+                                {{ ux_icon('tabler:world', {width: 14, height: 14}) }}
+                                <a href="{{ website_url }}" class="detail-value" rel="external noopener" target="_blank">
+                                    <span>{{ invoice.client.website }}</span>
+                                    {{ ux_icon('tabler:external-link', {width: 14, height: 14}) }}
+                                </a>
+                            </div>
+                        {% endif %}
+
+                        {% for identifier in tax_identifiers(invoice.client) %}
+                            <div class="doc-party-detail">
+                                <span class="detail-label">{{ identifier.label }}</span>
+                                <span class="detail-value">{{ identifier.value }}</span>
+                            </div>
+                        {% endfor %}
+
+                        {% for address in invoice.client.addresses %}
+                            <div class="doc-party-detail">
+                                {{ ux_icon('tabler:map-pin', {width: 14, height: 14}) }}
+                                <span class="detail-value">{{ address|replace({"\n": ", "}) }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {# Line Items Table #}
+                <div class="doc-items">
+                    <table class="doc-items-table">
+                        <thead>
+                            <tr>
+                                <th class="column-description">{{ 'label.description'|trans }}</th>
+                                <th class="column-price">{{ 'invoice.item.heading.price'|trans }}</th>
+                                <th class="column-qty">{{ 'invoice.item.heading.qty'|trans }}</th>
+                                {% if invoice.tax.positive %}
+                                    <th class="column-tax">{{ 'billing.tax'|trans }}</th>
+                                {% endif %}
+                                <th class="column-total">{{ 'billing.total'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in invoice.lines %}
+                                <tr>
+                                    <td class="column-description" data-label="{{ 'label.description'|trans }}">{{ item.name }}{{ inv.line_description(item, false) }}</td>
+                                    <td class="column-price" data-label="{{ 'invoice.item.heading.price'|trans }}">{{ item.price|formatCurrency(currency) }}</td>
+                                    <td class="column-qty" data-label="{{ 'invoice.item.heading.qty'|trans }}">{{ item.qty }}</td>
+                                    {% if invoice.tax.positive %}
+                                        <td class="column-tax" data-label="{{ 'billing.tax'|trans }}">
+                                            {% for lineTax in item.taxes %}{{ lineTax.nameSnapshot }} ({{ lineTax.rateSnapshot }}%){% if not loop.last %}, {% endif %}{% endfor %}
+                                        </td>
+                                    {% endif %}
+                                    <td class="column-total" data-label="{{ 'billing.total'|trans }}">{{ item.total|formatCurrency(currency) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {# Totals Section #}
+                <div class="doc-totals">
+                    <div class="doc-totals-grid">
+                        <div class="totals-row">
+                            <span class="totals-label">{{ 'invoice.subtotal'|trans }}</span>
+                            <span class="totals-value">{{ invoice.baseTotal|formatCurrency(currency) }}</span>
+                        </div>
+
+                        {% set _tb = tax_breakdown(invoice) %}
+                        {% if invoice.tax.positive %}
+                            <div class="totals-row">
+                                <span class="totals-label">{{ 'invoice.line_tax'|trans }}</span>
+                                <span class="totals-value">{{ invoice.tax|formatCurrency(currency) }}</span>
+                            </div>
+                            {% for row in _tb.lineTaxRows %}
+                                <div class="totals-row totals-row-tax-breakdown">
+                                    <span class="totals-label totals-label-sub">{{ row.name }} ({{ row.rate }}%)</span>
+                                    <span class="totals-value">{{ row.amount|formatCurrency(currency) }}</span>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                        {% for row in _tb.additiveRows %}
+                            <div class="totals-row">
+                                <span class="totals-label">{{ row.name }} ({{ row.rate }}%)</span>
+                                <span class="totals-value">{{ row.amount|formatCurrency(currency) }}</span>
+                            </div>
+                        {% endfor %}
+                        {% for row in _tb.informationalRows %}
+                            <div class="totals-row totals-row-tax-breakdown">
+                                <span class="totals-label totals-label-sub">{{ row.name }} ({{ row.rate }}%){% if row.note %} — {{ row.note }}{% endif %}</span>
+                                <span class="totals-value text-muted">{{ 'invoice.invoice_taxes.informational'|trans }}</span>
+                            </div>
+                        {% endfor %}
+
+                        {% if invoice.hasDiscount %}
+                            <div class="totals-row totals-row-discount">
+                                <span class="totals-label">{{ 'billing.discount'|trans }}</span>
+                                <span class="totals-value">-{{ discount(invoice)|formatCurrency(currency) }}</span>
+                            </div>
+                        {% endif %}
+
+                        {# Show partial payments in totals #}
+                        {% if invoice.payments|length > 0 and not invoice.balance.isZero %}
+                            {% for payment in invoice.payments|filter((v) => v.status == enum('SolidInvoice\\PaymentBundle\\Enum\\PaymentStatus').Captured) %}
+                                <div class="totals-row totals-row-payment">
+                                    <span class="totals-label">
+                                        {{ 'invoice.payment.label'|trans }}: {{ payment.method.name }}
+                                    </span>
+                                    <span class="totals-value">-{{ payment.amount.amount|formatCurrency(currency) }}</span>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% set hasOutstandingBalance = invoice.payments|length > 0 and not invoice.balance.isZero %}
+                        <div class="totals-row totals-row-final">
+                            <span class="totals-label">
+                                {{ hasOutstandingBalance ? 'invoice.balance'|trans : 'billing.total'|trans }}
+                            </span>
+                            <span class="totals-value">
+                                {{ (hasOutstandingBalance ? invoice.balance : invoice.total)|formatCurrency(currency) }}
+                            </span>
+                        </div>
+                        {% if invoice.withholdingAmount.positive %}
+                            <div class="totals-row">
+                                <span class="totals-label">{{ 'invoice.withholding'|trans }}</span>
+                                <span class="totals-value">-{{ invoice.withholdingAmount|formatCurrency(currency) }}</span>
+                            </div>
+                            <div class="totals-row totals-row-final">
+                                <span class="totals-label">{{ 'invoice.amount_payable'|trans }}</span>
+                                <span class="totals-value">{{ payable_amount(invoice)|formatCurrency(currency) }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {# Custom Fields (admin view shows ALL fields) #}
+                <twig:CustomFieldsList :target="enum('SolidInvoice\\CoreBundle\\Enum\\CustomFieldTarget').INVOICE" :recordId="invoice.id" />
+
+                {# Terms & Notes #}
+                {% if invoice.terms is not empty or invoice.notes is not empty %}
+                    <div class="doc-footer">
+                        {% if invoice.terms is not empty %}
+                            <div class="doc-footer-section">
+                                <h4 class="doc-footer-title">{{ 'invoice.terms'|trans }}</h4>
+                                <p class="doc-footer-text">{{ invoice.terms|nl2br }}</p>
+                            </div>
+                        {% endif %}
+
+                        {% if invoice.notes is not empty %}
+                            <div class="doc-footer-section no-print">
+                                <h4 class="doc-footer-title">{{ 'invoice.notes'|trans }}</h4>
+                                <p class="doc-footer-text">{{ invoice.notes|nl2br }}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        {# Sidebar #}
+        <div class="doc-view-sidebar no-print">
+            {# Client Card #}
+            <div class="doc-sidebar-card">
+                <div class="doc-sidebar-card-header">
+                    <div class="doc-sidebar-card-icon">
+                        {{ ux_icon('tabler:building', {width: 18, height: 18}) }}
+                    </div>
+                    <h3 class="doc-sidebar-card-title">{{ 'label.client'|trans }}</h3>
+                </div>
+                <div class="doc-sidebar-card-body">
+                    <div class="client-info">
+                        <a href="{{ path('_clients_view', {'id': invoice.client.id}) }}" class="client-name">
+                            {{ invoice.client }}
+                        </a>
+
+                        {% if invoice.users|length > 0 %}
+                            <div class="client-contacts">
+                                {% for user in invoice.users %}
+                                    <div class="client-contact">
+                                        <div class="contact-name">{{ user }}</div>
+                                        <div class="contact-email">
+                                            {{ ux_icon('tabler:mail', {width: 12, height: 12}) }}
+                                            {{ user.email }}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {# Invoice Summary Card #}
+            <div class="doc-sidebar-card">
+                <div class="doc-sidebar-card-header">
+                    <div class="doc-sidebar-card-icon">
+                        {{ ux_icon('tabler:receipt', {width: 18, height: 18}) }}
+                    </div>
+                    <h3 class="doc-sidebar-card-title">{{ 'invoice.summary'|trans }}</h3>
+                </div>
+                <div class="doc-sidebar-card-body">
+                    <div class="doc-summary-grid">
+                        <div class="summary-item">
+                            <span class="summary-label">{{ 'label.status'|trans }}</span>
+                            <span class="summary-value">{{ invoice_label(invoice.status) }}</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">{{ 'billing.total'|trans }}</span>
+                            <span class="summary-value summary-value-amount">{{ invoice.total|formatCurrency(currency) }}</span>
+                        </div>
+                        {% if invoice.payments|length > 0 and not invoice.balance.isZero %}
+                            <div class="summary-item">
+                                <span class="summary-label">{{ 'invoice.balance'|trans }}</span>
+                                <span class="summary-value summary-value-balance">{{ invoice.balance|formatCurrency(currency) }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="summary-item">
+                            <span class="summary-label">{{ 'invoice.date'|trans }}</span>
+                            <span class="summary-value">{{ invoice.invoiceDate|format_date('medium') }}</span>
+                        </div>
+                        {% if invoice.due is not empty %}
+                            <div class="summary-item {{ invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue ? 'summary-item-overdue' : '' }}">
+                                <span class="summary-label">{{ 'billing.due_date'|trans }}</span>
+                                <span class="summary-value">{{ invoice.due|format_date('medium') ~ (invoice.paymentTerms.value != 'custom' ? ' · ' ~ invoice.paymentTerms.label|trans : '') }}</span>
+                            </div>
+                        {% endif %}
+                        {% if invoice.paidDate is not empty %}
+                            <div class="summary-item summary-item-paid">
+                                <span class="summary-label">{{ 'invoice.paid_date'|trans }}</span>
+                                <span class="summary-value">{{ invoice.paidDate|format_date('medium') }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {# Payments Card (if any) #}
+            {% if payments|length > 0 %}
+                <div class="doc-sidebar-card">
+                    <div class="doc-sidebar-card-header">
+                        <div class="doc-sidebar-card-icon">
+                            {{ ux_icon('tabler:credit-card', {width: 18, height: 18}) }}
+                        </div>
+                        <h3 class="doc-sidebar-card-title">{{ 'invoice.view.payments'|trans }}</h3>
+                    </div>
+                    <div class="doc-sidebar-card-body">
+                        <div class="payments-list">
+                            {% for payment in payments %}
+                                <div class="payment-card {{ payment.status == enum('SolidInvoice\\PaymentBundle\\Enum\\PaymentStatus').Captured ? 'payment-card-captured' : '' }}">
+                                    <div class="payment-card-header">
+                                        <a href="{{ path('_invoices_payment_view', {'id': payment.id}) }}" class="payment-amount">{{ payment.totalAmount|formatCurrency(currency) }}</a>
+                                        <div class="payment-status">
+                                            {{ payment_label(payment.status) }}
+                                            {% if payment.status == enum('SolidInvoice\\PaymentBundle\\Enum\\PaymentStatus').Captured and can_print_pdf() %}
+                                                <a href="{{ path('_invoices_receipt_view', {'id': payment.id}) }}" target="_blank" class="ms-1" title="{{ 'payment.receipt.action.view'|trans }}" aria-label="{{ 'payment.receipt.action.view'|trans }}">
+                                                    {{ ux_icon('tabler:receipt', {width: 16, height: 16}) }}
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="payment-card-body">
+                                        {% if payment.method is not empty %}
+                                            <div class="payment-method">
+                                                {{ ux_icon('tabler:credit-card', {width: 14, height: 14}) }}
+                                                {{ payment.method }}
+                                            </div>
+                                        {% endif %}
+                                        {% if payment.completed is not empty %}
+                                            <div class="payment-date">
+                                                {{ ux_icon('tabler:calendar', {width: 14, height: 14}) }}
+                                                {{ payment.completed|format_date('medium') }}
+                                            </div>
+                                        {% endif %}
+                                        {% if payment.message is not empty %}
+                                            <div class="payment-message">{{ payment.message }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            {# Related Quote Card (if exists) #}
+            {% if invoice.quote is not null and invoice.quote.valid %}
+                <div class="doc-sidebar-card doc-sidebar-card-muted">
+                    <div class="doc-sidebar-card-header">
+                        <div class="doc-sidebar-card-icon">
+                            {{ ux_icon('tabler:file-text', {width: 18, height: 18}) }}
+                        </div>
+                        <h3 class="doc-sidebar-card-title">{{ 'invoice.view.related_quote'|trans }}</h3>
+                    </div>
+                    <div class="doc-sidebar-card-body">
+                        <a href="{{ path('_quotes_view', {'id' : invoice.quote.id}) }}" class="related-quote-link">
+                            {{ ux_icon('tabler:external-link', {width: 14, height: 14}) }}
+                            {{ 'quote.title'|trans({'%id%': invoice.quote.quoteId}) }}
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# ═══════════════════════════════════════════════════════════════════════
+       SEND REMINDER CONFIRMATION MODAL
+    ═══════════════════════════════════════════════════════════════════════ #}
+    {% if invoice.status in [enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Pending, enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue] and invoice.users|length > 0 %}
+        <twig:Ui:Modal id="send-reminder-modal" title="{{ 'invoice.modal.send_reminder.title'|trans }}" :centered="true">
+            <div class="text-center py-3">
+                <div class="mb-3">
+                    {{ ux_icon('tabler:bell', {width: 48, height: 48, class: 'text-primary'}) }}
+                </div>
+                <h3>{{ 'invoice.modal.send_reminder.heading'|trans }}</h3>
+                <p class="text-muted">{{ 'invoice.modal.send_reminder.message'|trans({'%invoice_id%': invoice.invoiceId}) }}</p>
+
+                {% if invoice.users|length > 0 %}
+                    <div class="mt-3">
+                        <p class="text-sm text-muted mb-2">{{ 'invoice.modal.send_reminder.recipients'|trans }}</p>
+                        <div class="d-flex flex-column gap-1 align-items-center">
+                            {% for user in invoice.users %}
+                                <div class="text-sm">
+                                    {{ ux_icon('tabler:mail', {width: 14, height: 14}) }}
+                                    {{ user.email }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <twig:block name="footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">{{ 'invoice.view.toolbar.cancel'|trans }}</button>
+                <form method="post" action="{{ path('_send_manual_reminder', {'id': invoice.id}) }}" class="d-inline">
+                    <input type="hidden" name="_token" value="{{ csrf_token('send_manual_reminder') }}">
+                    <button type="submit" class="btn btn-primary">
+                        {{ ux_icon('tabler:send', {width: 16, height: 16}) }}
+                        {{ 'invoice.modal.send_reminder.confirm'|trans }}
+                    </button>
+                </form>
+            </twig:block>
+        </twig:Ui:Modal>
+    {% endif %}
+
+    {% if invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Paid and invoice.users|length > 0 %}
+        <twig:Ui:Modal id="send-paid-invoice-modal" title="{{ 'invoice.modal.send_paid.title'|trans }}" :centered="true">
+            <div class="text-center py-3">
+                <div class="mb-3">
+                    {{ ux_icon('tabler:send', {width: 48, height: 48, class: 'text-primary'}) }}
+                </div>
+                <h3>{{ 'invoice.modal.send_paid.heading'|trans }}</h3>
+                <p class="text-muted">{{ 'invoice.modal.send_paid.message'|trans({'%invoice_id%': invoice.invoiceId}) }}</p>
+
+                <div class="mt-3">
+                    <p class="text-sm text-muted mb-2">{{ 'invoice.modal.send_paid.recipients'|trans }}</p>
+                    <div class="d-flex flex-column gap-1 align-items-center">
+                        {% for user in invoice.users %}
+                            <div class="text-sm">
+                                {{ ux_icon('tabler:mail', {width: 14, height: 14}) }}
+                                {{ user.email }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <twig:block name="footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">{{ 'invoice.view.toolbar.cancel'|trans }}</button>
+                <form method="post" action="{{ path('_send_invoice', {'id': invoice.id}) }}" class="d-inline">
+                    <input type="hidden" name="_token" value="{{ csrf_token('send_invoice') }}">
+                    <button type="submit" class="btn btn-primary">
+                        {{ ux_icon('tabler:send', {width: 16, height: 16}) }}
+                        {{ 'invoice.modal.send_paid.confirm'|trans }}
+                    </button>
+                </form>
+            </twig:block>
+        </twig:Ui:Modal>
+    {% endif %}
+
+    {% if gated %}
+        {{ send_gate.resend_form() }}
+    {% endif %}
+</div>
+{% endblock content %}

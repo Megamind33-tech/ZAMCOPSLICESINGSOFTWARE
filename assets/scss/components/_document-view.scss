@@ -1,0 +1,872 @@
+/**
+ * SolidInvoice - Document View Shared Styles
+ *
+ * Shared layout and component styles for Invoice and Quote view pages.
+ * Uses generic `doc-view-*` / `doc-*` class names to avoid duplication.
+ * Both invoice-view.scss and quote-view.scss use these classes directly.
+ */
+
+// ============================================================================
+// PAGE LAYOUT
+// ============================================================================
+
+.doc-view-page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: var(--tblr-space-6);
+}
+
+// ============================================================================
+// PAGE HEADER
+// ============================================================================
+
+.doc-view-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tblr-space-4);
+    padding: var(--tblr-space-4) var(--tblr-space-6);
+    background: var(--tblr-surface);
+    border-radius: var(--tblr-radius-lg);
+    box-shadow: var(--tblr-shadow-sm);
+    margin-bottom: var(--tblr-space-6);
+
+    @media (width <= 768px) {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+.doc-view-header-left {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-4);
+}
+
+.doc-view-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, var(--tblr-primary-light) 0%, var(--tblr-primary-lighter) 100%);
+    border-radius: var(--tblr-radius-lg);
+    color: var(--tblr-primary);
+}
+
+.doc-view-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-1);
+}
+
+.doc-view-title {
+    font-size: var(--tblr-text-xl, 1.25rem);
+    font-weight: var(--tblr-font-semibold, 600);
+    color: var(--tblr-text-primary);
+    margin: 0;
+    line-height: 1.3;
+}
+
+.doc-view-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    flex-wrap: wrap;
+}
+
+.doc-view-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-1);
+    font-size: var(--tblr-text-sm, 0.875rem);
+    color: var(--tblr-text-muted);
+
+    svg {
+        opacity: 0.7;
+    }
+}
+
+// Header Actions
+
+.doc-view-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+
+    @media (width <= 768px) {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
+
+.doc-view-utility-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-1);
+}
+
+// Dropdown styling
+
+.doc-view-header .dropdown-menu {
+    min-width: 200px;
+    padding: var(--tblr-space-2);
+    border: 1px solid var(--tblr-border-light);
+    box-shadow: var(--tblr-shadow-lg);
+    border-radius: var(--tblr-radius-lg);
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: var(--tblr-space-2);
+        padding: var(--tblr-space-2) var(--tblr-space-3);
+        border-radius: var(--tblr-radius-sm);
+        font-size: var(--tblr-text-sm, 0.875rem);
+
+        &:hover {
+            background: var(--tblr-gray-50);
+        }
+
+        &.text-danger:hover {
+            background: var(--tblr-danger-lighter);
+        }
+
+        svg {
+            opacity: 0.7;
+        }
+    }
+
+    .dropdown-divider {
+        margin: var(--tblr-space-2) 0;
+        border-color: var(--tblr-border-light);
+    }
+}
+
+// ============================================================================
+// HERO BUTTON
+// ============================================================================
+
+.btn-hero {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    padding: var(--tblr-space-3) var(--tblr-space-5);
+    font-weight: var(--tblr-font-semibold, 600);
+    font-size: var(--tblr-text-base, 1rem);
+    box-shadow: var(--tblr-shadow-primary);
+    transition: all var(--tblr-transition-base);
+
+    &:hover {
+        transform: translateY(-1px);
+        box-shadow: var(--tblr-shadow-primary-lg);
+    }
+
+    &:active {
+        transform: translateY(0);
+    }
+}
+
+.btn-hero-urgent {
+    background: linear-gradient(135deg, var(--tblr-danger) 0%, var(--tblr-danger-hover) 100%);
+    border-color: var(--tblr-danger);
+    box-shadow: var(--tblr-shadow-danger);
+
+    &:hover {
+        background: linear-gradient(135deg, var(--tblr-danger-hover) 0%, var(--tblr-danger) 100%);
+        box-shadow: var(--tblr-shadow-danger-lg);
+    }
+}
+
+// ============================================================================
+// MAIN CONTENT LAYOUT
+// ============================================================================
+
+.doc-view-content {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: var(--tblr-space-6);
+
+    @media (width <= 1024px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+// ============================================================================
+// DOCUMENT AREA (Main)
+// ============================================================================
+
+.doc-view-document {
+    min-width: 0; // Prevent overflow
+}
+
+.doc-card {
+    background: var(--tblr-surface);
+    border-radius: var(--tblr-radius-lg);
+    box-shadow: var(--tblr-shadow-sm);
+    overflow: hidden;
+}
+
+// Document Header (From/To)
+
+.doc-header-from-to {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--tblr-space-8);
+    padding: var(--tblr-space-6);
+    background: linear-gradient(180deg, var(--tblr-gray-50) 0%, var(--tblr-surface) 100%);
+    border-bottom: 1px solid var(--tblr-border-light);
+
+    @media (width <= 640px) {
+        grid-template-columns: 1fr;
+        gap: var(--tblr-space-6);
+    }
+}
+
+.doc-party {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2);
+}
+
+.doc-party-label {
+    font-size: var(--tblr-text-xs, 0.75rem);
+    font-weight: var(--tblr-font-semibold, 600);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--tblr-text-muted);
+}
+
+.doc-party-name {
+    font-size: var(--tblr-text-lg, 1.125rem);
+    font-weight: var(--tblr-font-semibold, 600);
+    color: var(--tblr-text-primary);
+    margin: 0 0 var(--tblr-space-2) 0;
+}
+
+.doc-party-detail {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--tblr-space-2);
+    font-size: var(--tblr-text-sm, 0.875rem);
+    color: var(--tblr-text-secondary);
+    line-height: 1.5;
+
+    svg {
+        flex-shrink: 0;
+        margin-top: 2px;
+        opacity: 0.6;
+    }
+
+    .detail-label {
+        font-weight: var(--tblr-font-medium, 500);
+        color: var(--tblr-text-muted);
+
+        &::after {
+            content: ":";
+            margin-right: var(--tblr-space-1);
+        }
+    }
+
+    .detail-value {
+        color: var(--tblr-text-secondary);
+    }
+
+    a.detail-value {
+        color: var(--tblr-primary);
+
+        &:hover {
+            color: var(--tblr-primary-dark);
+            text-decoration: underline;
+        }
+    }
+}
+
+// Line Items Table
+
+.doc-items {
+    padding: var(--tblr-space-6);
+
+    @media (width <= 640px) {
+        padding: var(--tblr-space-4);
+    }
+}
+
+.doc-items-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    thead {
+
+        th {
+            padding: var(--tblr-space-3) var(--tblr-space-4);
+            font-size: var(--tblr-text-xs, 0.75rem);
+            font-weight: var(--tblr-font-semibold, 600);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--tblr-text-muted);
+            background: var(--tblr-gray-50);
+            border-bottom: 2px solid var(--tblr-border);
+            text-align: left;
+
+            &.column-price,
+            &.column-qty,
+            &.column-tax,
+            &.column-total {
+                text-align: right;
+            }
+        }
+
+        // Hide table header on mobile
+        @media (width <= 640px) {
+            display: none;
+        }
+    }
+
+    tbody {
+
+        tr {
+            transition: background-color var(--tblr-transition-fast);
+
+            &:hover {
+                background: var(--tblr-gray-50);
+            }
+
+            // Stack rows as cards on mobile
+            @media (width <= 640px) {
+                display: block;
+                padding: var(--tblr-space-4);
+                margin-bottom: var(--tblr-space-3);
+                background: var(--tblr-gray-50);
+                border-radius: var(--tblr-radius-md);
+                border: 1px solid var(--tblr-border-light);
+
+                &:hover {
+                    background: var(--tblr-gray-100);
+                }
+
+                &:last-child {
+                    margin-bottom: 0;
+                }
+            }
+        }
+
+        td {
+            padding: var(--tblr-space-4);
+            font-size: var(--tblr-text-sm, 0.875rem);
+            color: var(--tblr-text-secondary);
+            border-bottom: 1px solid var(--tblr-border-light);
+            vertical-align: top;
+
+            &.column-description {
+                color: var(--tblr-text-primary);
+                font-weight: var(--tblr-font-medium, 500);
+            }
+
+            &.column-price,
+            &.column-qty,
+            &.column-tax,
+            &.column-total {
+                text-align: right;
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
+
+            &.column-total {
+                font-weight: var(--tblr-font-semibold, 600);
+                color: var(--tblr-text-primary);
+            }
+
+            // Stack cells on mobile
+            @media (width <= 640px) {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                padding: var(--tblr-space-2) 0;
+                border-bottom: 1px solid var(--tblr-border-light);
+                text-align: right;
+
+                &::before {
+                    content: attr(data-label);
+                    font-size: var(--tblr-text-xs, 0.75rem);
+                    font-weight: var(--tblr-font-semibold, 600);
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                    color: var(--tblr-text-muted);
+                    text-align: left;
+                    flex-shrink: 0;
+                    margin-right: var(--tblr-space-3);
+                }
+
+                &.column-description {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    text-align: left;
+                    padding-bottom: var(--tblr-space-3);
+                    margin-bottom: var(--tblr-space-2);
+                    border-bottom: 2px solid var(--tblr-border);
+
+                    &::before {
+                        margin-bottom: var(--tblr-space-1);
+                    }
+                }
+
+                &.column-total {
+                    border-bottom: none;
+                    padding-bottom: 0;
+                }
+            }
+        }
+    }
+
+    // Column widths (desktop only)
+    @media (width >= 641px) {
+
+        .column-description {
+            width: auto;
+        }
+
+        .column-price {
+            width: 120px;
+        }
+
+        .column-qty {
+            width: 80px;
+        }
+
+        .column-tax {
+            width: 100px;
+        }
+
+        .column-total {
+            width: 120px;
+        }
+    }
+}
+
+// Totals Section
+
+.doc-totals {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--tblr-space-6);
+    padding-top: 0;
+}
+
+.doc-totals-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-2);
+    min-width: 280px;
+    padding: var(--tblr-space-4);
+    background: var(--tblr-gray-50);
+    border-radius: var(--tblr-radius-md);
+}
+
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--tblr-space-4);
+    padding: var(--tblr-space-2) 0;
+
+    .totals-label {
+        font-size: var(--tblr-text-sm, 0.875rem);
+        color: var(--tblr-text-secondary);
+    }
+
+    .totals-value {
+        font-size: var(--tblr-text-sm, 0.875rem);
+        font-weight: var(--tblr-font-medium, 500);
+        color: var(--tblr-text-primary);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// Payments received are money in; success green earns its place here.
+
+.totals-row-payment .totals-value {
+    color: var(--tblr-success);
+}
+
+// A discount is a deduction, not a success state. Stay neutral; quiet $0 cases.
+
+.totals-row-discount .totals-value {
+    color: var(--tblr-text-muted);
+}
+
+.totals-row-final {
+    margin-top: var(--tblr-space-2);
+    padding-top: var(--tblr-space-3);
+    border-top: 1px solid var(--tblr-border-dark);
+
+    .totals-label {
+        font-size: var(--tblr-text-base, 1rem);
+        font-weight: var(--tblr-font-semibold, 600);
+        color: var(--tblr-text-primary);
+    }
+
+    // Grand total is informational; green is reserved for actually-paid states
+    // (handled by .summary-item-paid / .totals-row-payment).
+
+    .totals-value {
+        font-size: var(--tblr-text-lg, 1.125rem);
+        font-weight: var(--tblr-font-bold, 700);
+        color: var(--tblr-text-primary);
+        letter-spacing: -0.01em;
+    }
+}
+
+// Document Footer (Terms & Notes)
+
+.doc-footer {
+    padding: var(--tblr-space-6);
+    border-top: 1px solid var(--tblr-border-light);
+    background: var(--tblr-gray-50);
+}
+
+.doc-footer-section {
+
+    & + & {
+        margin-top: var(--tblr-space-4);
+        padding-top: var(--tblr-space-4);
+        border-top: 1px solid var(--tblr-border-light);
+    }
+}
+
+.doc-footer-title {
+    font-size: var(--tblr-text-sm, 0.875rem);
+    font-weight: var(--tblr-font-semibold, 600);
+    color: var(--tblr-text-primary);
+    margin: 0 0 var(--tblr-space-2) 0;
+}
+
+.doc-footer-text {
+    font-size: var(--tblr-text-sm, 0.875rem);
+    color: var(--tblr-text-secondary);
+    margin: 0;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+// ============================================================================
+// SIDEBAR
+// ============================================================================
+
+.doc-view-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-4);
+
+    @media (width <= 1024px) {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+}
+
+.doc-sidebar-card {
+    background: var(--tblr-surface);
+    border-radius: var(--tblr-radius-lg);
+    box-shadow: var(--tblr-shadow-sm);
+    overflow: hidden;
+}
+
+.doc-sidebar-card-muted {
+    background: var(--tblr-gray-50);
+}
+
+.doc-sidebar-card-success {
+    background: var(--tblr-success-lighter);
+}
+
+.doc-sidebar-card-highlight {
+    background: var(--tblr-primary-lighter);
+}
+
+.doc-sidebar-card-header {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    padding: var(--tblr-space-4);
+    border-bottom: 1px solid var(--tblr-border-light);
+}
+
+.doc-sidebar-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--tblr-primary-light);
+    border-radius: var(--tblr-radius-sm);
+    color: var(--tblr-primary);
+}
+
+.doc-sidebar-card-success .doc-sidebar-card-icon {
+    background: var(--tblr-success-light);
+    color: var(--tblr-success);
+}
+
+.doc-sidebar-card-title {
+    font-size: var(--tblr-text-sm, 0.875rem);
+    font-weight: var(--tblr-font-semibold, 600);
+    color: var(--tblr-text-primary);
+    margin: 0;
+}
+
+.doc-sidebar-card-body {
+    padding: var(--tblr-space-4);
+}
+
+// Summary Grid
+
+.doc-summary-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-3);
+}
+
+// Summary Items
+
+.summary-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--tblr-space-3);
+
+    .summary-label {
+        font-size: var(--tblr-text-sm, 0.875rem);
+        color: var(--tblr-text-muted);
+    }
+
+    .summary-value {
+        font-size: var(--tblr-text-sm, 0.875rem);
+        font-weight: var(--tblr-font-medium, 500);
+        color: var(--tblr-text-primary);
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Amount field: total invoice value. Neutral by default; the status row carries
+    // the "Paid / Overdue / Draft" meaning. Green here would double-encode.
+
+    .summary-value-amount {
+        font-size: var(--tblr-text-base, 1rem);
+        font-weight: var(--tblr-font-bold, 700);
+        color: var(--tblr-text-primary);
+        letter-spacing: -0.01em;
+    }
+
+    // Balance still owed: amber attention is appropriate.
+
+    .summary-value-balance {
+        font-weight: var(--tblr-font-bold, 700);
+        color: var(--tblr-warning-dark);
+    }
+}
+
+.summary-item-overdue {
+    padding: var(--tblr-space-2);
+    margin: calc(-1 * var(--tblr-space-2));
+    background: var(--tblr-danger-lighter);
+    border-radius: var(--tblr-radius-sm);
+
+    .summary-value {
+        color: var(--tblr-danger);
+    }
+}
+
+.summary-item-paid {
+
+    .summary-value {
+        color: var(--tblr-success);
+    }
+}
+
+// Client Info (used in sidebar)
+
+.client-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-3);
+}
+
+.client-name {
+    font-size: var(--tblr-text-base, 1rem);
+    font-weight: var(--tblr-font-semibold, 600);
+    color: var(--tblr-primary);
+    text-decoration: none;
+
+    &:hover {
+        color: var(--tblr-primary-dark);
+        text-decoration: underline;
+    }
+}
+
+.client-contacts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-3);
+}
+
+.client-contact {
+    padding: var(--tblr-space-3);
+    background: var(--tblr-gray-50);
+    border-radius: var(--tblr-radius-sm);
+}
+
+.contact-name {
+    font-size: var(--tblr-text-sm, 0.875rem);
+    font-weight: var(--tblr-font-medium, 500);
+    color: var(--tblr-text-primary);
+    margin-bottom: var(--tblr-space-1);
+}
+
+.contact-email,
+.contact-detail {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-1);
+    font-size: var(--tblr-text-xs, 0.75rem);
+    color: var(--tblr-text-muted);
+
+    svg {
+        opacity: 0.6;
+    }
+}
+
+// Payments List (used in invoice sidebar)
+
+.payments-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-3);
+}
+
+.payment-card {
+    padding: var(--tblr-space-3);
+    background: var(--tblr-gray-50);
+    border-radius: var(--tblr-radius-md);
+    border: 1px solid var(--tblr-gray-300);
+    transition: all var(--tblr-transition-fast);
+}
+
+.payment-card-captured {
+    background: var(--tblr-success-lighter);
+}
+
+.payment-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--tblr-space-2);
+}
+
+.payment-amount {
+    font-size: var(--tblr-text-base, 1rem);
+    font-weight: var(--tblr-font-bold, 700);
+    color: var(--tblr-text-primary);
+}
+
+.payment-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-1);
+}
+
+.payment-method,
+.payment-date {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-1);
+    font-size: var(--tblr-text-xs, 0.75rem);
+    color: var(--tblr-text-muted);
+
+    svg {
+        opacity: 0.6;
+    }
+}
+
+.payment-message {
+    font-size: var(--tblr-text-xs, 0.75rem);
+    color: var(--tblr-text-secondary);
+    font-style: italic;
+    margin-top: var(--tblr-space-1);
+}
+
+// Related document links
+
+.related-quote-link,
+.related-invoice-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    font-size: var(--tblr-text-sm, 0.875rem);
+    font-weight: var(--tblr-font-medium, 500);
+    color: var(--tblr-primary);
+    text-decoration: none;
+
+    &:hover {
+        color: var(--tblr-primary-dark);
+        text-decoration: underline;
+    }
+}
+
+.related-invoice-status {
+    margin-top: var(--tblr-space-2);
+}
+
+// ============================================================================
+// PRINT STYLES
+// ============================================================================
+
+@media print {
+
+    .doc-view-page {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+    }
+
+    .doc-view-content {
+        display: block;
+    }
+
+    .doc-view-document {
+        width: 100%;
+    }
+
+    .doc-card {
+        box-shadow: none;
+        border: none;
+    }
+
+    .doc-header-from-to {
+        background: none;
+        padding: 20px 0;
+    }
+
+    .doc-items-table {
+
+        thead th {
+            background: var(--tblr-gray-50) !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+
+    .doc-totals-grid {
+        background: var(--tblr-gray-50) !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .doc-footer {
+        background: var(--tblr-gray-50) !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+}

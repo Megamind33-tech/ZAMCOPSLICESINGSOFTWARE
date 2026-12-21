@@ -1,0 +1,13 @@
+{#
+# This file is part of SolidInvoice package.
+#
+# (c) Pierre du Plessis <open-source@solidworx.co>
+#
+# This source file is subject to the MIT license that is bundled
+# with this source code in the file LICENSE.
+#}
+
+{# The platform's profile chrome, so the app's pages share its navigation and header. #}
+{% extends profile_layout %}
+
+{% block page_title %}{{ block('title') }}{% endblock %}

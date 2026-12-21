@@ -1,0 +1,50 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #
+ # Base layout for all PDF templates. Provides watermark, page footer, and
+ # the standard pdf.css import. Templates extend this and override
+ # `body` and (optionally) `extra_styles` and `body_attrs`.
+ #}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <style type="text/css">
+        {{ file(asset('static/pdf.css')) }}
+
+        @page {
+            margin-top: 20mm;
+            margin-bottom: 25mm;
+            margin-left: 15mm;
+            margin-right: 15mm;
+            footer: html_footer;
+        }
+
+        {% block extra_styles %}{% endblock %}
+    </style>
+</head>
+<body{% block body_attrs %}{% endblock %}>
+
+{% if setting('invoice/watermark') %}
+    <watermarktext content="{{ ('status.' ~ invoice.status.value)|trans|upper }}" alpha="0.08"/>
+{% endif %}
+
+{# "Powered by" is hidden only when the `custom_branding` feature is on (licence on self-hosted, plan on SaaS). #}
+{% set branding_hidden = feature_enabled('custom_branding') %}
+<htmlpagefooter name="footer">
+    <table width="100%" style="font-size: 8pt; color: #64748b;">
+        <tr>
+            <td style="border-top: 1px solid #e2e8f0; padding-top: 8px;">{% if not branding_hidden %}<a href="https://solidinvoice.co/invoiced-with-solidinvoice?utm_source=pdf&amp;utm_medium=product&amp;utm_campaign=g02-powered-by&amp;utm_content={{ toggle('saas_enabled') ? 'cloud' : 'self-hosted' }}" style="color: #64748b; text-decoration: none;">{{ 'layout.powered_by'|trans }} {{ constant('SolidInvoice\\CoreBundle\\SolidInvoiceCoreBundle::APP_NAME') }}</a>{% endif %}</td>
+            <td style="border-top: 1px solid #e2e8f0; padding-top: 8px; text-align: right;">{{ 'pdf.page'|trans }} {PAGENO} {{ 'pdf.of'|trans }} {nb}</td>
+        </tr>
+    </table>
+</htmlpagefooter>
+
+{% block body %}{% endblock %}
+</body>
+</html>

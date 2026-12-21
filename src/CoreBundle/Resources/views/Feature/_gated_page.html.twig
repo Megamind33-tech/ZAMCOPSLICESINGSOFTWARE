@@ -1,0 +1,122 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #
+ # Full-page "feature gated" empty-state card. Rendered by every gated full-page
+ # action when the current plan does not include the requested feature.
+ #
+ # Lives in CoreBundle (not SaasBundle) so it is reachable on every deployment —
+ # including self-hosted, where the gate never fires in production but tests
+ # may force-fire it via mocked FeatureGate. `feature_required_plan_label()` and
+ # `feature_copy()` are registered in both SaasBundle (real) and CoreBundle
+ # (no-op), so the resolved plan label and per-feature copy gracefully fall
+ # back to null on self-hosted.
+ #
+ # All copy fields (icon, headline, description, bullets) default to values
+ # from the FeatureCopyRegistry, keyed on `feature`. Pass an explicit
+ # parameter to override the registry value for a single render — useful for
+ # variants (e.g. a "limit reached" framing vs. a "feature locked" framing).
+ #
+ # @param string             feature      - Feature key (e.g. 'quotes'). Used to resolve
+ #                                          the cheapest upgrade plan via
+ #                                          `feature_required_plan_label()` and the
+ #                                          marketing copy via `feature_copy()`.
+ # @param string|null        icon         - Tabler icon name. Defaults to the
+ #                                          registry icon, else 'tabler:lock'.
+ # @param string|null        headline     - Bold title. Defaults to the registry
+ #                                          headline, else 'This feature requires
+ #                                          an upgrade'.
+ # @param string|null        description  - One-sentence value prop shown under the
+ #                                          title. Defaults to the registry
+ #                                          description.
+ # @param list<string>|null  bullets      - Short capability list. Defaults to the
+ #                                          registry bullets. Pass `[]` to suppress.
+ #
+ # When `trial_offer()` has a trial for the feature, the primary action starts it
+ # (or moves a running trial up) instead of "Upgrade to %plan%".
+ #}
+{% set plan_name = feature_required_plan_label(feature) %}
+{% set _trial = trial_offer(feature) %}
+{% set _copy = feature_copy(feature) %}
+{% set _icon = icon|default(_copy ? _copy.icon : 'tabler:lock') %}
+{% set _headline = headline|default(_copy ? _copy.headline|trans : 'feature.upgrade_required'|trans) %}
+{% set _description = description ?? (_copy ? _copy.description|trans : null) %}
+{% set _bullets = bullets ?? (_copy ? _copy.bullets : []) %}
+{% set _quote = _copy ? _copy.quote : null %}
+{% set _quote_author = _copy ? _copy.quoteAuthor : null %}
+
+<div class="card card-md">
+    <div class="card-body">
+        <div class="empty">
+            <div class="empty-icon">
+                {{ ux_icon(_icon, {width: 64, height: 64, class: 'text-primary'}) }}
+            </div>
+
+            <p class="empty-title">{{ _headline }}</p>
+
+            {% if plan_name %}
+                <p class="empty-subtitle text-secondary">
+                    {{ 'feature.available_on_plan'|trans({'%plan%': plan_name}) }}
+                </p>
+            {% endif %}
+
+            {% if _description %}
+                <p class="text-muted mt-2 mb-0" style="max-width: 36rem; margin-left: auto; margin-right: auto;">
+                    {{ _description }}
+                </p>
+            {% endif %}
+
+            {% if _bullets is not empty %}
+                <ul class="list-unstyled text-start mt-3 mb-0 mx-auto" style="max-width: 26rem;">
+                    {% for bullet in _bullets %}
+                        <li class="d-flex align-items-start gap-2 mb-1">
+                            {{ ux_icon('tabler:check', {width: 18, height: 18, class: 'text-success flex-shrink-0 mt-1'}) }}
+                            <span>{{ bullet|trans }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            {% if _quote %}
+                <blockquote class="blockquote mt-4 mx-auto" style="max-width: 32rem;">
+                    <p class="mb-1 fst-italic">&ldquo;{{ _quote|trans }}&rdquo;</p>
+                    {% if _quote_author %}
+                        <footer class="blockquote-footer">{{ _quote_author }}</footer>
+                    {% endif %}
+                </blockquote>
+            {% endif %}
+
+            <div class="empty-action">
+                {% if _trial %}
+                    <a href="{{ _trial.url }}" class="btn btn-primary">
+                        {{ ux_icon('tabler:sparkles', {width: 18, height: 18}) }}
+                        {% if _trial.moving_up %}
+                            {{ 'feature.trial_move_up'|trans({'%plan%': _trial.plan}) }}
+                        {% else %}
+                            {{ 'feature.trial_start'|trans({'%plan%': _trial.plan, '%count%': _trial.days}) }}
+                        {% endif %}
+                    </a>
+                    <a href="{{ path('saas_subscription_plans') }}" class="btn btn-link ms-2">
+                        {{ 'feature.view_all_plans'|trans }}
+                    </a>
+                {% elseif plan_name %}
+                    <a href="{{ path('saas_subscription_plans') }}" class="btn btn-primary">
+                        {{ ux_icon('tabler:arrow-up-circle', {width: 18, height: 18}) }}
+                        {{ 'feature.upgrade_to'|trans({'%plan%': plan_name}) }}
+                    </a>
+                    <a href="{{ path('saas_subscription_plans') }}" class="btn btn-link ms-2">
+                        {{ 'feature.view_all_plans'|trans }}
+                    </a>
+                {% else %}
+                    <p class="text-muted mb-0">
+                        {{ 'feature.contact_admin'|trans }}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,75 @@
+/**
+ * SolidInvoice Design System - Status Chip
+ *
+ * The one status chip (DESIGN.md section 5). Every status word in the
+ * application renders through `.status-chip`, on a five-value semantic set:
+ * neutral, info, success, warning, danger.
+ *
+ * Contract:
+ *   <span class="status-chip status-chip--success">Paid</span>
+ *
+ * Every variant is an AA-safe text colour on its own tint:
+ *   neutral   gray-100      / text-secondary   6.92:1
+ *   info      info-light    / info-dark        5.49:1
+ *   success   success-light / success-dark     4.84:1
+ *   warning   warning-light / warning-dark     6.37:1
+ *   danger    danger-light  / danger-dark      5.30:1
+ *
+ * The tint itself measures 1.05-1.22:1 against the page. That is deliberate.
+ * The chip's meaning is carried by its text label, so the pill is decoration
+ * around legible text, not a control whose boundary must be perceivable.
+ *
+ * A chip is never interactive: no shadow, no border, no hover, no transition,
+ * and it is never a focus target. A chip is also never truncated - a
+ * half-shown status is worse than a wider column.
+ */
+
+.status-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--tblr-space-0-5) var(--tblr-space-2-5);   // 2px 10px
+    border-radius: var(--tblr-radius-full);
+    font-size: var(--tblr-text-xs);                        // 12px
+    font-weight: var(--tblr-font-medium);                  // 500
+    line-height: 1.25;
+    letter-spacing: 0;
+    white-space: nowrap;
+
+    // Declared, not just left unset: text-transform inherits, and that is
+    // how ancestor rules reached into chips before. The component owns
+    // casing; sentence case is the only casing a chip renders.
+    text-transform: none;
+
+    // The base is the neutral treatment, so a chip with no modifier is still
+    // legible and still looks like a chip.
+    background-color: var(--tblr-gray-100);
+    color: var(--tblr-text-secondary);
+
+    &--neutral {
+        // The modifier exists so call sites can say `neutral` rather than say
+        // nothing. It repeats the base values instead of being empty, because
+        // an empty rule is dropped by the build and by stylelint.
+        background-color: var(--tblr-gray-100);
+        color: var(--tblr-text-secondary);
+    }
+
+    &--info {
+        background-color: var(--tblr-info-light);
+        color: var(--tblr-info-dark);
+    }
+
+    &--success {
+        background-color: var(--tblr-success-light);
+        color: var(--tblr-success-dark);
+    }
+
+    &--warning {
+        background-color: var(--tblr-warning-light);
+        color: var(--tblr-warning-dark);
+    }
+
+    &--danger {
+        background-color: var(--tblr-danger-light);
+        color: var(--tblr-danger-dark);
+    }
+}

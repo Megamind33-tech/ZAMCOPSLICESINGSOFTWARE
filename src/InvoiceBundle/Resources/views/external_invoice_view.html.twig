@@ -1,0 +1,334 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+{% import '@SolidInvoiceInvoice/Templates/_macros.html.twig' as inv %}
+
+{% set currency = invoice.currency %}
+
+<div class="ext-doc-page">
+    <div class="container-xl pb-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                {% if not feature_enabled('custom_branding') %}
+                    {# App Branding Header #}
+                    <div class="app-branding-header mb-4 no-print">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-3">
+                                {% if app_logo() is not empty %}
+                                    <div class="app-logo">
+                                        {{ app_logo(40, showDefault: true, showOnlyAppIcon: true) }}
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h1 class="app-brand-name mb-0">{{ constant('SolidInvoice\\CoreBundle\\SolidInvoiceCoreBundle::APP_NAME') }}</h1>
+                                    {#<p class="app-brand-tagline mb-0">{{ 'invoice.external.tagline'|trans }}</p>#}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {# Action Bar - Top #}
+                <div class="ext-doc-action-bar card mb-3 no-print">
+                <div class="card-body py-3">
+                    <div class="d-flex gap-2 justify-content-between align-items-center">
+                        <div class="d-flex gap-2">
+                            <button type="button" onclick="window.print()" class="btn btn-outline-secondary">
+                                {{ ux_icon('tabler:printer', {width: 18, height: 18}) }}
+                                {{ 'invoice.action.print'|trans }}
+                            </button>
+                            {% if can_print_pdf() %}
+                                <a href="{{ path('_view_invoice_external', {'uuid': invoice.uuid, '_format': 'pdf'}) }}" target="_blank" class="btn btn-outline-secondary">
+                                    {{ ux_icon('tabler:file-type-pdf', {width: 18, height: 18}) }}
+                                    {{ 'invoice.action.pdf'|trans }}
+                                </a>
+                            {% endif %}
+                        </div>
+                        {% if not invoice.paid and payments_configured(false) > 0 %}
+                            <a href="{{ path('_payments_create', {'uuid': invoice.uuid}) }}" class="btn btn-primary {{ invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue ? 'btn-danger' : '' }}">
+                                {{ ux_icon('tabler:credit-card', {width: 18, height: 18}) }}
+                                {{ 'invoice.action.pay_now'|trans }}
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {# Main Invoice Card #}
+            {% if documentTemplate|default(null) is not empty %}
+                {% include documentTemplate %}
+            {% else %}
+            <div class="card card-lg">
+                <div class="card-body">
+                    {# Header with Logo and Invoice Info #}
+                    <div class="row">
+                        <div class="col-6">
+                            {% if app_logo() is not empty %}
+                                <div class="ext-doc-logo mb-3">
+                                    {{ app_logo(80) }}
+                                </div>
+                            {% endif %}
+                            <h2 class="ext-doc-company-name mb-1">{{ company_name() }}</h2>
+                            {% for identifier in tax_identifiers() %}
+                                <div class="ext-doc-vat-number">{{ identifier.label }}: {{ identifier.value }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-6 text-end">
+                            <div class="ext-doc-number-label text-uppercase small mb-1">{{ 'invoice.title'|trans({'%id%': ''}) }}</div>
+                            <h1 class="ext-doc-number mb-3">#{{ invoice.invoiceId }}</h1>
+                            {{ invoice_label(invoice.status) }}
+                        </div>
+                    </div>
+
+                    {# Invoice Metadata Card #}
+                    <div class="ext-doc-metadata-card card bg-light mb-4">
+                        <div class="card-body py-4">
+                            <div class="row">
+                                <div class="col-sm-4 mb-3 mb-sm-0">
+                                    <div class="ext-doc-metadata-label text-uppercase small mb-1">{{ 'invoice.date'|trans }}</div>
+                                    <div class="ext-doc-metadata-value fw-medium">{{ invoice.invoiceDate|format_date('medium') }}</div>
+                                </div>
+                                {% if invoice.due is not empty %}
+                                    <div class="col-sm-4 mb-3 mb-sm-0">
+                                        <div class="ext-doc-metadata-label text-uppercase small mb-1">{{ 'billing.due_date'|trans }}</div>
+                                        <div class="ext-doc-metadata-value fw-medium {{ invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue ? 'text-danger' : '' }}">
+                                            {{ invoice.due|format_date('medium') ~ (invoice.paymentTerms.value != 'custom' ? ' · ' ~ invoice.paymentTerms.label|trans : '') }}
+                                            {% if invoice.status == enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Overdue %}
+                                                <span class="status-chip status-chip--danger ms-1">{{ 'invoice.invoice_status.overdue'|trans }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                <div class="col-sm-4">
+                                    <div class="ext-doc-metadata-label text-uppercase small mb-1">{{ 'billing.total'|trans }}</div>
+                                    <div class="ext-doc-metadata-total fw-bold">{{ invoice.total|formatCurrency(currency) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# From / To Section #}
+                    <div class="row ext-doc-parties-section">
+                        <div class="col-sm-6 mb-3 mb-sm-0">
+                            <div class="ext-doc-party-label text-uppercase small mb-2">{{ 'invoice.from'|trans }}</div>
+                            <div class="ext-doc-party-name fw-bold mb-2">{{ company_name() }}</div>
+
+                            {% set email = setting('system/company/contact_details/email') %}
+                            {% if email is not empty %}
+                                <div class="ext-doc-party-detail">{{ email }}</div>
+                            {% endif %}
+
+                            {% set phoneNumber = setting('system/company/contact_details/phone_number') %}
+                            {% if phoneNumber is not empty %}
+                                <div class="ext-doc-party-detail">{{ phoneNumber }}</div>
+                            {% endif %}
+
+                            {% set address = setting('system/company/contact_details/address', null, true) %}
+                            {% if address is not null and address|filter(v => v) is not empty %}
+                                <div class="ext-doc-party-detail">{{ address(address) }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-sm-6">
+                            <div class="ext-doc-party-label text-uppercase small mb-2">{{ 'invoice.to'|trans }}</div>
+                            <div class="ext-doc-party-name fw-bold mb-2">{{ invoice.client }}</div>
+
+                            {% for identifier in tax_identifiers(invoice.client) %}
+                                <div class="ext-doc-party-detail">{{ identifier.label }}: {{ identifier.value }}</div>
+                            {% endfor %}
+
+                            {% for address in invoice.client.addresses %}
+                                <div class="ext-doc-party-detail">{{ address }}</div>
+                            {% endfor %}
+
+                            {% if invoice.users|length > 0 %}
+                                <div class="mt-2">
+                                    {% for user in invoice.users %}
+                                        <div class="ext-doc-party-detail">{{ user }}</div>
+                                        <div class="ext-doc-party-detail small">{{ user.email }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    {# Line Items Table #}
+                    <div class="table-responsive">
+                        <table class="table ext-doc-items-table">
+                            <thead>
+                                <tr>
+                                    <th class="text-uppercase small">{{ 'label.description'|trans }}</th>
+                                    <th class="text-uppercase small text-end" style="width: 100px">{{ 'invoice.item.heading.price'|trans }}</th>
+                                    <th class="text-uppercase small text-center" style="width: 80px">{{ 'invoice.item.heading.qty'|trans }}</th>
+                                    {% if invoice.tax.positive %}
+                                        <th class="text-uppercase small text-end" style="width: 80px">{{ 'billing.tax'|trans }}</th>
+                                    {% endif %}
+                                    <th class="text-uppercase small text-end" style="width: 120px">{{ 'billing.total'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in invoice.lines %}
+                                    <tr>
+                                        <td class="item-description">{{ item.name }}{{ inv.line_description(item) }}</td>
+                                        <td class="text-end item-amount">{{ item.price|formatCurrency(currency) }}</td>
+                                        <td class="text-center">{{ item.qty }}</td>
+                                        {% if invoice.tax.positive %}
+                                            <td class="text-end item-amount">
+                                                {% for lineTax in item.taxes %}{{ lineTax.nameSnapshot }} ({{ lineTax.rateSnapshot }}%){% if not loop.last %}, {% endif %}{% endfor %}
+                                            </td>
+                                        {% endif %}
+                                        <td class="text-end fw-bold item-amount">{{ item.total|formatCurrency(currency) }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {# Client-visible custom fields #}
+                    <twig:CustomFieldsListPdf
+                        :target="enum('SolidInvoice\\CoreBundle\\Enum\\CustomFieldTarget').INVOICE"
+                        :recordId="invoice.id"
+                        :visibility="enum('SolidInvoice\\CoreBundle\\Enum\\CustomFieldVisibility').CLIENT_VISIBLE"
+                    />
+
+                    <hr class="my-4">
+
+                    {# Totals Section #}
+                    <div class="row justify-content-end">
+                        <div class="col-lg-5 col-md-6">
+                            <div class="ext-doc-totals-card card bg-light">
+                                <div class="card-body">
+                                    <div class="ext-doc-totals-row">
+                                        <div class="ext-doc-totals-label">{{ 'invoice.subtotal'|trans }}</div>
+                                        <div class="ext-doc-totals-value">{{ invoice.baseTotal|formatCurrency(currency) }}</div>
+                                    </div>
+                                    {% set _tb = tax_breakdown(invoice) %}
+                                    {% if invoice.tax.positive %}
+                                        <div class="ext-doc-totals-row">
+                                            <div class="ext-doc-totals-label">{{ 'invoice.line_tax'|trans }}</div>
+                                            <div class="ext-doc-totals-value">{{ invoice.tax|formatCurrency(currency) }}</div>
+                                        </div>
+                                        {% for row in _tb.lineTaxRows %}
+                                            <div class="ext-doc-totals-row ext-doc-totals-row-sub">
+                                                <div class="ext-doc-totals-label small opacity-75">{{ row.name }} ({{ row.rate }}%)</div>
+                                                <div class="ext-doc-totals-value">{{ row.amount|formatCurrency(currency) }}</div>
+                                            </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                    {% for row in _tb.additiveRows %}
+                                        <div class="ext-doc-totals-row">
+                                            <div class="ext-doc-totals-label">{{ row.name }} ({{ row.rate }}%)</div>
+                                            <div class="ext-doc-totals-value">{{ row.amount|formatCurrency(currency) }}</div>
+                                        </div>
+                                    {% endfor %}
+                                    {% for row in _tb.informationalRows %}
+                                        <div class="ext-doc-totals-row ext-doc-totals-row-sub">
+                                            <div class="ext-doc-totals-label small opacity-75">{{ row.name }} ({{ row.rate }}%){% if row.note %} — {{ row.note }}{% endif %}</div>
+                                            <div class="ext-doc-totals-value text-muted">{{ 'invoice.invoice_taxes.informational'|trans }}</div>
+                                        </div>
+                                    {% endfor %}
+                                    {% if invoice.hasDiscount %}
+                                        <div class="ext-doc-totals-row">
+                                            <div class="ext-doc-totals-label">{{ 'billing.discount'|trans }}</div>
+                                            <div class="ext-doc-totals-value">-{{ discount(invoice)|formatCurrency(currency) }}</div>
+                                        </div>
+                                    {% endif %}
+                                    {% if invoice.payments|length > 0 and not invoice.balance.isZero %}
+                                        {% for payment in invoice.payments|filter((v) => v.status == enum('SolidInvoice\\PaymentBundle\\Enum\\PaymentStatus').Captured) %}
+                                            <div class="ext-doc-totals-row">
+                                                <div class="ext-doc-totals-label">
+                                                    {{ 'invoice.payment.label'|trans }}
+                                                    {% if payment.method.name is not empty %}
+                                                        <span class="small opacity-75">({{ payment.method.name }})</span>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="ext-doc-totals-value">-{{ payment.amount.amount|formatCurrency(currency) }}</div>
+                                            </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                    <div class="ext-doc-totals-final">
+                                        <div class="ext-doc-totals-row">
+                                            <div class="ext-doc-totals-label">
+                                                {% set hasOutstandingBalance = invoice.payments|length > 0 and not invoice.balance.isZero %}
+                                                {{ hasOutstandingBalance ? 'invoice.balance'|trans : 'billing.total'|trans }}
+                                            </div>
+                                            <div class="ext-doc-totals-value">
+                                                {{ (hasOutstandingBalance ? invoice.balance : invoice.total)|formatCurrency(currency) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% if invoice.withholdingAmount.positive %}
+                                        <div class="ext-doc-totals-row">
+                                            <div class="ext-doc-totals-label">{{ 'invoice.withholding'|trans }}</div>
+                                            <div class="ext-doc-totals-value">-{{ invoice.withholdingAmount|formatCurrency(currency) }}</div>
+                                        </div>
+                                        <div class="ext-doc-totals-final">
+                                            <div class="ext-doc-totals-row">
+                                                <div class="ext-doc-totals-label">{{ 'invoice.amount_payable'|trans }}</div>
+                                                <div class="ext-doc-totals-value">{{ payable_amount(invoice)|formatCurrency(currency) }}</div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# Terms & Notes #}
+                    {% if invoice.terms is not empty or invoice.notes is not empty %}
+                        <hr class="my-4">
+                        {% if invoice.terms is not empty %}
+                            <div class="mb-3">
+                                <strong class="d-block mb-2">{{ 'invoice.terms'|trans }}</strong>
+                                <div class="opacity-75">{{ invoice.terms|nl2br }}</div>
+                            </div>
+                        {% endif %}
+                        {% if invoice.notes is not empty %}
+                            <div class="no-print">
+                                <strong class="d-block mb-2">{{ 'invoice.notes'|trans }}</strong>
+                                <div class="opacity-75">{{ invoice.notes|nl2br }}</div>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+                {% if not feature_enabled('custom_branding') %}
+                    {# Footer #}
+                    <div class="ext-doc-footer mt-5 no-print">
+                        <div class="card">
+                            <div class="card-body py-4">
+                                <div class="row align-items-center">
+                                    <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
+                                        <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                                            {{ app_logo(24, showDefault: true, showOnlyAppIcon: true) }}
+                                            <span class="text-muted">
+                                                {{ 'invoice.external.footer.powered_by'|trans }} <strong class="text-primary">{{ constant('SolidInvoice\\CoreBundle\\SolidInvoiceCoreBundle::APP_NAME') }}</strong>
+                                            </span>
+                                        </div>
+                                        <div class="mt-2 small text-muted">
+                                            {{ 'invoice.external.footer.description'|trans }}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 text-center text-md-end">
+                                        <a href="https://solidinvoice.co/invoiced-with-solidinvoice?utm_source=invoice&amp;utm_medium=product&amp;utm_campaign=g02-powered-by&amp;utm_content={{ toggle('saas_enabled') ? 'cloud' : 'self-hosted' }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+                                            {{ 'invoice.external.footer.cta'|trans }}
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>

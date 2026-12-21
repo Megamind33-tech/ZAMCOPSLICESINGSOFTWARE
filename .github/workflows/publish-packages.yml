@@ -1,0 +1,354 @@
+name: "Publish Packages"
+
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "SolidInvoice version (e.g. 3.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  NFPM_VERSION: "2.41.1"
+
+jobs:
+  # ============================================================================
+  # Determine version and validate release
+  # ============================================================================
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        with:
+          egress-policy: audit
+
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            VERSION="${{ inputs.version }}"
+          else
+            # Get version from the release workflow that triggered us
+            VERSION=$(gh release view --repo "${{ github.repository }}" --json tagName --jq '.tagName' 2>/dev/null || echo "")
+            if [[ -z "$VERSION" ]]; then
+              echo "::error::Could not determine version from latest release"
+              exit 1
+            fi
+          fi
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          # Check if this is a pre-release (versions with a hyphen followed by
+          # a letter, e.g. 3.0.0-alpha1, 3.0.0-rc1)
+          if [[ "$VERSION" =~ -[a-zA-Z] ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+            echo "Version: ${VERSION} (pre-release)"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+            echo "Version: ${VERSION}"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ============================================================================
+  # Build native packages using nFPM
+  # ============================================================================
+  build-packages:
+    name: Build ${{ matrix.format }} (${{ matrix.arch }})
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+        format: [deb, rpm, apk, archlinux]
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Download binary from release
+        run: |
+          mkdir -p frankenphp/dist
+          gh release download "$SOLIDINVOICE_VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "solidinvoice-linux-$NFPM_ARCH" \
+            --dir frankenphp/dist/
+          mv "frankenphp/dist/solidinvoice-linux-$NFPM_ARCH" "frankenphp/dist/solidinvoice-linux"
+          chmod +x "frankenphp/dist/solidinvoice-linux"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOLIDINVOICE_VERSION: ${{ needs.prepare.outputs.version }}
+          NFPM_ARCH: ${{ matrix.arch }}
+
+      - name: Install nFPM
+        run: |
+          curl -sfL "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz" \
+            | tar -xz -C /usr/local/bin nfpm
+          nfpm --version
+
+      - name: Build package
+        working-directory: packaging
+        run: |
+          mkdir -p ../dist
+          nfpm package \
+            -p "${{ matrix.format }}" \
+            -f nfpm.yaml \
+            -t ../dist/
+        env:
+          NFPM_ARCH: ${{ matrix.arch }}
+          SOLIDINVOICE_VERSION: ${{ needs.prepare.outputs.version }}
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: package-${{ matrix.format }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 5
+
+  # ============================================================================
+  # Upload packages to GitHub Release
+  # ============================================================================
+  upload-release:
+    name: Upload to GitHub Release
+    needs: [prepare, build-packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        with:
+          egress-policy: audit
+
+      - name: Download all package artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: package-*
+          path: dist/
+          merge-multiple: true
+
+      - name: Upload packages to release
+        run: |
+          for pkg in dist/*; do
+            echo "Uploading: $(basename "$pkg")"
+            gh release upload "${{ needs.prepare.outputs.version }}" \
+              "$pkg" \
+              --repo "${{ github.repository }}" \
+              --clobber
+          done
+        env:
+          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+
+  # ============================================================================
+  # Publish to Cloudsmith (APT, YUM/DNF, Alpine)
+  # ============================================================================
+  publish-cloudsmith:
+    name: Publish to Cloudsmith
+    needs: [prepare, build-packages]
+    runs-on: ubuntu-latest
+    if: vars.CLOUDSMITH_ENABLED == 'true'
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        with:
+          egress-policy: audit
+
+      - name: Set Cloudsmith repository
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            echo "CLOUDSMITH_REPO_DEB=solidworx/solidinvoice-preview/any-distro/any-version" >> "$GITHUB_ENV"
+            echo "CLOUDSMITH_REPO_RPM=solidworx/solidinvoice-preview/any-distro/any-version" >> "$GITHUB_ENV"
+            echo "CLOUDSMITH_REPO_APK=solidworx/solidinvoice-preview/alpine/any-version" >> "$GITHUB_ENV"
+          else
+            echo "CLOUDSMITH_REPO_DEB=solidworx/solidinvoice/any-distro/any-version" >> "$GITHUB_ENV"
+            echo "CLOUDSMITH_REPO_RPM=solidworx/solidinvoice/any-distro/any-version" >> "$GITHUB_ENV"
+            echo "CLOUDSMITH_REPO_APK=solidworx/solidinvoice/alpine/any-version" >> "$GITHUB_ENV"
+          fi
+        env:
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+
+      - name: Install Cloudsmith CLI
+        run: pip install cloudsmith-cli
+
+      - name: Download all package artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: package-*
+          path: dist/
+          merge-multiple: true
+
+      - name: Publish .deb packages
+        run: |
+          for deb in dist/*.deb; do
+            [ -f "$deb" ] || continue
+            echo "Publishing: $(basename "$deb")"
+            cloudsmith push deb \
+              "$CLOUDSMITH_REPO_DEB" \
+              "$deb" \
+              --republish
+          done
+        env:
+          CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
+
+      - name: Publish .rpm packages
+        run: |
+          for rpm in dist/*.rpm; do
+            [ -f "$rpm" ] || continue
+            echo "Publishing: $(basename "$rpm")"
+            cloudsmith push rpm \
+              "$CLOUDSMITH_REPO_RPM" \
+              "$rpm" \
+              --republish
+          done
+        env:
+          CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
+
+      - name: Publish .apk packages
+        run: |
+          for apk in dist/*.apk; do
+            [ -f "$apk" ] || continue
+            echo "Publishing: $(basename "$apk")"
+            cloudsmith push alpine \
+              "$CLOUDSMITH_REPO_APK" \
+              "$apk" \
+              --republish
+          done
+        env:
+          CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
+
+  # ============================================================================
+  # Publish to Snap Store
+  # ============================================================================
+  publish-snap:
+    name: Publish to Snap Store
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Download binary from release
+        run: |
+          mkdir -p packaging/snap/dist
+          gh release download "${{ needs.prepare.outputs.version }}" \
+            --repo "${{ github.repository }}" \
+            --pattern "solidinvoice-linux-${SNAP_ARCH}" \
+            --dir packaging/snap/dist/
+          chmod +x "packaging/snap/dist/solidinvoice-linux-${SNAP_ARCH}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SNAP_ARCH: ${{ matrix.arch }}
+
+      - name: Configure snapcraft.yaml
+        run: |
+          VERSION="${SOLIDINVOICE_VERSION#v}"
+
+          sed -i "s/version: .*/version: \"${VERSION}\"/" packaging/snap/snapcraft.yaml
+
+          if [ "${SNAP_ARCH}" = "arm64" ]; then
+            printf '\nplatforms:\n  arm64:\n    build-on: [amd64]\n    build-for: [arm64]\n' >> packaging/snap/snapcraft.yaml
+          else
+            printf '\nplatforms:\n  %s:\n' "${SNAP_ARCH}" >> packaging/snap/snapcraft.yaml
+          fi
+        env:
+          SOLIDINVOICE_VERSION: ${{ needs.prepare.outputs.version }}
+          SNAP_ARCH: ${{ matrix.arch }}
+
+      - name: Build snap
+        uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
+        id: snapcraft
+        with:
+          path: packaging/snap
+          snapcraft-channel: latest/stable
+
+      - name: Publish to Snap Store
+        uses: snapcore/action-publish@214b86e5ca036ead1668c79afb81e550e6c54d40 # v1.2.0
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_TOKEN }}
+        with:
+          snap: ${{ steps.snapcraft.outputs.snap }}
+          release: ${{ needs.prepare.outputs.prerelease == 'true' && 'edge' || 'stable' }}
+
+  # ============================================================================
+  # Update AUR package
+  # ============================================================================
+  publish-aur:
+    name: Publish to AUR
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    if: |
+      vars.AUR_ENABLED == 'true' &&
+      needs.prepare.outputs.prerelease == 'false'
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Publish to AUR
+        uses: KSXGitHub/github-actions-deploy-aur@a97c11653f4b8e39915a7e7067fb858e2d0ef1e2 # v4.1.1
+        with:
+          pkgname: solidinvoice-bin
+          pkgbuild: packaging/aur/PKGBUILD
+          commit_username: "SolidInvoice Bot"
+          commit_email: "bot@solidinvoice.co"
+          ssh_private_key: ${{ secrets.AUR_SSH_KEY }}
+          commit_message: "Update to ${{ needs.prepare.outputs.version }}"
+          force_push: true
+          updpkgsums: true
+
+  # ============================================================================
+  # Notify Homebrew tap to update formula
+  # ============================================================================
+  update-homebrew:
+    name: Update Homebrew tap
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    if: |
+      vars.HOMEBREW_TAP_ENABLED == 'true' &&
+      needs.prepare.outputs.prerelease == 'false'
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        with:
+          egress-policy: audit
+
+      - name: Dispatch Homebrew tap update
+        run: |
+          gh api repos/${{ vars.HOMEBREW_TAP_REPO }}/dispatches \
+            -f event_type=update-formula \
+            -f "client_payload[version]=${{ needs.prepare.outputs.version }}"
+        env:
+          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}

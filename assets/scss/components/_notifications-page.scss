@@ -1,0 +1,390 @@
+/**
+ * SolidInvoice - Notifications Page Styles
+ *
+ * Notification preferences page with card-based layout and category grouping.
+ * Page container/header/footer use shared form-page-* classes from _form-page.scss.
+ * This file contains only notification-specific styles.
+ */
+
+// ============================================================================
+// INTEGRATION MANAGEMENT CARD
+// ============================================================================
+
+.integration-management-card {
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-lg);
+    margin-bottom: var(--tblr-space-6);
+    box-shadow: var(--tblr-shadow-sm);
+}
+
+.integration-management-header {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-4);
+    padding: var(--tblr-space-5);
+}
+
+.integration-management-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, rgba(var(--tblr-primary-rgb), 0.15) 0%, rgba(var(--tblr-primary-rgb), 0.05) 100%);
+    border-radius: var(--tblr-radius-md);
+    color: var(--tblr-primary);
+    flex-shrink: 0;
+}
+
+.integration-management-info {
+    flex: 1;
+}
+
+.integration-management-title {
+    font-size: var(--tblr-text-lg);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    margin: 0 0 var(--tblr-space-1);
+    line-height: 1.4;
+}
+
+.integration-management-description {
+    font-size: var(--tblr-text-sm);
+    color: var(--tblr-text-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.integration-management-list {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    flex-wrap: wrap;
+    padding: 0 var(--tblr-space-5) var(--tblr-space-5);
+    border-top: 1px solid var(--tblr-border);
+    padding-top: var(--tblr-space-4);
+}
+
+.integration-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tblr-space-1-5);
+    padding: var(--tblr-space-2) var(--tblr-space-3);
+    background: var(--tblr-gray-50);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-medium);
+    color: var(--tblr-text-secondary);
+    white-space: nowrap;
+
+    svg {
+        flex-shrink: 0;
+        color: var(--tblr-primary);
+    }
+}
+
+// ============================================================================
+// NOTIFICATION GROUPS
+// ============================================================================
+
+.notification-groups {
+    display: grid;
+    grid-template-columns: 1fr; // Single column on mobile
+    gap: var(--tblr-space-6);
+    margin-bottom: var(--tblr-space-6);
+}
+
+.notification-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tblr-space-3);
+}
+
+.group-title {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-2);
+    font-size: var(--tblr-text-sm);
+    font-weight: var(--tblr-font-bold);
+    color: var(--tblr-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 var(--tblr-space-2);
+
+    svg {
+        color: var(--tblr-primary);
+        flex-shrink: 0;
+    }
+}
+
+// ============================================================================
+// NOTIFICATION CARDS
+// ============================================================================
+
+.notification-cards {
+    display: grid;
+    gap: var(--tblr-space-3);
+}
+
+.notification-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tblr-space-4);
+    background: var(--tblr-surface);
+    border: 1px solid var(--tblr-border);
+    border-radius: var(--tblr-radius-md);
+    padding: var(--tblr-space-4) var(--tblr-space-4);
+    transition: all var(--tblr-transition-base);
+
+    &:hover {
+        border-color: var(--tblr-border-dark);
+        box-shadow: var(--tblr-shadow-sm);
+    }
+
+    &:focus-within {
+        border-color: var(--tblr-primary);
+        box-shadow: var(--tblr-ring-primary);
+    }
+}
+
+.notification-card-content {
+    display: flex;
+    align-items: center;
+    gap: var(--tblr-space-3);
+    flex: 1;
+    min-width: 0; // Allows text truncation
+}
+
+.notification-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--tblr-primary-light) 0%, rgba(var(--tblr-primary-rgb), 0.08) 100%);
+    border-radius: var(--tblr-radius-md);
+    color: var(--tblr-primary);
+    flex-shrink: 0;
+}
+
+.notification-card-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-title {
+    font-size: var(--tblr-text-base);
+    font-weight: var(--tblr-font-semibold);
+    color: var(--tblr-text-primary);
+    margin: 0 0 var(--tblr-space-0-5);
+    line-height: 1.4;
+}
+
+.notification-description {
+    font-size: var(--tblr-text-xs);
+    color: var(--tblr-text-muted);
+    margin: 0;
+    line-height: 1.4;
+}
+
+.notification-card-channels {
+    flex-shrink: 0;
+}
+
+// ============================================================================
+// CHANNEL CHECKBOXES
+// ============================================================================
+
+
+// Bootstrap form-check integration - compact inline style
+
+.notification-card-channels {
+
+    .form-check {
+        margin: 0;
+        padding: 0;
+        min-height: auto;
+        position: relative;
+
+        .form-check-input {
+            // Hide checkbox visually but keep it accessible for form submission
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+            pointer-events: none;
+
+            // Apply focus ring to label when checkbox is focused
+
+            &:focus + .form-check-label {
+                border-color: var(--tblr-primary);
+                box-shadow: var(--tblr-ring-primary);
+            }
+        }
+
+        .form-check-label {
+            display: inline-flex;
+            align-items: center;
+            padding: var(--tblr-space-1-5) var(--tblr-space-3);
+            background: var(--tblr-gray-50);
+            border: 1px solid var(--tblr-border);
+            border-radius: var(--tblr-radius-sm);
+            font-size: var(--tblr-text-xs);
+            font-weight: var(--tblr-font-medium);
+            color: var(--tblr-text-secondary);
+            cursor: pointer;
+            transition: all var(--tblr-transition-base);
+            margin: 0;
+            white-space: nowrap;
+            user-select: none;
+
+            &:hover {
+                background: var(--tblr-surface);
+                border-color: var(--tblr-primary);
+                color: var(--tblr-text-primary);
+            }
+        }
+
+        .form-check-input:checked + .form-check-label {
+            background: var(--tblr-primary-lighter);
+            border-color: var(--tblr-primary);
+            color: var(--tblr-primary);
+            font-weight: var(--tblr-font-semibold);
+        }
+    }
+}
+
+
+// ============================================================================
+// RESPONSIVE DESIGN
+// ============================================================================
+
+// Mobile (< 768px)
+@media (width <= 767.98px) {
+
+    .integration-management-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--tblr-space-3);
+
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    .integration-management-list {
+        padding: var(--tblr-space-3) var(--tblr-space-4) var(--tblr-space-4);
+    }
+
+    .notification-groups {
+        gap: var(--tblr-space-5);
+    }
+
+    .group-title {
+        font-size: var(--tblr-text-xs);
+
+        svg {
+            width: 16px;
+            height: 16px;
+        }
+    }
+
+    .notification-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--tblr-space-3);
+        padding: var(--tblr-space-3);
+    }
+
+    .notification-card-content {
+        gap: var(--tblr-space-2-5);
+    }
+
+    .notification-card-icon {
+        width: 32px;
+        height: 32px;
+
+        svg {
+            width: 16px;
+            height: 16px;
+        }
+    }
+
+    .notification-title {
+        font-size: var(--tblr-text-sm);
+    }
+
+    .notification-description {
+        font-size: var(--tblr-text-xs);
+    }
+
+    .notification-card-channels {
+
+        .notification-channels-list {
+            flex-direction: column;
+            gap: var(--tblr-space-1-5);
+        }
+
+        .form-check .form-check-label {
+            width: 100%;
+            padding: var(--tblr-space-2-5) var(--tblr-space-3);
+            font-size: var(--tblr-text-sm);
+            min-height: 44px;
+        }
+    }
+
+    .notifications-empty-state {
+        padding: var(--tblr-space-8) var(--tblr-space-4);
+
+        .empty-state-icon {
+            width: 64px;
+            height: 64px;
+
+            svg {
+                width: 48px;
+                height: 48px;
+            }
+        }
+
+        h3 {
+            font-size: var(--tblr-text-lg);
+        }
+
+        p {
+            font-size: var(--tblr-text-sm);
+        }
+
+        .btn {
+            width: 100%;
+        }
+    }
+}
+
+// Tablet and Desktop (> 768px) - 2 column layout for categories
+@media (width >= 768px) {
+
+    .notification-groups {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+// ============================================================================
+// PRINT STYLES
+// ============================================================================
+
+@media print {
+
+    .notification-card {
+        break-inside: avoid;
+    }
+}
+
+// ============================================================================
+// ANIMATIONS - Disabled for cleaner, faster rendering
+// ============================================================================
+
+// Animations removed for better performance and cleaner feel

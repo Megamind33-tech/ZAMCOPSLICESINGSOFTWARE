@@ -1,0 +1,353 @@
+/**
+ * Settings Page Styles
+ * Only custom styles that can't be achieved with Bootstrap/Tabler utilities
+ */
+
+@import '~bootstrap/scss/functions';
+@import '~bootstrap/scss/variables';
+@import '~bootstrap/scss/mixins';
+
+// ============================================================================
+// Settings Page Container - Max-width centering
+// ============================================================================
+
+.settings-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding-bottom: 2rem;
+}
+
+// Mobile: horizontal scrolling tabs
+@include media-breakpoint-down(md) {
+
+    .settings-page > .nav-underline {
+        margin-left: -1rem;
+        margin-right: -1rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        flex-wrap: nowrap;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-item {
+            flex-shrink: 0;
+        }
+    }
+}
+
+// ============================================================================
+// Settings Card - paper-on-desk surface per design system
+// ============================================================================
+
+.settings-content-card {
+    border-radius: var(--tblr-radius-lg);
+
+    &:hover {
+        transform: none;
+    }
+
+    > .card-body {
+        padding: var(--tblr-space-6);
+
+        @include media-breakpoint-up(md) {
+            padding: var(--tblr-space-8) var(--tblr-space-8) var(--tblr-space-6);
+        }
+    }
+
+    > .card-footer {
+        padding: var(--tblr-space-4) var(--tblr-space-6);
+        border-top-color: var(--tblr-border-light);
+
+        @include media-breakpoint-up(md) {
+            padding: var(--tblr-space-4) var(--tblr-space-8);
+        }
+    }
+
+    // Section blocks inside the card use lighter dividers so the page reads as
+    // a single quiet surface, not five stacked cards.
+
+    .card-body > .border-bottom {
+        border-bottom-color: var(--tblr-border-light) !important;
+    }
+
+    // Section heading: match the design system title scale and let the icon
+    // be a slate accent rather than a fifth green element on the page.
+
+    .card-body h3 {
+        font-size: var(--tblr-text-lg);
+        font-weight: var(--tblr-font-semibold);
+        color: var(--tblr-text-primary);
+        letter-spacing: -0.01em;
+
+        > svg {
+            color: var(--tblr-text-muted);
+        }
+    }
+
+    // Helper paragraphs sit under headings; cap their reading width.
+
+    .card-body h3 + p.text-muted {
+        max-width: 65ch;
+    }
+}
+
+// ============================================================================
+// Logo Upload - Custom dropzone styling
+// ============================================================================
+
+.logo-upload-card {
+
+    .logo-preview-frame {
+        width: 80px;
+        height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        border-radius: 0.5rem;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+
+        img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+    }
+
+    .dropzone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 0.5rem;
+        min-height: auto;
+
+        &:hover,
+        &.dropzone-dragover {
+            border-color: var(--tblr-primary);
+            background-color: rgba(var(--tblr-primary-rgb), 0.02);
+        }
+    }
+}
+
+// ============================================================================
+// Danger Zone - serious, not theatrical
+// ============================================================================
+
+.settings-danger-zone .card {
+    border-radius: var(--tblr-radius-lg);
+    border-color: var(--tblr-danger-light);
+
+    &:hover {
+        transform: none;
+    }
+
+    .card-header {
+        background: var(--tblr-danger-lighter) !important;
+        border-bottom-color: var(--tblr-danger-light) !important;
+        padding: var(--tblr-space-3) var(--tblr-space-6);
+
+        .card-title {
+            font-size: var(--tblr-text-sm);
+            font-weight: var(--tblr-font-semibold);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--tblr-danger);
+        }
+    }
+
+    .card-body {
+        padding: var(--tblr-space-5) var(--tblr-space-6);
+
+        h3 {
+            font-size: var(--tblr-text-base);
+            font-weight: var(--tblr-font-semibold);
+            color: var(--tblr-text-primary);
+        }
+    }
+}
+
+// ============================================================================
+// Delete Company Modal - Enhanced styling
+// ============================================================================
+
+#deleteCompanyModal {
+
+    .modal-content {
+        border-radius: 1rem;
+        box-shadow: 0 25px 50px -12px rgb(0 0 0 / 25%);
+    }
+
+    .font-monospace {
+        background-color: #fef2f2;
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+    }
+}
+
+// ============================================================================
+// Custom Fields - Reorderable list
+// ============================================================================
+
+.custom-field-list {
+
+    .custom-field-row {
+        transition: background-color 120ms ease;
+
+        &:hover .custom-field-handle {
+            color: var(--tblr-body-color, #1e293b);
+        }
+
+        &.sortable-ghost {
+            opacity: 0.4;
+            background-color: rgba(var(--tblr-primary-rgb, 99 102 241), 0.06);
+        }
+
+        &.sortable-chosen {
+            background-color: rgba(var(--tblr-primary-rgb, 99 102 241), 0.04);
+        }
+    }
+
+    .custom-field-handle {
+        cursor: grab;
+        padding: 0.25rem;
+        color: var(--tblr-muted, #94a3b8);
+        line-height: 1;
+        border-radius: 0.25rem;
+
+        &:active {
+            cursor: grabbing;
+        }
+    }
+}
+
+// ============================================================================
+// Print Styles
+// ============================================================================
+
+@media print {
+
+    .settings-page {
+
+        .nav-underline,
+        .settings-danger-zone,
+        .card-footer {
+            display: none !important;
+        }
+    }
+}
+
+// ============================================================================
+// Design template picker (Settings > Design)
+// Self-contained: does not rely on Tabler's form-imagecheck component. The
+// radio is visually hidden and toggled through its wrapping <label>; the
+// selected state shows as a primary border on the card plus a check badge.
+// ============================================================================
+
+.template-picker {
+
+    .template-picker-card {
+        overflow: hidden;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:has(.template-picker-input:checked) {
+            border-color: var(--tblr-primary, #206bc4);
+            box-shadow: 0 0 0 2px rgba(var(--tblr-primary-rgb, 32, 107, 196), 0.25);
+        }
+
+        &:has(.template-picker-input:focus-visible) {
+            box-shadow: 0 0 0 3px rgba(var(--tblr-primary-rgb, 32, 107, 196), 0.5);
+        }
+    }
+
+    .template-picker-option {
+        display: block;
+        position: relative;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    // Visually hidden, but still form-submittable and focusable; clicks on
+    // the label (thumbnail) toggle it natively.
+
+    .template-picker-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .template-picker-thumb {
+        display: block;
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        background: var(--tblr-bg-surface-secondary, #f1f5f9);
+
+        iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 400%;
+            height: 400%;
+            border: 0;
+            transform: scale(0.25);
+            transform-origin: 0 0;
+
+            // The iframe must never swallow clicks meant for the label.
+            pointer-events: none;
+        }
+    }
+
+    // Check badge in the thumbnail corner, only while selected.
+
+    .template-picker-check {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        background: var(--tblr-primary, #206bc4);
+        color: #ffffff;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 25%);
+    }
+
+    .template-picker-option:has(.template-picker-input:checked) .template-picker-check {
+        display: flex;
+    }
+
+    // Not yet bought: still previewable, but the radio is disabled.
+
+    .template-picker-card-locked {
+
+        .template-picker-option {
+            cursor: default;
+        }
+
+        .template-picker-thumb {
+            opacity: 0.7;
+        }
+    }
+
+    &.template-picker-disabled {
+
+        .template-picker-option {
+            cursor: not-allowed;
+        }
+
+        .template-picker-thumb {
+            opacity: 0.6;
+        }
+    }
+}

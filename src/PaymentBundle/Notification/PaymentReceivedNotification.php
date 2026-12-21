@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of SolidInvoice project.
+ *
+ * (c) Pierre du Plessis <open-source@solidworx.co>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace SolidInvoice\PaymentBundle\Notification;
+
+use Override;
+use SolidInvoice\NotificationBundle\Attribute\AsNotification;
+use SolidInvoice\NotificationBundle\Enum\NotificationCategory;
+use SolidInvoice\NotificationBundle\Notification\NotificationMessage;
+use Symfony\Bridge\Twig\Mime\NotificationEmail;
+use Symfony\Component\Notifier\Message\EmailMessage;
+use Symfony\Component\Notifier\Recipient\EmailRecipientInterface;
+use Twig\Environment;
+
+#[AsNotification(
+    name: self::EVENT,
+    title: 'notifications.events.payment_received.title',
+    description: 'notifications.events.payment_received.description',
+    icon: 'tabler:cash',
+    category: NotificationCategory::PAYMENT,
+)]
+class PaymentReceivedNotification extends NotificationMessage
+{
+    public const EVENT = 'payment_made';
+
+    final public const string HTML_TEMPLATE = '@SolidInvoicePayment/Email/payment.html.twig';
+
+    final public const string TEXT_TEMPLATE = '@SolidInvoicePayment/Email/payment.txt.twig';
+
+    public function getTextContent(Environment $twig): string
+    {
+        return $twig->render(self::TEXT_TEMPLATE, $this->getParameters());
+    }
+
+    #[Override]
+    public function getSubjectKey(): string
+    {
+        return 'payment.notification.subject';
+    }
+
+    #[Override]
+    public function asEmailMessage(EmailRecipientInterface $recipient, ?string $transport = null): EmailMessage
+    {
+        $message = parent::asEmailMessage($recipient, $transport);
+
+        $email = $message->getMessage();
+
+        if ($email instanceof NotificationEmail) {
+            $email->textTemplate(self::TEXT_TEMPLATE);
+            $email->htmlTemplate(self::HTML_TEMPLATE);
+            $email->context($this->notificationEmailContext($this->getParameters()));
+        }
+
+        return $message;
+    }
+}
