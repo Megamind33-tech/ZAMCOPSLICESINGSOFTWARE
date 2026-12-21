@@ -1,5 +1,8 @@
 # AGENTS.md — SolidInvoice
 
+> **ZAMCOPS fork:** this repository is the ZAMCOPS financial and licensing system. Read `docs/zamcops/HANDOFF.md` for current state, decisions and next steps before starting work.
+
+
 Guidance for AI agents working in this repository. Everything here is derived from the
 repository itself; each rule cites the file that establishes it. Where this file and the
 code disagree, the code wins — fix this file in the same PR.
