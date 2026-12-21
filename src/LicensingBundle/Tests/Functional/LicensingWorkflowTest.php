@@ -24,6 +24,11 @@ use SolidInvoice\FinanceBundle\Exception\FinanceException;
 use SolidInvoice\FinanceBundle\Exception\ImmutableRecordException;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
+use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
+use SolidInvoice\FinanceBundle\Service\PaymentAllocator;
+use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
+use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
+use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\LicensingBundle\Entity\Assessment;
@@ -110,8 +115,7 @@ final class LicensingWorkflowTest extends KernelTestCase
     {
         $application = $this->assessed($this->type(), 1, 1);
         $this->flow()->invoice($application, $this->clerk);
-        $application->getInvoice()->setStatus(InvoiceStatus::Paid);
-        $this->em->flush();
+        $this->pay($application);
 
         self::assertSame(ApplicationStatus::Assessed, $application->getStatus());
 
@@ -144,6 +148,30 @@ final class LicensingWorkflowTest extends KernelTestCase
         self::assertSame(12, (int) $licence->getValidFrom()->diff($licence->getValidUntil()->modify('+1 day'))->format('%m') + 12 * (int) $licence->getValidFrom()->diff($licence->getValidUntil()->modify('+1 day'))->format('%y'));
     }
 
+    public function testAPartPaymentNeverReleasesALicence(): void
+    {
+        $application = $this->assessed($this->type(base: 100000), 1, 1);
+        $this->flow()->invoice($application, $this->clerk);
+        $this->flow()->decide($application, true, 'Meets criteria', $this->approver);
+        $invoice = $application->getInvoice();
+
+        $this->pay($application, 99999);
+
+        self::assertSame('1', (string) $invoice->getBalance());
+        self::assertNotSame(InvoiceStatus::Paid, $invoice->getStatus());
+
+        try {
+            $this->flow()->issue($application, $this->clerk);
+            self::fail('licence released on a part payment');
+        } catch (LicensingException $e) {
+            self::assertStringContainsString('in full', $e->getMessage());
+        }
+
+        $this->pay($application, 1);
+
+        self::assertSame(LicenceStatus::Active, $this->flow()->issue($application, $this->clerk)->getStatus());
+    }
+
     public function testAPaymentFreeTypeCanIssueWithoutAnInvoice(): void
     {
         $application = $this->assessed($this->type(paymentFirst: false), 1, 1);
@@ -161,7 +189,7 @@ final class LicensingWorkflowTest extends KernelTestCase
         $this->flow()->submit($renewal, $this->clerk);
         $this->flow()->assess($renewal, 1, true, 'Unchanged', $this->assessor);
         $this->flow()->invoice($renewal, $this->clerk);
-        $renewal->getInvoice()->setStatus(InvoiceStatus::Paid);
+        $this->pay($renewal);
         $this->flow()->decide($renewal, true, 'Renew', $this->approver);
         $new = $this->flow()->issue($renewal, $this->clerk);
 
@@ -229,7 +257,7 @@ final class LicensingWorkflowTest extends KernelTestCase
 
         $html = $templates->render($v2, ['client' => '<script>x</script>', 'verification_code' => 'abc']);
         self::assertStringNotContainsString('<script>', $html);
-        self::assertStringNotContainsString('<b>', $html);
+        self::assertStringNotContainsString('<b>Z</b>', $html);
         self::assertStringContainsString('Licensed: &lt;script&gt;', $html);
 
         $this->expectException(LicensingException::class);
@@ -248,6 +276,15 @@ final class LicensingWorkflowTest extends KernelTestCase
 
         $this->expectException(LicensingException::class);
         $templates->publish(DocumentKind::Receipt, ['logo_url' => 'javascript:alert(1)'], $this->clerk);
+    }
+
+    private function pay(LicenceApplication $application, ?int $amount = null): void
+    {
+        $invoice = $application->getInvoice();
+        $amount ??= (int) (string) $invoice->getBalance();
+        $payment = PaymentFactory::createOne(['company' => $this->company, 'client' => $application->getClient(), 'totalAmount' => $amount, 'currencyCode' => 'USD', 'status' => PaymentStatus::Captured, 'completed' => new DateTimeImmutable()]);
+        self::getContainer()->get(PaymentVerifier::class)->verify($payment, VerificationMethod::BankStatement, 'STMT-' . $payment->getId(), $this->clerk);
+        self::getContainer()->get(PaymentAllocator::class)->allocate($payment, $invoice, BigInteger::of($amount), $this->clerk, 'k-' . $payment->getId());
     }
 
     private function flow(): LicensingWorkflow
@@ -283,8 +320,7 @@ final class LicensingWorkflowTest extends KernelTestCase
     {
         $application = $this->assessed($type, 1, 1);
         $this->flow()->invoice($application, $this->clerk);
-        $application->getInvoice()->setStatus(InvoiceStatus::Paid);
-        $this->em->flush();
+        $this->pay($application);
         $this->flow()->decide($application, true, 'Meets criteria', $this->approver);
 
         return $application;

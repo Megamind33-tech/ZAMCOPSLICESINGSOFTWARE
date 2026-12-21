@@ -192,8 +192,9 @@ final readonly class LicensingWorkflow
                     throw LicensingException::because('This licence type requires payment before issue, but the application has not been invoiced.');
                 }
 
-                if (InvoiceStatus::Paid !== $invoice->getStatus()) {
-                    throw LicensingException::because('This licence type requires payment before issue, and the invoice is not fully paid.');
+                // Full payment only: a part payment, however large, never releases a licence.
+                if (InvoiceStatus::Paid !== $invoice->getStatus() || ! $invoice->getBalance()->isZero()) {
+                    throw LicensingException::because('This licence type requires payment in full before issue, and the invoice is not fully paid.');
                 }
             }
 

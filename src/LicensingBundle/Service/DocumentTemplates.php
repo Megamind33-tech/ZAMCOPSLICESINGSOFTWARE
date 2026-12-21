@@ -28,8 +28,10 @@ use function array_merge;
 use function htmlspecialchars;
 use function implode;
 use function preg_match;
+use function nl2br;
 use function preg_replace_callback;
 use function sprintf;
+use function trim;
 use const ENT_QUOTES;
 
 /**
@@ -120,7 +122,8 @@ final readonly class DocumentTemplates
      */
     public function render(DocumentTemplate $template, array $values): string
     {
-        $settings = array_merge(self::DEFAULTS, self::KIND_DEFAULTS[$template->getKind()->value], $template->getSettings());
+        $kind = $template->getKind();
+        $settings = array_merge(self::DEFAULTS, self::KIND_DEFAULTS[$kind->value], $template->getSettings());
         $e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES);
         $fill = static fn (string $text): string => $e((string) preg_replace_callback(
             '/\{\{(\w+)\}\}/',
@@ -129,20 +132,103 @@ final readonly class DocumentTemplates
         ));
 
         $logo = '' !== $settings['logo_url'] ? sprintf('<img class="logo" src="%s" alt="">', $e($settings['logo_url'])) : '';
-        $signature = '' !== $settings['signatory_name'] ? sprintf('<p class="signatory">%s<br><small>%s</small></p>', $e($settings['signatory_name']), $e($settings['signatory_title'])) : '';
+        $signature = '' !== $settings['signatory_name']
+            ? sprintf('<div class="sign"><div class="line"></div>%s<small>%s</small></div>', $e($settings['signatory_name']), $e($settings['signatory_title']))
+            : '';
 
-        return sprintf(
-            '<div class="doc" style="border-top:6px solid %s">%s<h1>%s</h1><p class="org">%s<br>%s</p><h2>%s</h2><p>%s</p>%s<p class="verify">Verification code: %s</p><footer>%s</footer></div>',
-            $e($settings['accent_colour']),
+        $head = sprintf(
+            '<header>%s<div><div class="org">%s</div><div class="addr">%s</div></div></header>',
             $logo,
             $e($settings['organisation_name']),
-            $e($settings['organisation_name']),
-            $e($settings['address']),
-            $e($settings['title']),
-            $fill($settings['body']),
-            $signature,
-            $e($values['verification_code'] ?? ''),
-            $fill($settings['footer']),
+            nl2br($e($settings['address'])),
         );
+
+        $verify = sprintf(
+            '<div class="verify">Verification code <b>%s</b><br>%s</div>',
+            $e($values['verification_code'] ?? ''),
+            $e($values['verification_url'] ?? ''),
+        );
+
+        $foot = sprintf('<footer>%s</footer>', $fill($settings['footer']));
+
+        if (DocumentKind::Licence === $kind) {
+            $rows = [
+                'Licence number' => $values['number'] ?? '',
+                'Licence type' => $values['licence_type'] ?? '',
+                'Licensed to' => $values['client'] ?? '',
+                'Coverage' => trim(($values['units'] ?? '') . ' ' . ($values['unit_label'] ?? '')),
+                'Valid from' => $values['valid_from'] ?? '',
+                'Valid until' => $values['valid_until'] ?? '',
+                'Status' => $values['status'] ?? '',
+            ];
+            $body = sprintf('<div class="cert">%s<h2>%s</h2><p class="lead">%s</p>%s%s%s</div>', $head, $e($settings['title']), $fill($settings['body']), $this->table($rows, $e), $signature, $verify);
+
+            return $this->page($body . $foot, $settings['accent_colour'], 'licence');
+        }
+
+        $rows = [
+            'Receipt number' => $values['number'] ?? '',
+            'Date' => $values['date'] ?? '',
+            'Received from' => $values['client'] ?? '',
+            'Payment reference' => $values['payment_reference'] ?? '',
+            'Invoice' => $values['invoice_number'] ?? '',
+        ];
+        $banner = '';
+
+        if (DocumentKind::PartialReceipt === $kind) {
+            $rows['Applied to invoice so far'] = $values['allocated'] ?? '';
+            $rows['Balance still due'] = $values['balance'] ?? '';
+            $banner = '<div class="banner">PART PAYMENT. This is not a final receipt and is not a licence. A licence is issued only when the invoice is paid in full.</div>';
+        }
+
+        $body = sprintf(
+            '%s<h2>%s</h2>%s<div class="amount"><span>Amount received</span><b>%s</b></div><p class="lead">%s</p>%s%s%s',
+            $head,
+            $e($settings['title']),
+            $banner,
+            $e($values['amount'] ?? ''),
+            $fill($settings['body']),
+            $this->table($rows, $e),
+            $signature,
+            $verify,
+        );
+
+        return $this->page($body . $foot, $settings['accent_colour'], 'receipt');
+    }
+
+    /**
+     * @param array<string, string> $rows
+     */
+    private function table(array $rows, callable $e): string
+    {
+        $html = '';
+
+        foreach ($rows as $label => $value) {
+            if ('' !== $value) {
+                $html .= sprintf('<tr><th>%s</th><td>%s</td></tr>', $e($label), $e($value));
+            }
+        }
+
+        return '<table>' . $html . '</table>';
+    }
+
+    private function page(string $content, string $accent, string $class): string
+    {
+        $css = 'body{margin:0;background:#e5e7eb;font:14px/1.5 Helvetica,Arial,sans-serif;color:#111827}'
+            . '.doc{box-sizing:border-box;width:794px;min-height:1000px;margin:24px auto;background:#fff;padding:48px 56px;border-top:10px solid ' . $accent . ';position:relative}'
+            . '.doc.licence{border:6px double ' . $accent . ';padding:56px;text-align:center}'
+            . 'header{display:flex;gap:16px;align-items:center;margin-bottom:24px}.licence header{justify-content:center}'
+            . '.logo{height:56px}.org{font-size:22px;font-weight:700;color:' . $accent . '}.addr{color:#6b7280;font-size:12px}'
+            . 'h2{font-size:26px;letter-spacing:.04em;text-transform:uppercase;margin:8px 0 16px}'
+            . '.banner{background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 14px;border-radius:6px;margin-bottom:16px;font-weight:600}'
+            . '.amount{background:#f3f4f6;border-left:6px solid ' . $accent . ';padding:14px 18px;margin-bottom:16px}'
+            . '.amount span{display:block;color:#6b7280;font-size:12px;text-transform:uppercase}.amount b{font-size:30px}'
+            . '.lead{font-size:16px;margin:16px 0}table{border-collapse:collapse;width:100%;margin:12px 0;text-align:left}'
+            . 'th{width:34%;color:#6b7280;font-weight:600;padding:8px 10px;border-bottom:1px solid #e5e7eb}td{padding:8px 10px;border-bottom:1px solid #e5e7eb;font-weight:600}'
+            . '.sign{margin-top:48px;width:260px}.licence .sign{margin-left:auto;margin-right:auto}.sign .line{border-top:1px solid #111827;margin-bottom:4px}.sign small{display:block;color:#6b7280}'
+            . '.verify{margin-top:32px;padding:10px;border:1px dashed #9ca3af;font-size:12px;color:#374151;word-break:break-all}'
+            . 'footer{position:absolute;left:56px;right:56px;bottom:24px;color:#6b7280;font-size:11px;text-align:center}';
+
+        return sprintf('<!doctype html><meta charset="utf-8"><style>%s</style><div class="doc %s">%s</div>', $css, $class, $content);
     }
 }

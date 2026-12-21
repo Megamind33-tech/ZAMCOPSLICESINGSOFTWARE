@@ -18,6 +18,8 @@ use Psr\Clock\ClockInterface;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Entity\Line;
 use SolidInvoice\InvoiceBundle\Manager\InvoiceManager;
+use SolidInvoice\InvoiceBundle\Model\Graph;
+use Symfony\Component\Workflow\WorkflowInterface;
 use SolidInvoice\LicensingBundle\Entity\Assessment;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use function sprintf;
@@ -30,6 +32,7 @@ final readonly class LicenceInvoicer
 {
     public function __construct(
         private InvoiceManager $invoiceManager,
+        private WorkflowInterface $invoiceStateMachine,
         private ClockInterface $clock,
     ) {
     }
@@ -60,6 +63,13 @@ final readonly class LicenceInvoicer
             );
         }
 
-        return $this->invoiceManager->create($invoice);
+        $invoice = $this->invoiceManager->create($invoice);
+
+        // A licence invoice is issued to the applicant straight away: a draft cannot take payments.
+        if ($this->invoiceStateMachine->can($invoice, Graph::TRANSITION_ACCEPT)) {
+            $this->invoiceStateMachine->apply($invoice, Graph::TRANSITION_ACCEPT);
+        }
+
+        return $invoice;
     }
 }
