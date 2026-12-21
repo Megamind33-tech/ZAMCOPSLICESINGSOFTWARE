@@ -38,6 +38,8 @@ use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
+use SolidInvoice\LicensingBundle\Service\DocumentPdf;
+use SolidInvoice\LicensingBundle\Service\DocumentRenderer;
 use SolidInvoice\LicensingBundle\Service\DocumentTemplates;
 use SolidInvoice\LicensingBundle\Service\LicensingWorkflow;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -255,13 +257,34 @@ final class LicensingWorkflowTest extends KernelTestCase
         self::assertFalse($v1->isActive());
         self::assertSame($v2, $templates->current(DocumentKind::Licence));
 
-        $html = $templates->render($v2, ['client' => '<script>x</script>', 'verification_code' => 'abc']);
+        $html = self::getContainer()->get(DocumentRenderer::class)->render($v2, ['client' => '<script>x</script>', 'verification_code' => 'abc']);
         self::assertStringNotContainsString('<script>', $html);
         self::assertStringNotContainsString('<b>Z</b>', $html);
         self::assertStringContainsString('Licensed: &lt;script&gt;', $html);
 
         $this->expectException(LicensingException::class);
         $templates->publish(DocumentKind::Receipt, ['accent_colour' => 'red'], $this->clerk);
+    }
+
+    public function testDocumentsRenderWithZamcopsDetailsAndProduceAValidPdf(): void
+    {
+        $templates = self::getContainer()->get(DocumentTemplates::class);
+        $renderer = self::getContainer()->get(DocumentRenderer::class);
+        $pdf = self::getContainer()->get(DocumentPdf::class);
+        $values = ['client' => 'Acme <Ltd>', 'number' => 'ZAM-LIC-000001', 'status' => 'Active', 'verification_url' => 'https://example.org/v/abc', 'amount' => 'ZMW 10.00', 'invoice_total' => 'ZMW 10.00', 'allocated' => 'ZMW 4.00', 'balance' => 'ZMW 6.00'];
+
+        foreach ([DocumentKind::Receipt, DocumentKind::PartialReceipt, DocumentKind::Licence] as $kind) {
+            $html = $renderer->render($templates->current($kind), $values);
+
+            self::assertStringContainsString('ZAMCOPS', $html);
+            self::assertStringContainsString('Acme &lt;Ltd&gt;', $html);
+            self::assertStringNotContainsString('Acme <Ltd>', $html);
+            self::assertStringStartsWith('%PDF', $pdf->generate($html));
+        }
+
+        $partial = $renderer->render($templates->current(DocumentKind::PartialReceipt), $values);
+        self::assertStringContainsString('not a licence', $partial);
+        self::assertStringContainsString('Balance Due', $partial);
     }
 
     public function testTemplateRejectsUnknownKeysAndUnsafeLogos(): void

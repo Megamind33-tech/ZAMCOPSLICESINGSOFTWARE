@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use SolidInvoice\LicensingBundle\SolidInvoiceLicensingBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
@@ -23,7 +24,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->autoconfigure()
         ->autowire()
         ->public()
-        ->bind('$invoiceStateMachine', service('state_machine.invoice'));
+        ->bind('$invoiceStateMachine', service('state_machine.invoice'))
+        ->bind('$cacheDir', param('kernel.cache_dir'));
 
     $services
         ->load(SolidInvoiceLicensingBundle::NAMESPACE . '\\', dirname(__DIR__, 2))
