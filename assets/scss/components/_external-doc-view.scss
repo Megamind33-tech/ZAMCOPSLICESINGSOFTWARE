@@ -35,7 +35,7 @@
     .app-brand-name {
         font-size: 1.5rem;
         font-weight: 700;
-        color: var(--tblr-primary, #2e963a);
+        color: var(--tblr-primary, #b84600);
         line-height: 1.2;
     }
 
@@ -340,7 +340,7 @@ hr {
 // Focus styles for keyboard navigation
 
 .btn:focus-visible {
-    outline: 2px solid var(--tblr-primary, #2e963a);
+    outline: 2px solid var(--tblr-primary, #b84600);
     outline-offset: 2px;
 }
 
@@ -597,7 +597,7 @@ hr {
     }
 
     .text-primary {
-        color: #1f6c29 !important;   /* 6.49:1 on paper - brand text only */
+        color: #8a3400 !important;   /* 6.49:1 on paper - brand text only */
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }

@@ -41,6 +41,6 @@ saas:
     welcome:
         cta_trial: '{count, plural, one {Start my #-day free trial} other {Start my #-day free trial}}'
         plan_free_for: '{count, plural, one {Free for # day} other {Free for # days}}'
-        subtitle: "{count, plural, one {Add your card to unlock a full day of everything SolidInvoice can do, free. We won't charge you until your trial ends, and you can cancel any time before then.} other {Add your card to unlock # days of everything SolidInvoice can do, free. We won't charge you until your trial ends, and you can cancel any time before then.}}"
+        subtitle: "{count, plural, one {Add your card to unlock a full day of everything ZAMCOPS can do, free. We won't charge you until your trial ends, and you can cancel any time before then.} other {Add your card to unlock # days of everything ZAMCOPS can do, free. We won't charge you until your trial ends, and you can cancel any time before then.}}"
 tax:
     choice_label: '{name} ({rate}{compound, select, yes {, compound} other {}}){category, select, Exempt { [exempt]} OutOfScope { [out of scope]} ZeroRated { [zero-rated]} ReverseCharge { [reverse charge]} other {}}'

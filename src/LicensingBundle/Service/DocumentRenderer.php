@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Service;
 
+use SolidInvoice\CoreBundle\Branding\BrandImage;
 use const ENT_QUOTES;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\PngWriter;
@@ -65,7 +66,7 @@ final readonly class DocumentRenderer
         $e = $this->e(...);
         $fill = fn (string $t): string => $this->fill($t, $v);
 
-        $logo = '' !== $s['logo_url'] ? sprintf('<img src="%s" style="height:14mm">', $e($s['logo_url'])) : sprintf('<span class="wordmark">%s</span>', $e($s['organisation_name']));
+        $logo = $this->logo($s, 17);
 
         $totalRows = '';
         foreach ([
@@ -109,7 +110,7 @@ final readonly class DocumentRenderer
         }
 
         $css = $this->css($dark, $accent) . sprintf(
-            '.top td{padding:0}.circle{width:62mm;height:42mm;background:%1$s;border-bottom-right-radius:42mm}.wordmark{color:#fff;font-size:24pt;font-weight:bold;letter-spacing:3pt}'
+            '.top td{padding:0}'
             . '.band{background:%2$s;color:#cccccc;font-size:8.5pt}.band td{padding:6mm 0}.bigtitle{color:#fff;font-size:30pt;font-weight:bold;text-align:right;letter-spacing:1pt}'
             . '.bar{height:5mm;width:100mm;background:%1$s}.items th{font-size:9.5pt;text-align:left;border-bottom:0.6mm solid %2$s;padding:3mm 0}.items td{padding:2.5mm 0;font-size:11pt}.items .a{text-align:right;font-weight:bold}.items th.a{text-align:right}'
             . '.totals{width:100mm;margin-left:auto;margin-top:6mm;border-collapse:collapse}.totals td{padding:2.4mm 4mm;font-size:11pt;font-weight:bold;white-space:nowrap}.totals .tr{text-align:right}'
@@ -120,7 +121,7 @@ final readonly class DocumentRenderer
         );
 
         $body = sprintf(
-            '<table class="top" width="100%%"><tr><td width="50%%"><table width="100%%" style="background:%7$s"><tr><td style="padding:12mm 0 12mm 14mm">%1$s</td></tr></table></td>'
+            '<table class="top" width="100%%"><tr><td width="50%%"><table width="100%%"><tr><td style="padding:11mm 0 5mm 14mm">%1$s</td></tr></table></td>'
             . '<td width="50%%" style="text-align:right;padding:12mm 14mm 0 0;font-size:9pt;color:#1e293b"><b>NO.</b><br><span style="font-size:11pt;font-weight:bold">%2$s</span><br><br><b>DATE</b><br><span style="font-size:11pt;font-weight:bold">%3$s</span></td></tr></table>'
             . '<table class="band" width="100%%" style="margin-top:6mm"><tr><td width="6%%"></td><td width="34%%" style="vertical-align:top;line-height:1.5"><b style="color:#fff">%4$s</b><br>%5$s<br>%6$s</td>'
             . '<td width="28%%" style="vertical-align:top;line-height:1.5"><b style="color:%7$s">BILLED TO</b><br><span style="color:#fff">%8$s</span><br>%9$s<br>%10$s</td>'
@@ -175,8 +176,8 @@ final readonly class DocumentRenderer
         }
 
         $css = $this->css($navy, $gold) . sprintf(
-            '.cert{border:1.4mm double %2$s;padding:0;height:283mm}.hd{background:%1$s;text-align:center;padding:9mm 0 7mm}.hd .n{color:#fff;font-size:34pt;font-weight:bold;letter-spacing:11pt}'
-            . '.hd .f{color:#f0d080;font-size:10pt;letter-spacing:1.5pt;margin-top:3mm}.hd .a{color:#94a3b8;font-size:8pt;margin-top:2mm}.hd .m{color:#f0d080;font-size:7pt;margin-top:2mm;letter-spacing:1pt}'
+            '.cert{border:1.4mm double %2$s;padding:0;height:283mm}.lg{text-align:center;padding:6mm 0 4mm}.hd{background:%1$s;text-align:center;padding:4mm 0}'
+            . '.hd .f{color:#f0d080;font-size:12pt;letter-spacing:1.5pt}.hd .a{color:#94a3b8;font-size:8pt;margin-top:2mm}.hd .m{color:#f0d080;font-size:7pt;margin-top:2mm;letter-spacing:1pt}'
             . '.rule{height:1mm;background:%2$s}.t{text-align:center;color:%1$s;font-size:20pt;font-weight:bold;letter-spacing:6pt;margin-top:8mm}'
             . '.pill{margin:3mm auto 0;width:34mm;background:%2$s;color:%1$s;text-align:center;font-size:9pt;font-weight:bold;padding:1.6mm 0;border-radius:3mm}'
             . '.cert-to{text-align:center;color:#64748b;font-style:italic;font-size:11pt;margin-top:8mm}.name{margin:3mm 8mm;background:%1$s;border-left:1.6mm solid %2$s;color:#fff;font-size:20pt;font-weight:bold;text-align:center;padding:5mm}'
@@ -191,7 +192,7 @@ final readonly class DocumentRenderer
         );
 
         $body = sprintf(
-            '<div class="cert"><div class="hd"><div class="n">%1$s</div><div class="f">%2$s</div><div class="a">%3$s</div>%4$s</div><div class="rule"></div>'
+            '<div class="cert"><div class="lg">%23$s</div><div class="hd"><div class="f">%2$s</div><div class="a">%3$s</div>%4$s</div><div class="rule"></div>'
             . '<div class="t">%5$s</div><div class="pill">%6$s</div><div class="cert-to">This is to certify that</div><div class="name">%7$s</div><div class="body">%8$s</div>'
             . '<table class="dt"><tr><th colspan="4">LICENSE DETAILS</th></tr>%9$s</table>'
             . '<table class="valid"><tr><td>VALID FROM<br><b>%10$s</b></td><td style="text-align:right">VALID TO<br><b>%11$s</b></td></tr></table>'
@@ -222,9 +223,23 @@ final readonly class DocumentRenderer
             $e($v['verification_code'] ?? ''),
             $e($v['issued_on'] ?? $v['valid_from'] ?? ''),
             $e($v['number'] ?? ''),
+            $this->logo($s, 20),
         );
 
         return $this->wrap($css, 'background-color:#fdf8ef', $body);
+    }
+
+    /**
+     * @param array<string, string> $s
+     */
+    private function logo(array $s, int $mm): string
+    {
+        return sprintf(
+            '<img src="%s" alt="%s" style="height:%dmm">',
+            '' !== $s['logo_url'] ? $this->e($s['logo_url']) : 'data:image/png;base64,' . BrandImage::Logo->base64(),
+            $this->e($s['organisation_name']),
+            $mm,
+        );
     }
 
     private function seal(string $text, string $gold): string

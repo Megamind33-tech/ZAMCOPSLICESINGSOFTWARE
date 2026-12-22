@@ -1,11 +1,8 @@
 /**
- * SolidInvoice — Vertical Navbar (Sidebar)
+ * ZAMCOPS — Vertical Navbar (Sidebar)
  *
- * Tabler ships `.navbar-vertical.navbar-dark` as a heavy slate panel (gray-800)
- * that PRODUCT.md names as the AdminLTE anti-reference the rewrite is escaping.
- * This file recolors the sidebar one shade lighter (gray-700) so it still
- * carries presence, but uses tinted neutrals and a green-tinted active state
- * to differentiate it from generic Tabler admin output.
+ * White, so the logo is shown in its own colours: the words under it are black and would vanish
+ * on Tabler's slate panel.
  *
  * Selector specificity targets `.navbar-vertical` so Tabler's mobile-collapse,
  * drawer, and dropdown rules continue to apply.
@@ -13,15 +10,15 @@
 
 .navbar.navbar-vertical,
 .navbar.navbar-vertical.navbar-dark {
-    background-color: var(--tblr-gray-700);
-    color: var(--tblr-gray-300);
-    border-right: 1px solid var(--tblr-gray-800);
+    background-color: var(--tblr-surface);
+    color: var(--tblr-text-secondary);
+    border-right: 1px solid var(--tblr-border);
     box-shadow: none;
 
     // Brand: logo + product name at the top of the sidebar.
 
     .navbar-brand {
-        color: var(--tblr-gray-50);
+        color: var(--tblr-text-secondary);
         font-weight: var(--tblr-font-semibold);
     }
 
@@ -29,10 +26,33 @@
         filter: none;
     }
 
+    .navbar-brand-company {
+        .navbar-brand-image {
+            width: auto;
+            max-width: 100%;
+            height: 2.5rem;
+        }
+
+        small {
+            font-size: var(--tblr-text-xs);
+        }
+
+        @media (width < 992px) {
+
+            .navbar-brand-image {
+                height: 1.75rem;
+            }
+
+            small {
+                display: none;
+            }
+        }
+    }
+
     // Nav link default state.
 
     .nav-link {
-        color: var(--tblr-gray-300);
+        color: var(--tblr-text-secondary);
         border-radius: var(--tblr-radius-md);
         transition: background-color var(--tblr-transition-fast),
                     color var(--tblr-transition-fast);
@@ -42,11 +62,11 @@
             color: inherit;
         }
 
-        // Hover: lift to a slightly lighter slate, brighter text.
+        // Hover: lift to a slightly darker surface and text.
 
         &:hover {
-            background-color: var(--tblr-gray-600);
-            color: var(--tblr-gray-50);
+            background-color: var(--tblr-gray-100);
+            color: var(--tblr-text-primary);
         }
 
         // Keyboard focus halo, per The Focus Halo Rule.
@@ -54,15 +74,15 @@
         &:focus-visible {
             outline: none;
             box-shadow: var(--tblr-ring-primary);
-            color: var(--tblr-gray-50);
+            color: var(--tblr-text-primary);
         }
     }
 
-    // Active route: tinted background pulled from Trust Green family.
-    // Looks like a soft "button" on the dark slate without any side stripe.
+    // Active route: tinted background pulled from the brand orange.
+    // Looks like a soft "button" without any side stripe.
 
     // Tabler paints the active item through `.nav-item.active > .nav-link`, which outranks a bare
-    // `.nav-link.active` and would otherwise leave the dark green text sitting on Tabler's own
+    // `.nav-link.active` and would otherwise leave the dark orange text sitting on Tabler's own
     // faint overlay, so the pill matches that shape too.
 
     .nav-link.active,
@@ -86,7 +106,7 @@
 
     .nav-subtitle,
     .nav-header {
-        color: var(--tblr-gray-400);
+        color: var(--tblr-text-muted);
         text-transform: uppercase;
         letter-spacing: var(--tblr-tracking-wider);
         font-weight: var(--tblr-font-semibold);
@@ -97,7 +117,7 @@
 
     .nav-link-toggle,
     .dropdown-toggle::after {
-        color: var(--tblr-gray-400);
+        color: var(--tblr-text-muted);
     }
 
     // Nested dropdown menus inside the sidebar lift onto a paper surface so
@@ -133,8 +153,8 @@
     // Collapsed expand toggle (hamburger on mobile).
 
     .navbar-toggler {
-        color: var(--tblr-gray-200);
-        border-color: var(--tblr-gray-600);
+        color: var(--tblr-text-secondary);
+        border-color: var(--tblr-border-dark);
 
         &:focus-visible {
             outline: none;
@@ -147,7 +167,7 @@
 
 .navbar.navbar-vertical.navbar-expand-lg .navbar-collapse {
     @media (width < 992px) {
-        background-color: var(--tblr-gray-700);
+        background-color: var(--tblr-surface);
     }
 }
 

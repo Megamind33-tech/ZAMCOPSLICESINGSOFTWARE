@@ -21,30 +21,30 @@
 // ============================================================================
 
 // Primary colors
-$green-base: #2e963a;
-$green-dark: #1f6c29;
-$green-light: #e8f5e9;
+$brand-base: #b84600;
+$brand-dark: #8a3400;
+$brand-light: #fff0e5;
 $orange-base: #f0a015;
 $orange-dark: #c8820e;
 $orange-light: #fff8e1;
 
 // Override Bootstrap variables
-$primary: $green-base;
+$primary: $brand-base;
 $secondary: $orange-base;
 
 // Body and Link Colors
 $body-color: #333333;
 $body-bg: #f4f6f8;
 $link-color: $primary;
-$link-hover-color: $green-dark;
+$link-hover-color: $brand-dark;
 
 // Button states
 $btn-primary-bg: $primary;
 $btn-primary-border-color: $primary;
-$btn-primary-hover-bg: $green-dark;
-$btn-primary-hover-border-color: $green-dark;
-$btn-primary-active-bg: $green-dark;
-$btn-primary-active-border-color: $green-dark;
+$btn-primary-hover-bg: $brand-dark;
+$btn-primary-hover-border-color: $brand-dark;
+$btn-primary-active-bg: $brand-dark;
+$btn-primary-active-border-color: $brand-dark;
 $btn-secondary-bg: $secondary;
 $btn-secondary-border-color: $secondary;
 $btn-secondary-hover-bg: $orange-dark;
@@ -53,9 +53,9 @@ $btn-secondary-active-bg: $orange-dark;
 $btn-secondary-active-border-color: $orange-dark;
 
 // Alert Colors
-$alert-primary-bg: $green-light;
-$alert-primary-border-color: color.adjust($green-light, $lightness: -5%);
-$alert-primary-text: $green-dark;
+$alert-primary-bg: $brand-light;
+$alert-primary-border-color: color.adjust($brand-light, $lightness: -5%);
+$alert-primary-text: $brand-dark;
 $alert-secondary-bg: $orange-light;
 $alert-secondary-border-color: color.adjust($orange-light, $lightness: -5%);
 $alert-secondary-text: $orange-dark;
@@ -137,3 +137,10 @@ $alert-secondary-text: $orange-dark;
     border-radius: 8px;
     font-weight: 600;
 } */
+
+// The logo on pages without navigation (sign-in, errors, setup, the public document check)
+.brand-logo .navbar-brand-image {
+    width: auto;
+    max-width: 100%;
+    height: 4rem;
+}

@@ -85,7 +85,7 @@ const ICONS: Record<string, string> = {
 };
 
 const ICON_COLORS: Record<string, string> = {
-    clients: '#2e963a',
+    clients: '#b84600',
     contacts: '#3b82f6',
     invoices: '#f0a015',
     recurring_invoices: '#8b5cf6',

@@ -38,7 +38,7 @@ final readonly class DocumentTemplates
     /** @var array<string, string> */
     public const array DEFAULTS = [
         'organisation_name' => 'ZAMCOPS',
-        'organisation_full_name' => 'Zambia Collective Organizations Performing Society',
+        'organisation_full_name' => 'Zambia Music Copyright Protection Society',
         'tagline' => 'Licensing Management System',
         'address' => "Anchor House, 3rd Floor, Cairo Road\nP.O. Box 51259, Lusaka, Zambia",
         'tel' => '+260 211 229270',

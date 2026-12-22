@@ -46,7 +46,7 @@
 
 table.button.modern table td {
     border-radius: $email-btn-radius;
-    box-shadow: 0 2px 4px rgba(46, 150, 58, 0.2); // Primary shadow
+    box-shadow: 0 2px 4px rgba(184, 70, 0, 0.2); // Primary shadow
 }
 
 table.button.modern.success table td {
@@ -65,7 +65,7 @@ table.button.modern.alert table td {
 @media screen and (min-width: 596px) {
     table.button.modern:hover table td {
         transform: translateY(-1px);
-        box-shadow: 0 4px 8px rgba(46, 150, 58, 0.3);
+        box-shadow: 0 4px 8px rgba(184, 70, 0, 0.3);
     }
 
     table.button.modern.success:hover table td {
@@ -317,7 +317,7 @@ table.footer.modern {
 a.modern-link {
     color: $email-primary;
     text-decoration: none;
-    border-bottom: 1px solid rgba(46, 150, 58, 0.3);
+    border-bottom: 1px solid rgba(184, 70, 0, 0.3);
 
     &:hover {
         border-bottom-color: $email-primary;

@@ -18,3 +18,8 @@
     {{ parent() }}
     {{ encore_entry_script_tags('app') }}
 {% endblock javascripts %}
+
+{% block favicon %}
+    {{ parent() }}
+    <link rel="apple-touch-icon" href="{{ asset('/apple-touch-icon.png') }}">
+{% endblock favicon %}

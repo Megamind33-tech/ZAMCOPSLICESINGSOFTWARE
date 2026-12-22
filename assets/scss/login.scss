@@ -1,7 +1,7 @@
 body {
 
     .page {
-        background: transparent url('../img/login.webp');
-        background-size: cover;
+        background: var(--tblr-body-bg);
+        border-top: 6px solid var(--tblr-primary);
     }
 }

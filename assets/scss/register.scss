@@ -14,7 +14,7 @@
  * - Split-screen design (form + features)
  * - Password strength indicator
  * - Responsive mobile/desktop layouts
- * - Background image with gradient overlay
+ * - Brand-coloured panel
  */
 
 // Container reset for full-width split layout
@@ -53,20 +53,8 @@
 // Right side: Features showcase
 
 .registration-features-side {
-    background: linear-gradient(135deg, rgb(6 111 209 / 95%) 0%, rgb(4 82 155 / 95%) 100%),
-                url('../img/login.webp');
-    background-size: cover;
-    background-position: center;
+    background: linear-gradient(135deg, var(--tblr-primary) 0%, var(--tblr-primary-dark) 100%);
     position: relative;
-
-    // Gradient overlay for better text readability
-
-    &::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(135deg, rgb(6 111 209 / 90%) 0%, rgb(4 82 155 / 90%) 100%);
-    }
 }
 
 // Features content positioning

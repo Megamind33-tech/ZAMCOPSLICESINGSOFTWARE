@@ -22,7 +22,7 @@ final class SolidInvoiceCoreBundle extends Bundle
 {
     public const string VERSION = '3.2.0-dev';
 
-    public const string APP_NAME = 'SolidInvoice';
+    public const string APP_NAME = 'ZAMCOPS';
 
     public const string NAMESPACE = __NAMESPACE__;
 

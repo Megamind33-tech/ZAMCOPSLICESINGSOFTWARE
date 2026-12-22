@@ -30,7 +30,7 @@
 <htmlpagefooter name="footer">
     <table width="100%" style="font-size: 8pt; color: #64748b;">
         <tr>
-            <td style="border-top: 1px solid #e2e8f0; padding-top: 8px;">{% if not feature_enabled('custom_branding') %}<a href="https://solidinvoice.co/invoiced-with-solidinvoice?utm_source=pdf&amp;utm_medium=product&amp;utm_campaign=g02-powered-by&amp;utm_content={{ toggle('saas_enabled') ? 'cloud' : 'self-hosted' }}" style="color: #64748b; text-decoration: none;">{{ 'layout.powered_by'|trans }} {{ constant('SolidInvoice\\CoreBundle\\SolidInvoiceCoreBundle::APP_NAME') }}</a>{% endif %}</td>
+            <td style="border-top: 1px solid #e2e8f0; padding-top: 8px;">{{ company_name() }}</td>
             <td style="border-top: 1px solid #e2e8f0; padding-top: 8px; text-align: right;">{{ 'pdf.page'|trans }} {PAGENO} {{ 'pdf.of'|trans }} {nb}</td>
         </tr>
     </table>
@@ -105,7 +105,7 @@
 
             <table cellpadding="0" cellspacing="0" style="margin-left: auto;">
                 <tr>
-                    <td style="background-color: #2e963a; color: #ffffff; padding: 14px 20px; border-radius: 6px; text-align: right;">
+                    <td style="background-color: #b84600; color: #ffffff; padding: 14px 20px; border-radius: 6px; text-align: right;">
                         <div style="font-size: 8pt; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">
                             {{ 'payment.receipt.amount_paid'|trans }}
                         </div>
@@ -125,7 +125,7 @@
    RECEIVED FROM
 ============================================================================ #}
 <div class="bill-to-section" style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #e2e8f0;">
-    <div class="section-label" style="font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid #2e963a; display: inline-block;">
+    <div class="section-label" style="font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid #b84600; display: inline-block;">
         {{ 'payment.receipt.received_from'|trans }}
     </div>
 

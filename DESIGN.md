@@ -2,11 +2,11 @@
 name: SolidInvoice
 description: Open-source, self-hostable invoicing for freelancers and small businesses.
 colors:
-  primary: "#2e963a"
-  primary-hover: "#268032"
-  primary-dark: "#1f6c29"
-  primary-light: "#e8f5e9"
-  primary-lighter: "#f1f9f2"
+  primary: "#b84600"
+  primary-hover: "#9e3c00"
+  primary-dark: "#8a3400"
+  primary-light: "#fff0e5"
+  primary-lighter: "#fff8f3"
   secondary: "#f0a015"
   secondary-hover: "#d89012"
   secondary-dark: "#c8820e"
@@ -155,7 +155,7 @@ The system explicitly rejects four aesthetics. It is not a legacy AdminLTE/Boots
 **Key Characteristics:**
 
 - **System fonts, never web fonts.** Native feel, zero load cost, looks correct on every platform.
-- **One accent green, used deliberately.** Trust Green (#2e963a) carries primary CTAs and positive money states. Secondary orange exists but appears sparingly.
+- **One accent green, used deliberately.** Trust Green (#b84600) carries primary CTAs and positive money states. Secondary orange exists but appears sparingly.
 - **Slate-based neutrals.** Cool gray scale (gray-50 → gray-900) with a hint of blue. No pure black, no pure white in body text.
 - **Soft, rounded shapes.** 8px on buttons and inputs, 12px on cards, 16px+ on modals. Nothing sharp; nothing fully circular except pill badges.
 - **8px spacing grid.** Half-steps allowed (2px, 6px, 10px, 14px) for fine-tuning.
@@ -167,7 +167,7 @@ A slate-and-paper palette with a single warm-green accent. The neutral scale car
 
 ### Primary
 
-- **Trust Green** (`#2e963a` / oklch(57.6% 0.156 142)): The single accent. Used on primary CTAs ("Create Invoice", "Send", "Record Payment"), active nav states, "Paid" badges, focus borders on form fields, and links. A confident, slightly muted forest green — money-positive without being neon. Variants: `primary-hover` (#268032), `primary-dark` (#1f6c29) for active states, `primary-light` (#e8f5e9) for selected-row tints and success alert backgrounds, `primary-lighter` (#f1f9f2) for ambient hover surfaces.
+- **Trust Green** (`#b84600` / oklch(57.6% 0.156 142)): The single accent. Used on primary CTAs ("Create Invoice", "Send", "Record Payment"), active nav states, "Paid" badges, focus borders on form fields, and links. A confident, slightly muted forest green — money-positive without being neon. Variants: `primary-hover` (#9e3c00), `primary-dark` (#8a3400) for active states, `primary-light` (#fff0e5) for selected-row tints and success alert backgrounds, `primary-lighter` (#fff8f3) for ambient hover surfaces.
 
 ### Secondary
 
@@ -252,7 +252,7 @@ Subtle ambient layering. Most surfaces lift slightly off the canvas at rest — 
 - **`shadow-lg`** (`0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%)`): Floating action elements.
 - **`shadow-xl`** (`0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%)`): Modals.
 - **`shadow-2xl`** (`0 25px 50px -12px rgb(0 0 0 / 25%)`): Reserved for the most prominent floating layers (full-screen wizards, command palette).
-- **`ring-primary`** (`0 0 0 3px rgb(46 150 58 / 15%)`): Focus ring on form fields and buttons. Soft halo, never a hard outline.
+- **`ring-primary`** (`0 0 0 3px rgb(184 70 0 / 15%)`): Focus ring on form fields and buttons. Soft halo, never a hard outline.
 
 ### Named Rules
 
@@ -273,16 +273,16 @@ Soft and approachable. Generous radii, gentle shadows, restrained color. Buttons
 
   | State | Fill | Label | Ratio |
   | --- | --- | --- | --- |
-  | Rest | `primary-fill` (#268032) | `on-primary` (#f9fafb) | 4.77:1 |
-  | Hover | `primary-fill-hover` (#1f6c29) | `on-primary` (#f9fafb) | 6.21:1 |
+  | Rest | `primary-fill` (#9e3c00) | `on-primary` (#f9fafb) | 4.77:1 |
+  | Hover | `primary-fill-hover` (#8a3400) | `on-primary` (#f9fafb) | 6.21:1 |
   | Active | `primary-fill-active` (#17591f) | `on-primary` (#f9fafb) | 8.09:1 |
-  | Disabled | `primary-fill` (#268032) | `on-primary` (#f9fafb) | 4.77:1 — exempt from 1.4.3 |
+  | Disabled | `primary-fill` (#9e3c00) | `on-primary` (#f9fafb) | 4.77:1 — exempt from 1.4.3 |
 
 - **Outline:** Transparent background, 1px border, rest label at the variant's text step. Hover and active fill solid with that variant's `fill` / `fill-hover` step and swap the label to the solid button's label (see each variant's state table above/below). This is the most common button treatment in the product.
 
   | Variant | Rest label | Ratio (surface / body-bg) | Rest border |
   | --- | --- | --- | --- |
-  | Primary | `primary-dark` (#1f6c29) | 3.79:1 / 3.50:1 | `primary`, raw fill — passes 1.4.11 |
+  | Primary | `primary-dark` (#8a3400) | 3.79:1 / 3.50:1 | `primary`, raw fill — passes 1.4.11 |
   | Secondary | `secondary-text` (#90600d) | 5.43:1 / 5.02:1 | `secondary-text` — raw fill fails 1.4.11 at 2.16:1 / 1.99:1 |
   | Warning | `warning-dark` (#92400e) | 7.09:1 / 6.54:1 | `warning-dark` — raw fill fails 1.4.11 at 2.15:1 / 1.98:1 |
   | Success | `success-dark` (#047857) | 5.48:1 / 5.06:1 | `success-dark` — raw fill fails 1.4.11 at 2.54:1 / 2.34:1 |
@@ -492,7 +492,7 @@ At display size `.money--total` also drops the currency code to `money-currency-
 
 ### Do:
 
-- **Do** use Trust Green (`#2e963a`) sparingly. Primary CTAs, "Paid" states, active nav, focus rings. If green covers more than ~10% of any screen, you're overusing it.
+- **Do** use Trust Green (`#b84600`) sparingly. Primary CTAs, "Paid" states, active nav, focus rings. If green covers more than ~10% of any screen, you're overusing it.
 - **Do** put status meaning on color *and* label. A green chip without "Paid" text is wrong.
 - **Do** use tabular figures (`font-variant-numeric: tabular-nums`) for every money column, total, and invoice ID.
 - **Do** lift cards with `shadow-sm` at rest. The paper-on-desk feel is the whole point.

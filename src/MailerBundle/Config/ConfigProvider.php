@@ -29,7 +29,7 @@ final class ConfigProvider implements ProviderInterface
         return [
             new Config(
                 'email/from_address',
-                'no-reply@solidinvoice.co',
+                'no-reply@zamcops.org',
                 null,
                 EmailType::class,
                 ['trial_restricted' => true]

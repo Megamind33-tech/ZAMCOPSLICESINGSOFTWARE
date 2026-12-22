@@ -11,7 +11,7 @@
         <div class="flex-grow-1">
             <h2 class="card-title pb-3">
                 {{ app_logo(showDefault: true) }}
-                {{ app_name }} {{ 'installation.label'|trans }}
+                {{ 'installation.label'|trans }}
             </h2>
             <div class="vstack gap-4 my-4">
                 {% for step in form.vars.visible_steps|filter(v => v.name != 'start') %}

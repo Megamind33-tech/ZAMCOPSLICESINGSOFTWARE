@@ -396,7 +396,7 @@ dashboard:
         subtitle: '%completed% of %total% tasks complete'
         success_message: "That's everything set up. Your details are saved, so from here it's just invoicing."
         success_title: "You're all set"
-        title: 'Get Started with SolidInvoice'
+        title: 'Get Started with ZAMCOPS'
         upload_logo:
             description: 'Add your logo to invoices and quotes'
             name: 'Upload Company Logo'
@@ -588,23 +588,23 @@ feature:
             1: 'Configurable reminder cadence'
             2: 'Custom email copy per stage'
             3: 'Stops automatically on payment'
-        description: 'Stop chasing invoices manually. SolidInvoice nudges clients on the schedule you choose until they pay.'
+        description: 'Stop chasing invoices manually. ZAMCOPS nudges clients on the schedule you choose until they pay.'
         headline: 'Automated payment reminders'
     available_on_plan: 'Available on the %plan% plan and higher.'
     contact_admin: 'Contact your administrator to enable this feature.'
     custom_branding:
         bullets:
             1: 'Custom logo on quotes, invoices and emails'
-            2: 'Hide "Powered by SolidInvoice"'
+            2: 'Hide "Powered by ZAMCOPS"'
             3: 'Branded client-portal experience'
-        description: 'Replace SolidInvoice branding on the client portal, PDFs and emails so every touchpoint looks like you.'
+        description: 'Replace ZAMCOPS branding on the client portal, PDFs and emails so every touchpoint looks like you.'
         headline: 'Brand it as your own'
     custom_domain:
         bullets:
             1: 'CNAME any domain you own'
             2: 'Automatic TLS certificates'
             3: 'Branded portal and email links'
-        description: 'Serve the client portal from billing.yourcompany.com instead of a SolidInvoice subdomain — the kind of polish clients notice.'
+        description: 'Serve the client portal from billing.yourcompany.com instead of a ZAMCOPS subdomain — the kind of polish clients notice.'
         headline: 'Use your own domain'
     custom_fields:
         bullets:
@@ -632,7 +632,7 @@ feature:
             1: 'Native Model Context Protocol server'
             2: 'OAuth-style scoped agent access'
             3: 'Works with Claude, Cursor, Cline and more'
-        description: 'Give Claude, Cursor or any MCP-aware agent secure access to your SolidInvoice data so they can quote, invoice and report on your behalf.'
+        description: 'Give Claude, Cursor or any MCP-aware agent secure access to your ZAMCOPS data so they can quote, invoice and report on your behalf.'
         headline: 'Let AI agents work for you'
     multi_currency:
         bullets:
@@ -674,14 +674,14 @@ feature:
             1: 'Full REST API (JSON-LD, HAL, JSON, XML)'
             2: 'API tokens with revocation'
             3: 'Integrations: Zapier, n8n, your own code'
-        description: 'Wire SolidInvoice into your stack — sync clients, push invoices, automate billing from anywhere.'
+        description: 'Wire ZAMCOPS into your stack — sync clients, push invoices, automate billing from anywhere.'
         headline: 'Programmatic access via REST API'
     team_seats:
         bullets:
             1: 'Multiple seats with role-based access'
             2: 'Shared client and invoice history'
             3: 'Per-user activity audit trail'
-        description: 'Bring teammates into SolidInvoice so quoting, invoicing and follow-up stop being a one-person job.'
+        description: 'Bring teammates into ZAMCOPS so quoting, invoicing and follow-up stop being a one-person job.'
         headline: 'Invite your team'
     total_clients:
         bullets:
@@ -756,8 +756,8 @@ installation:
         create_invoice:
             description: 'Generate your first professional invoice in seconds'
             title: 'Create Invoice'
-        launch: 'Launch SolidInvoice'
-        subtitle: 'Congratulations! SolidInvoice has been successfully installed and configured.'
+        launch: 'Launch ZAMCOPS'
+        subtitle: 'Congratulations! ZAMCOPS has been successfully installed and configured.'
         summary:
             admin: 'Your administrator account is ready to use'
             database: 'Database has been created and configured'
@@ -816,7 +816,7 @@ installation:
             help: 'Install and enable the <strong>Openssl</strong> extension.'
             test: 'openssl must be loaded'
         php_version:
-            help: 'You are running PHP version "<strong>%installed%</strong>", but SolidInvoice needs at least PHP "<strong>%required%</strong>" to run. Before using SolidInvoice, upgrade your PHP installation, preferably to the latest version.'
+            help: 'You are running PHP version "<strong>%installed%</strong>", but ZAMCOPS needs at least PHP "<strong>%required%</strong>" to run. Before using ZAMCOPS, upgrade your PHP installation, preferably to the latest version.'
             test: 'PHP version must be at least %required% (%installed% installed)'
         writable_dir:
             help: 'Make the "%dir%" directory writable by the web server user.'
@@ -864,15 +864,15 @@ installation:
             payments:
                 description: 'Accept payments online with multiple payment gateway integrations'
                 title: 'Online Payments'
-        intro: "You're about to set up a powerful, open-source invoicing platform that will help you manage your business finances with ease."
+        intro: "You're about to set up the ZAMCOPS licensing system."
         ready: 'Ready to get started?'
         screenshot_placeholder: '[Screenshot Placeholder - Dashboard Preview]'
         setup:
             line1: 'This installation wizard will guide you through the setup process.'
-            line2: 'It will only take a few minutes to configure your database, set up your account, and get started with SolidInvoice.'
+            line2: 'It will only take a few minutes to configure your database, set up your account, and get started with ZAMCOPS.'
             title: 'Quick & Easy Setup'
-        tagline: 'Your complete invoicing and billing solution'
-        thank_you: 'Thank you for choosing SolidInvoice!'
+        tagline: 'Licences, invoices, payments and receipts in one place'
+        thank_you: 'Welcome aboard.'
         welcome: 'Welcome to'
     step:
         database_configuration: 'Database Configuration'
@@ -887,14 +887,14 @@ installation:
             heading: 'What we send (anonymous, aggregate):'
             items:
                 1: 'A random installation ID (not linked to you or your data)'
-                2: 'SolidInvoice version and install type (manual, Docker, etc.)'
+                2: 'ZAMCOPS version and install type (manual, Docker, etc.)'
                 3: 'PHP version, operating system and OS version'
                 4: 'Database type and version, and the configured locale'
                 5: 'Anonymous feature events (e.g. "an invoice was created") — never their contents'
     title: '%app_name% Installation'
     user_account:
         application_url: 'Application URL'
-        application_url_help: 'The URL where this SolidInvoice instance is accessible. Include the protocol (http:// or https://).'
+        application_url_help: 'The URL where this ZAMCOPS instance is accessible. Include the protocol (http:// or https://).'
         email_address: 'Email address'
         first_name: 'First name'
         last_name: 'Last name'
@@ -905,7 +905,7 @@ installation:
         name: Name
         password: Password
         telemetry: 'Send anonymous usage statistics'
-        telemetry_help: 'Help us improve SolidInvoice by sharing anonymous usage data. No personal or business information is ever collected.'
+        telemetry_help: 'Help us improve ZAMCOPS by sharing anonymous usage data. No personal or business information is ever collected.'
 invoice:
     action:
         create: 'Create Invoice'
@@ -1256,9 +1256,9 @@ layout:
     documentation: 'Documentation'
     feedback: 'Share feedback'
     powered_by: 'Powered by'
+    product: 'Licensing System'
     profile: Profile
     sponsor: 'Sponsor'
-    unsplash_credit: 'Download free do whatever you want high-resolution photos from Julian Zett'
 licence:
     action:
         assess: 'Save assessment'
@@ -1421,7 +1421,7 @@ licence:
 licensing:
     product:
         remove_branding:
-            description: 'Remove the SolidInvoice branding from your invoices, quotes, emails and client portal.'
+            description: 'Remove the ZAMCOPS branding from your invoices, quotes, emails and client portal.'
             label: 'Remove Branding'
         template:
             description: 'Unlocks one design template for one company, forever.'
@@ -1437,7 +1437,7 @@ mcp:
     consent:
         authorize: Authorize
         company: Company
-        heading: '%client% wants to access your SolidInvoice account'
+        heading: '%client% wants to access your ZAMCOPS account'
         permissions: 'Permissions requested'
         redirect: 'Callback: %uri%'
         remember: "Don't ask me again for this app + company"
@@ -1586,7 +1586,7 @@ onboarding:
                     launch: 'Product Hunt / Hacker News'
                     other: Other
                     review_site: 'Review site (G2, Capterra)'
-                label: 'How did you hear about SolidInvoice? (optional)'
+                label: 'How did you hear about ZAMCOPS? (optional)'
                 other_placeholder: 'Where did you hear about us?'
                 placeholder: 'Choose one'
             name:
@@ -1665,7 +1665,7 @@ payment:
             tagline: 'Legacy Be2Bill hosted integration.'
         card_terminal:
             display_name: 'Card terminal'
-            overview: 'Record card payments you take in person on your own card machine. SolidInvoice does not charge the card - you mark the invoice as paid once the terminal approves the payment.'
+            overview: 'Record card payments you take in person on your own card machine. ZAMCOPS does not charge the card - you mark the invoice as paid once the terminal approves the payment.'
             tagline: 'Record card payments taken on your own terminal.'
         cash:
             display_name: Cash
@@ -1679,14 +1679,14 @@ payment:
             title: 'Not sure which one to choose?'
         custom:
             display_name: 'Custom Method'
-            overview: "Set up a payment method of your own - for example a local wallet or a gateway SolidInvoice doesn't list. Payments are recorded manually."
+            overview: "Set up a payment method of your own - for example a local wallet or a gateway ZAMCOPS doesn't list. Payments are recorded manually."
             tagline: 'Create your own manually-recorded payment method.'
         field:
             enabled:
                 help: 'Turn this on to make the payment method available. Leave it off while you finish setting it up.'
                 label: Enabled
             name:
-                help: 'A label to help you recognise this method inside SolidInvoice - only you see it, not your clients. For example "Stripe - main account".'
+                help: 'A label to help you recognise this method inside ZAMCOPS - only you see it, not your clients. For example "Stripe - main account".'
                 label: 'Display name'
                 placeholder: 'e.g. Stripe - main account'
             paypal:
@@ -1726,7 +1726,7 @@ payment:
         offline:
             display_name: 'Offline Payment'
             overview: 'Use this to record payments you receive outside the app - a cheque, a card taken in person, or any other method. Nothing is charged automatically; you simply mark the invoice as paid.'
-            tagline: 'Record a payment made outside SolidInvoice.'
+            tagline: 'Record a payment made outside ZAMCOPS.'
         payex:
             display_name: PayEx
             tagline: 'Legacy PayEx integration.'
@@ -1735,7 +1735,7 @@ payment:
             setup_label: 'Get your PayPal API credentials'
         paypal_express_checkout:
             display_name: 'PayPal Express Checkout'
-            overview: 'PayPal Express Checkout sends your client to PayPal to approve the payment, then returns them to SolidInvoice. Clients can pay with their PayPal balance or a credit/debit card - no PayPal account required for card payments.'
+            overview: 'PayPal Express Checkout sends your client to PayPal to approve the payment, then returns them to ZAMCOPS. Clients can pay with their PayPal balance or a credit/debit card - no PayPal account required for card payments.'
             tagline: 'Let clients pay with their PayPal account or a card.'
         paypal_pro_checkout:
             display_name: 'PayPal Pro (Payflow)'
@@ -1746,13 +1746,13 @@ payment:
                 subtitle: "Connect your account. You'll find these keys in your provider's dashboard."
                 title: Credentials
             details:
-                subtitle: 'How this payment method is identified inside SolidInvoice.'
+                subtitle: 'How this payment method is identified inside ZAMCOPS.'
                 title: Details
             more:
                 subtitle: 'Additional and legacy processors. Only use these if you already have an account with them.'
                 title: 'More gateways'
             offline:
-                subtitle: 'Record payments you receive outside SolidInvoice, such as cash or a bank transfer.'
+                subtitle: 'Record payments you receive outside ZAMCOPS, such as cash or a bank transfer.'
                 title: 'Offline & manual methods'
             online:
                 subtitle: 'Charge cards automatically - your client pays through a secure checkout.'
@@ -1760,7 +1760,7 @@ payment:
         setup:
             default_label: 'How to get your API keys'
         stripe:
-            comparison: "Stripe Checkout (recommended): Stripe hosts the payment page - it's the simplest to set up and the most secure, with no extra compliance work for you. Stripe.js: the card fields are embedded directly in SolidInvoice for a more seamless look, but you take on more PCI-compliance responsibility. If you're unsure, choose Stripe Checkout."
+            comparison: "Stripe Checkout (recommended): Stripe hosts the payment page - it's the simplest to set up and the most secure, with no extra compliance work for you. Stripe.js: the card fields are embedded directly in ZAMCOPS for a more seamless look, but you take on more PCI-compliance responsibility. If you're unsure, choose Stripe Checkout."
             setup_label: 'Get your Stripe API keys'
         stripe_checkout:
             display_name: 'Stripe Checkout'
@@ -1768,8 +1768,8 @@ payment:
             tagline: 'Accept cards on a secure, Stripe-hosted payment page.'
         stripe_js:
             display_name: Stripe.js
-            overview: 'Stripe.js embeds the card input fields directly inside SolidInvoice instead of redirecting to Stripe. It gives a more seamless checkout, but you take on more responsibility for PCI compliance. Most businesses should use Stripe Checkout instead.'
-            tagline: 'Embed card fields directly in SolidInvoice (advanced).'
+            overview: 'Stripe.js embeds the card input fields directly inside ZAMCOPS instead of redirecting to Stripe. It gives a more seamless checkout, but you take on more responsibility for PCI compliance. Most businesses should use Stripe Checkout instead.'
+            tagline: 'Embed card fields directly in ZAMCOPS (advanced).'
     history:
         title: 'Payment History'
     invoice_details: 'Invoice Details'
@@ -2321,7 +2321,7 @@ saas:
         subtitle: 'Choose a plan to unlock invoicing, online payments, and reports — then keep your business running. Change or cancel any time.'
         subtitle_paid_trial: 'Pick a plan and add your payment details to get started. You can cancel at any time.'
         switch_company: 'Switch to another company'
-        title: 'Get full access to SolidInvoice'
+        title: 'Get full access to ZAMCOPS'
         title_paid_trial: 'Choose Your Plan'
     plan:
         choose: 'Choose plan'
@@ -2368,7 +2368,7 @@ saas:
         promo_code: 'Promo code'
         promo_heading: "Don't go just yet — here's %percent%% off"
         promo_message: 'Activate your subscription now and use code <strong>%code%</strong> at checkout to get <strong>%percent%% off your first 3 months</strong>. Keep your invoices flowing without missing a beat.'
-        subtitle: 'Your %days%-day trial ended on %date%. Activate your subscription at %price%/month to continue using SolidInvoice.'
+        subtitle: 'Your %days%-day trial ended on %date%. Activate your subscription at %price%/month to continue using ZAMCOPS.'
         title: 'Your trial has ended'
     trial_start:
         after: 'When it ends you go back to %plan% and keep everything.'
@@ -2465,7 +2465,7 @@ security:
             payments:
                 description: 'Accept payments online and track every transaction'
                 title: 'Payment Tracking'
-            subtitle: 'Join thousands of freelancers and small businesses managing their finances with SolidInvoice'
+            subtitle: 'Join thousands of freelancers and small businesses managing their finances with ZAMCOPS'
             tax:
                 description: 'Automatic tax calculations and detailed reporting'
                 title: 'Tax Management'
@@ -2480,7 +2480,7 @@ security:
             email: your@email.com
             password: 'Create a strong password'
         show_password: 'Show password'
-        subheading: 'Get started with SolidInvoice today'
+        subheading: 'Get started with ZAMCOPS today'
         terms_agreement: 'I agree to the Terms & Conditions and Privacy Policy'
         terms_agreement_html: 'I agree to the  <a href="https://solidinvoice.co/terms-of-service" target="_blank" class="link-primary" rel="external noreferrer noopener">Terms & Conditions</a> and <a href="https://solidinvoice.co/privacy-policy" target="_blank" class="link-primary" rel="external noreferrer noopener">Privacy Policy</a>'
         title: Register
@@ -2656,13 +2656,13 @@ settings:
             watermark: 'Show Status Watermark'
         domain:
             custom_domain: 'Custom Domain'
-            dns_footer: 'Once the CNAME is in place, your custom domain will resolve to SolidInvoice automatically — no further action required.'
-            dns_help: 'After saving, add a CNAME record at your DNS provider so your domain points to SolidInvoice. DNS changes can take up to 24 hours to propagate.'
+            dns_footer: 'Once the CNAME is in place, your custom domain will resolve to ZAMCOPS automatically — no further action required.'
+            dns_help: 'After saving, add a CNAME record at your DNS provider so your domain points to ZAMCOPS. DNS changes can take up to 24 hours to propagate.'
             dns_name: 'Name / Host'
             dns_title: 'DNS setup required'
             dns_type: Type
             dns_value: 'Value / Target'
-            subtitle: 'Serve SolidInvoice from your own domain (e.g. invoices.yourcompany.com) instead of the default URL.'
+            subtitle: 'Serve ZAMCOPS from your own domain (e.g. invoices.yourcompany.com) instead of the default URL.'
             title: Domain
         email:
             bcc: 'BCC Email Address'

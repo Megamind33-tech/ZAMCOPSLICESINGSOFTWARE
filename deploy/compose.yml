@@ -1,0 +1,68 @@
+# ZAMCOPS on one server. Copy .env.example to .env, fill it in, then: docker compose up -d --build
+# Guide: docs/zamcops/GOING-ONLINE.md
+name: zamcops
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: zamcops
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SOLIDINVOICE_APPLICATION_URL: ${APP_URL:?Set APP_URL in .env}
+      SOLIDINVOICE_MAILER_SENDER: ${MAIL_FROM:-ZAMCOPS <no-reply@zamcops.org>}
+      SOLIDINVOICE_MAILER_DSN: ${MAIL_DSN:-null://null}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DB_HOST: db
+      DB_NAME: zamcops
+      DB_USER: zamcops
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      # Settings, encryption keys, issued documents and HTTPS certificates
+      - app_data:/data
+
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zamcops
+      POSTGRES_USER: zamcops
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zamcops -d zamcops"]
+      interval: 5s
+      retries: 20
+
+  backup:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: zamcops
+      PGDATABASE: zamcops
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    entrypoint: ["bash", "/backup.sh"]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - app_data:/data:ro
+      - ./backups:/backups
+
+volumes:
+  app_data:
+  db_data:

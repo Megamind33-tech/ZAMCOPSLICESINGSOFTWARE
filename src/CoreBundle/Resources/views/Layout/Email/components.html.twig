@@ -231,7 +231,7 @@
  # Creates an email footer with company info and optional powered by text
  #
  # Parameters:
- #   show_powered_by (boolean, optional): Show "Powered by SolidInvoice" text (default: true)
+ #   show_powered_by (boolean, optional): unused; ZAMCOPS emails carry no product advert
  #   show_preferences (boolean, optional): Show notification preferences link (default: false)
  #
  # Example:
@@ -243,15 +243,6 @@
         <row>
             <columns>
                 <center>
-                    {# Same gate as the PDF footer: hidden only when the custom_branding feature is on. #}
-                    {% if show_powered_by and not feature_enabled('custom_branding') %}
-                        {% set powered_by_url = 'https://solidinvoice.co/invoiced-with-solidinvoice?utm_source=email&utm_medium=product&utm_campaign=g02-powered-by&utm_content=' ~ (toggle('saas_enabled') ? 'cloud' : 'self-hosted') %}
-                        <p style="font-size: 14px; color: #626976; margin: 0; Margin: 0;">
-                            {{ "layout.powered_by"|trans({}, 'email') }} <a href="{{ powered_by_url }}" target="_blank" style="color: #206bc4; text-decoration: none;">{{ app_name }}</a>{% if app_version %} - {{ app_version }}{% endif %}
-                            &middot; <a href="{{ powered_by_url }}" target="_blank" style="color: #206bc4; text-decoration: none;">{{ "layout.powered_by_cta"|trans({}, 'email') }}</a>
-                        </p>
-                    {% endif %}
-
                     {% if show_preferences %}
                         <p style="font-size: 14px; color: #626976; margin: 8px 0 0 0; Margin: 8px 0 0 0;">
                             {{ 'notification.sent_for'|trans({'%company%': company_name()}, 'email') }}
@@ -366,7 +357,7 @@
     {% if not text %}
         {% set url_attr = url|e('html_attr') %}
         {% set url_text = url|e %}
-        {% set link_html = '<a rel="external" target="_blank" href="' ~ url_attr ~ '" style="color: #2e963a; text-decoration: none;">' ~ url_text ~ '</a>' %}
+        {% set link_html = '<a rel="external" target="_blank" href="' ~ url_attr ~ '" style="color: #b84600; text-decoration: none;">' ~ url_text ~ '</a>' %}
         {% set text = 'invoice.view.online'|trans({'%url%': link_html}, 'email') %}
     {% endif %}
 

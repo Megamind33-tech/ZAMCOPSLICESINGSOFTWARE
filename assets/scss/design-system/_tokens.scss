@@ -21,13 +21,13 @@
     // Brand Colors (Primary & Secondary)
     // -------------------------------------------------------------------------
 
-    // Primary: Green - Used for main CTAs, links, active states
-    --tblr-primary: #2e963a;
-    --tblr-primary-rgb: 46, 150, 58;
-    --tblr-primary-hover: #268032;
-    --tblr-primary-dark: #1f6c29;
-    --tblr-primary-light: #e8f5e9;
-    --tblr-primary-lighter: #f1f9f2;
+    // Primary: ZAMCOPS orange, deepened from the logo's #ff6600 so white labels stay readable - Used for main CTAs, links, active states
+    --tblr-primary: #b84600;
+    --tblr-primary-rgb: 184, 70, 0;
+    --tblr-primary-hover: #9e3c00;
+    --tblr-primary-dark: #8a3400;
+    --tblr-primary-light: #fff0e5;
+    --tblr-primary-lighter: #fff8f3;
 
     // Accent: Orange - Used sparingly. Not `--tblr-secondary`: Tabler 1.5 uses that as the
     // muted grey behind `.text-secondary`, card subtitles, form hints and neutral badges.
@@ -260,13 +260,13 @@
     --tblr-shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 5%);
 
     // Colored shadows for buttons and interactive elements
-    --tblr-shadow-primary: 0 4px 14px 0 rgb(46 150 58 / 25%);
-    --tblr-shadow-primary-lg: 0 8px 20px 0 rgb(46 150 58 / 30%);
+    --tblr-shadow-primary: 0 4px 14px 0 rgb(184 70 0 / 25%);
+    --tblr-shadow-primary-lg: 0 8px 20px 0 rgb(184 70 0 / 30%);
     --tblr-shadow-danger: 0 4px 14px 0 rgb(239 68 68 / 25%);
     --tblr-shadow-danger-lg: 0 8px 20px 0 rgb(239 68 68 / 30%);
 
     // Focus ring shadow
-    --tblr-ring-primary: 0 0 0 3px rgb(46 150 58 / 15%);
+    --tblr-ring-primary: 0 0 0 3px rgb(184 70 0 / 15%);
     --tblr-ring-danger: 0 0 0 3px rgb(239 68 68 / 15%);
     --tblr-ring-offset: 0 0 0 2px var(--tblr-surface);
 }

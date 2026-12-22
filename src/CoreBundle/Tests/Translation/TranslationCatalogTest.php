@@ -107,8 +107,6 @@ final class TranslationCatalogTest extends TestCase
      */
     private const array TEMPLATE_TEXT_ALLOWLIST = [
         '*' => ['/^&#xA0;$/', '/^\{PAGENO\}\s+\{nb\}$/', '/^USD$/', '/^(II|III|IV)\.$/'],
-        'Layout/login.html.twig' => ['/^unsplash-logo$/', '/^Julian Zett$/'],
-        'Security/_photo_credit.html.twig' => ['/^unsplash-logo$/', '/^Julian Zett$/'],
         'Email/Onboarding/_layout.html.twig' => ['/^Solid\s+Invoice$/'],
         'Email/Onboarding/send_first_invoice.html.twig' => ['/^#INV-0001$/'],
         'Email/Onboarding/turn_invoices_into_payments.html.twig' => ['/^(stripe|PayPal|ACH|SEPA)$/'],

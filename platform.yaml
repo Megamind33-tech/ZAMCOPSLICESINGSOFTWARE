@@ -164,6 +164,8 @@ saas:
 
 ui:
     icon_pack: tabler
+    layout:
+        sidebar_theme: light
     templates:
         login: '@SolidInvoiceUser/Security/login.html.twig'
         layouts:

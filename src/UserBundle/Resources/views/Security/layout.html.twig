@@ -19,13 +19,9 @@
 {% endblock stylesheets %}
 
 {% block brand %}
-    <span class="text-white h1">
-        {{ app_logo(showDefault: true, showOnlyAppIcon: true) }} {{ app_name }}
-    </span>
+    <span class="brand-logo">{{ app_logo(showDefault: true) }}</span>
 {% endblock brand %}
 
 {% block content %}
     {% block auth_content %}{% endblock %}
-
-    {{ include('@SolidInvoiceUser/Security/_photo_credit.html.twig') }}
 {% endblock content %}

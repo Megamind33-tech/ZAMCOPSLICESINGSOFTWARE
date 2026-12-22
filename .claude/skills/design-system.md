@@ -28,9 +28,9 @@ and no mapping layer. Tokens with no Tabler counterpart (`--tblr-space-4`) live 
 
 | Token                                | Usage                           |
 |--------------------------------------|---------------------------------|
-| `--tblr-primary` (#2e963a)            | Main CTAs, links, active states |
-| `--tblr-primary-dark` (#1f6c29)       | Hover/active states             |
-| `--tblr-primary-light` (#e8f5e9)      | Backgrounds, badges             |
+| `--tblr-primary` (#b84600)            | Main CTAs, links, active states |
+| `--tblr-primary-dark` (#8a3400)       | Hover/active states             |
+| `--tblr-primary-light` (#fff0e5)      | Backgrounds, badges             |
 | `--tblr-accent` (#f0a015)             | Accent (use sparingly)          |
 | `--tblr-success/danger/warning/info`  | Status colors                   |
 | `--tblr-gray-50` to `--tblr-gray-900`  | Text and backgrounds            |

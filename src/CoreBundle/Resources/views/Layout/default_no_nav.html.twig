@@ -22,10 +22,5 @@
 {% endblock javascripts %}
 
 {% block brand %}
-    <div class="company-page-logo">
-        {{ app_logo('48', showDefault: true, showOnlyAppIcon: true) }}
-    </div>
-    <div class="company-page-brand">
-        <h1 class="h3 mb-0">{{ app_name }}</h1>
-    </div>
+    <span class="brand-logo">{{ app_logo(showDefault: true) }}</span>
 {% endblock brand %}
