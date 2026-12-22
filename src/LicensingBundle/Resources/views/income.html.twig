@@ -1,0 +1,85 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% set key = report.month|date('Y-m', false) %}
+
+{% block title %}{{ 'licence.menu.income'|trans }}{% endblock title %}
+
+{% block page_title %}
+    <div class="col">
+        <h1 class="page-title">{{ 'licence.menu.income'|trans }}: {{ report.month|date('F Y', false) }}</h1>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <form method="get" action="{{ path('_licensing_income') }}" class="d-flex flex-wrap align-items-end gap-2 mb-3 d-print-none">
+        <a class="btn btn-outline-primary" href="{{ path('_licensing_income', {month: report.month|date_modify('-1 month')|date('Y-m', false)}) }}">{{ 'licence.income.before'|trans }}</a>
+        <div>
+            <label class="visually-hidden" for="income-month">{{ 'licence.income.month'|trans }}</label>
+            <input class="form-control" type="month" id="income-month" name="month" value="{{ key }}" max="{{ current|date('Y-m', false) }}" required>
+        </div>
+        <button type="submit" class="btn btn-outline-primary">{{ 'licence.income.show'|trans }}</button>
+        {% if report.month < current %}
+            <a class="btn btn-outline-primary" href="{{ path('_licensing_income', {month: report.month|date_modify('+1 month')|date('Y-m', false)}) }}">{{ 'licence.income.next'|trans }}</a>
+        {% endif %}
+        <div class="ms-md-auto d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" href="{{ path('_licensing_income', {month: key, format: 'csv'}) }}" data-turbo="false">
+                {{ ux_icon('tabler:download', {width: 18, height: 18}) }}
+                {{ 'licence.income.spreadsheet'|trans }}
+            </a>
+            <a class="btn btn-primary" href="{{ path('_licensing_income', {month: key, format: 'pdf'}) }}" data-turbo="false">
+                {{ ux_icon('tabler:file-type-pdf', {width: 18, height: 18}) }}
+                {{ 'licence.income.pdf'|trans }}
+            </a>
+        </div>
+    </form>
+
+    <p class="text-secondary">{{ 'licence.income.explain'|trans }}</p>
+
+    {% if unconfirmed %}
+        <div class="alert alert-warning text-body">
+            <div>{{ 'licence.income.unconfirmed'|trans({'%count%': unconfirmed}) }} <a href="{{ path('_licensing_payments') }}">{{ 'licence.menu.payments'|trans }}</a></div>
+        </div>
+    {% endif %}
+
+    {% for currency in year.totals|keys %}
+        {% set sums = report.totals[currency]|default({invoiced: 0, received: 0, reversed: 0, income: 0}) %}
+        <twig:Ui:Card class="card mb-3">
+            {# A component does not see an import outside it. #}
+            {% import '@SolidInvoiceLicensing/_income_tables.html.twig' as tables %}
+            <dl class="row g-3 mb-0">
+                {% for column in ['invoiced', 'received', 'reversed', 'income'] %}
+                    <div class="col-6 col-lg-3">
+                        <dt class="text-secondary fw-normal">{{ ('licence.income.' ~ column)|trans }}</dt>
+                        <dd class="h2 mb-0 text-nowrap">{{ sums[column]|formatCurrency(currency) }}</dd>
+                        {% if column == 'income' %}<dd class="text-secondary mb-0">{{ 'licence.income.income_help'|trans }}</dd>{% endif %}
+                    </div>
+                {% endfor %}
+            </dl>
+            {% if report.types[currency] is defined %}{{ tables.groups('licence.income.by_type'|trans, currency, report.types[currency], true) }}{% endif %}
+            {% if report.methods[currency] is defined %}{{ tables.groups('licence.income.by_method'|trans, currency, report.methods[currency], false) }}{% endif %}
+            {{ tables.year(year, current, currency, true) }}
+        </twig:Ui:Card>
+    {% endfor %}
+
+    {% for part in [
+        {title: 'licence.income.payments', rows: report.payments, kind: 'payment', empty: 'licence.income.no_payments'},
+        {title: 'licence.income.reversals', rows: report.reversals, kind: 'reversal', empty: 'licence.income.no_reversals'},
+        {title: 'licence.income.invoices', rows: report.invoices, kind: 'invoice', empty: 'licence.income.no_invoices'},
+    ] %}
+        <twig:Ui:Card class="card mb-3">
+            {# A component does not see an import outside it. #}
+            {% import '@SolidInvoiceLicensing/_income_tables.html.twig' as tables %}
+            <h2 class="h3">{{ part.title|trans }}</h2>
+            {{ tables.entries(part.rows, part.kind, part.empty|trans, true) }}
+        </twig:Ui:Card>
+    {% endfor %}
+{% endblock %}

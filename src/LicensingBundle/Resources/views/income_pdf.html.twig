@@ -1,0 +1,55 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% import '@SolidInvoiceLicensing/_income_tables.html.twig' as tables %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{ 'licence.menu.income'|trans }} {{ report.month|date('F Y', false) }}</title>
+    <style>
+        body { font-family: freesans; font-size: 9pt; color: #111; }
+        h1 { font-size: 16pt; margin: 0 0 1mm; }
+        h2 { font-size: 11pt; margin: 6mm 0 1.5mm; page-break-after: avoid; }
+        p { margin: 0 0 2mm; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-weight: bold; border-bottom: 0.3mm solid #111; padding: 1.2mm 1.5mm; vertical-align: bottom; }
+        td { border-bottom: 0.1mm solid #bbb; padding: 1.2mm 1.5mm; vertical-align: top; }
+        .text-end { text-align: right; }
+        .text-nowrap { white-space: nowrap; }
+        .fw-bold td { font-weight: bold; }
+        .sums { font-size: 13pt; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <p>{{ setting('system/company/company_name') }}</p>
+    <h1>{{ 'licence.menu.income'|trans }}: {{ report.month|date('F Y', false) }}</h1>
+    <p>{{ 'licence.income.made'|trans({'%date%': 'now'|date('d M Y, H:i', report.month.timezone)}) }}</p>
+    <p>{{ 'licence.income.explain'|trans }}</p>
+    {% if unconfirmed %}<p><strong>{{ 'licence.income.unconfirmed'|trans({'%count%': unconfirmed}) }}</strong></p>{% endif %}
+
+    {% for currency in year.totals|keys %}
+        {% set sums = report.totals[currency]|default({invoiced: 0, received: 0, reversed: 0, income: 0}) %}
+        <table>
+            <tr>{% for column in ['invoiced', 'received', 'reversed', 'income'] %}<th style="width: 25%">{{ ('licence.income.' ~ column)|trans }}</th>{% endfor %}</tr>
+            <tr>{% for column in ['invoiced', 'received', 'reversed', 'income'] %}<td class="sums">{{ sums[column]|formatCurrency(currency) }}</td>{% endfor %}</tr>
+        </table>
+        {% if report.types[currency] is defined %}{{ tables.groups('licence.income.by_type'|trans, currency, report.types[currency], true) }}{% endif %}
+        {% if report.methods[currency] is defined %}{{ tables.groups('licence.income.by_method'|trans, currency, report.methods[currency], false) }}{% endif %}
+        {{ tables.year(year, current, currency, false) }}
+    {% endfor %}
+
+    <pagebreak>
+    <h2>{{ 'licence.income.payments'|trans }}</h2>
+    {{ tables.entries(report.payments, 'payment', 'licence.income.no_payments'|trans, false) }}
+    <h2>{{ 'licence.income.reversals'|trans }}</h2>
+    {{ tables.entries(report.reversals, 'reversal', 'licence.income.no_reversals'|trans, false) }}
+    <h2>{{ 'licence.income.invoices'|trans }}</h2>
+    {{ tables.entries(report.invoices, 'invoice', 'licence.income.no_invoices'|trans, false) }}
+</body>
+</html>

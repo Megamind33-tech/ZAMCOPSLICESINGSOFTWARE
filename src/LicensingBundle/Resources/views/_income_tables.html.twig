@@ -1,0 +1,106 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# The figures of a month and its year, the same on the page and in the PDF. #}
+{% macro name(value) %}{{ value == 'other' ? 'licence.income.other'|trans : (value == 'unused' ? 'licence.income.unused'|trans : value) }}{% endmacro %}
+
+{% macro groups(title, currency, groups, invoiced) %}
+    <h2 class="h3 mt-4">{{ title }}</h2>
+    <div class="table-responsive">
+        <table class="table table-vcenter mb-0">
+            <thead>
+                <tr>
+                    <th></th>
+                    {% if invoiced %}<th class="text-end">{{ 'licence.income.invoiced'|trans }}</th>{% endif %}
+                    <th class="text-end">{{ 'licence.income.received'|trans }}</th>
+                    <th class="text-end">{{ 'licence.income.reversed'|trans }}</th>
+                    <th class="text-end">{{ 'licence.income.income'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for group, sums in groups %}
+                    <tr>
+                        <td>{{ _self.name(group) }}</td>
+                        {% if invoiced %}<td class="text-end text-nowrap">{{ sums.invoiced|formatCurrency(currency) }}</td>{% endif %}
+                        <td class="text-end text-nowrap">{{ sums.received|formatCurrency(currency) }}</td>
+                        <td class="text-end text-nowrap">{{ sums.reversed|formatCurrency(currency) }}</td>
+                        <td class="text-end text-nowrap">{{ sums.income|formatCurrency(currency) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{% macro year(year, current, currency, links) %}
+    <h2 class="h3 mt-4">{{ 'licence.income.year'|trans({'%year%': year.months[1].month|date('Y', false)}) }}</h2>
+    <div class="table-responsive">
+        <table class="table table-vcenter mb-0">
+            <thead>
+                <tr>
+                    <th>{{ 'licence.income.month'|trans }}</th>
+                    {% for column in ['invoiced', 'received', 'reversed', 'income'] %}<th class="text-end">{{ ('licence.income.' ~ column)|trans }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in year.months|filter(entry => entry.month <= current) %}
+                    <tr>
+                        <td>{% if links %}<a href="{{ path('_licensing_income', {month: entry.month|date('Y-m', false)}) }}">{{ entry.month|date('F', false) }}</a>{% else %}{{ entry.month|date('F', false) }}{% endif %}</td>
+                        {% for column in ['invoiced', 'received', 'reversed', 'income'] %}<td class="text-end text-nowrap">{{ (entry.totals[currency][column] ?? 0)|formatCurrency(currency) }}</td>{% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td>{{ 'licence.income.total'|trans }}</td>
+                    {% for column in ['invoiced', 'received', 'reversed', 'income'] %}<td class="text-end text-nowrap">{{ year.totals[currency][column]|formatCurrency(currency) }}</td>{% endfor %}
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+{% endmacro %}
+
+{% macro entries(rows, kind, empty, links) %}
+    {% if rows is empty %}
+        <p class="text-secondary mb-0">{{ empty }}</p>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-vcenter mb-0">
+                <thead>
+                    <tr>
+                        <th>{{ 'licence.income.date'|trans }}</th>
+                        <th>{{ 'licence.income.number'|trans }}</th>
+                        <th>{{ 'label.client'|trans }}</th>
+                        <th>{{ 'licence.income.type'|trans }}</th>
+                        {% if kind != 'invoice' %}
+                            <th>{{ 'licence.income.method'|trans }}</th>
+                            <th>{{ 'licence.income.note'|trans }}</th>
+                        {% endif %}
+                        <th class="text-end">{{ 'payment.list.grid.amount'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="text-nowrap">{{ row.date|date('d M Y', false) }}</td>
+                            <td class="text-nowrap">{% if links %}<a href="{{ path(kind == 'invoice' ? '_invoices_view' : '_licensing_payment_view', {id: row.id}) }}">{{ row.number }}</a>{% else %}{{ row.number }}{% endif %}</td>
+                            <td>{{ row.client }}</td>
+                            <td>{{ row.type is null ? 'licence.income.several'|trans : _self.name(row.type) }}</td>
+                            {% if kind != 'invoice' %}
+                                <td>{{ row.method }}</td>
+                                <td>{{ row.note }}</td>
+                            {% endif %}
+                            <td class="text-end text-nowrap">{{ row.amount|formatCurrency(row.currency) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endmacro %}

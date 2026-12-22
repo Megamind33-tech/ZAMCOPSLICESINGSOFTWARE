@@ -178,6 +178,14 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 - `RecordPayment` records money without an invoice. After confirming, `AdvancePayment` uses it for invoices and issues an
   updated receipt. Until all of it is used it stays under Payments to confirm (`UnconfirmedPaymentsGrid::WAITING`).
 
+### Income report (sidebar: Licensing > Income report)
+- `Report/IncomeReport` works it out, a year at a time; `IncomeReportFile` makes the spreadsheet (CSV) and the PDF. All staff can see it.
+- Money counts when it was **confirmed** and a reversal when it was **approved**, so the income of a past month never changes.
+  Invoices count by the date on them, unless they are drafts or cancelled: cancelling one does lower an earlier month.
+- Payments from client credit are left out: that money counted when it came in. The dashboard's figures are upstream's, and
+  include payments that nobody confirmed, so the two can differ.
+- Months are Zambian (`TIME_ZONE`). The server runs in UTC, and must: `AuditEvent` keeps its times in UTC.
+
 ### WhatsApp
 - The buttons open WhatsApp with the message and a link; a person still presses send there. The audit event
   `client.whatsapp_opened` therefore says that it was opened, never that it was sent.
@@ -227,7 +235,7 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 ## Next work, in priority order
 1. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
    rates for a lodge without bar and restaurant.
-2. Reports (there is no monthly income report) and statements.
+2. Statements for clients.
 3. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
 

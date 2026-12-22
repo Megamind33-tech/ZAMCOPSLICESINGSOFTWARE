@@ -20,6 +20,7 @@ use SolidInvoice\LicensingBundle\Action\DownloadDocument;
 use SolidInvoice\LicensingBundle\Action\EditLicenceType;
 use SolidInvoice\LicensingBundle\Action\EditTemplate;
 use SolidInvoice\LicensingBundle\Action\EmailClient;
+use SolidInvoice\LicensingBundle\Action\IncomeReportPage;
 use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
@@ -182,6 +183,13 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_font', '/licensing/fonts/{file}')
         ->controller(ServeFont::class)
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_income', '/licensing/income/{month}.{format}')
+        ->controller(IncomeReportPage::class)
+        ->defaults(['month' => null, 'format' => 'html'])
+        ->requirements(['month' => '20\d\d-(0[1-9]|1[0-2])', 'format' => 'html|csv|pdf'])
         ->methods([Request::METHOD_GET]);
 
     $routingConfigurator
