@@ -185,6 +185,8 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 ### Income report (sidebar: Licensing > Income report)
 - `Report/IncomeReport` works it out, a year at a time; `IncomeReportFile` makes the spreadsheet (CSV) and the PDF. `IncomeVoter` says
   who sees it: Administrator, General Manager, Chief Licensing Officer and Finance.
+  The same people alone see the office's totals on the dashboard, above the lists of invoices, payments and clients
+  (`is_granted('VIEW_INCOME')`) and through MCP (`McpScopeGuard::requireIncome()`). Single amounts are open to all staff.
 - Money counts when it was **confirmed** and a reversal when it was **approved**, so the income of a past month never changes.
   Invoices count by the date on them, unless they are drafts or cancelled: cancelling one does lower an earlier month.
 - Payments from client credit are left out: that money counted when it came in. The dashboard's figures are upstream's, and

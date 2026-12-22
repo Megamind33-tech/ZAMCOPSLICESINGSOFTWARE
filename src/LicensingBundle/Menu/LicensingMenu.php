@@ -16,7 +16,7 @@ namespace SolidInvoice\LicensingBundle\Menu;
 use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
-use SolidInvoice\LicensingBundle\Security\IncomeVoter;
+use SolidInvoice\CoreBundle\Security\IncomeVoter;
 use SolidWorx\Platform\PlatformBundle\Attributes\Menu\MenuBuilder;
 
 final class LicensingMenu

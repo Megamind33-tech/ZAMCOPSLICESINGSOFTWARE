@@ -220,57 +220,61 @@
                 </div>
             </div>
 
-            <div class="col-sm-6 col-lg-3">
-                <div class="card card-sm">
-                    <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col-auto">
-                                <span class="bg-success text-white avatar">
-                                    {{ ux_icon('tabler:cash', {width: 24, height: 24}) }}
-                                </span>
-                            </div>
-                            <div class="col">
-                                <div class="fw-medium">
-                                    {% for currency, amount in total_income %}
-                                        {{ amount|formatCurrency(currency) }}{% if not loop.last %}<br>{% endif %}
-                                    {% else %}
-                                        {{ 0|formatCurrency }}
-                                    {% endfor %}
+            {% if is_granted('VIEW_INCOME') %}
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card card-sm">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <span class="bg-success text-white avatar">
+                                        {{ ux_icon('tabler:cash', {width: 24, height: 24}) }}
+                                    </span>
                                 </div>
-                                <div class="text-secondary">
-                                    {{ 'invoice.stats.total_income'|trans }}
+                                <div class="col">
+                                    <div class="fw-medium">
+                                        {% for currency, amount in total_income %}
+                                            {{ amount|formatCurrency(currency) }}{% if not loop.last %}<br>{% endif %}
+                                        {% else %}
+                                            {{ 0|formatCurrency }}
+                                        {% endfor %}
+                                    </div>
+                                    <div class="text-secondary">
+                                        {{ 'invoice.stats.total_income'|trans }}
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            {% endif %}
 
-            <div class="col-sm-6 col-lg-3">
-                <div class="card card-sm">
-                    <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col-auto">
-                                <span class="bg-danger text-white avatar">
-                                    {{ ux_icon('tabler:currency-dollar', {width: 24, height: 24}) }}
-                                </span>
-                            </div>
-                            <div class="col">
-                                <div class="fw-medium">
-                                    {% for currency, amount in total_outstanding %}
-                                        {{ amount|formatCurrency(currency) }}{% if not loop.last %}<br>{% endif %}
-                                    {% else %}
-                                        {{ 0|formatCurrency }}
-                                    {% endfor %}
+            {% if is_granted('VIEW_INCOME') %}
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card card-sm">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <span class="bg-danger text-white avatar">
+                                        {{ ux_icon('tabler:currency-dollar', {width: 24, height: 24}) }}
+                                    </span>
                                 </div>
-                                <div class="text-secondary">
-                                    {{ 'invoice.stats.outstanding_balance'|trans }}
+                                <div class="col">
+                                    <div class="fw-medium">
+                                        {% for currency, amount in total_outstanding %}
+                                            {{ amount|formatCurrency(currency) }}{% if not loop.last %}<br>{% endif %}
+                                        {% else %}
+                                            {{ 0|formatCurrency }}
+                                        {% endfor %}
+                                    </div>
+                                    <div class="text-secondary">
+                                        {{ 'invoice.stats.outstanding_balance'|trans }}
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            {% endif %}
         </div>
 
         {# Invoice List Card #}

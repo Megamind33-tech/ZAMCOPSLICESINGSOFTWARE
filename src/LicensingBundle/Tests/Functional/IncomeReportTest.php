@@ -85,9 +85,10 @@ final class IncomeReportTest extends WebTestCase
         $this->timeZone = date_default_timezone_get();
         date_default_timezone_set('UTC');
         self::ensureKernelShutdown();
+        $_SERVER['SOLIDINVOICE_SINGLE_OFFICE'] = '1';
         $this->browser = self::createClient();
         $this->browser->disableReboot();
-        $user = UserFactory::createOne(['companies' => [$this->company]]);
+        $user = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => [$this->company]]);
         self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'USD', 'name' => '=Mosi "Lodge"', 'archived' => null]);
@@ -105,6 +106,7 @@ final class IncomeReportTest extends WebTestCase
     protected function tearDown(): void
     {
         date_default_timezone_set($this->timeZone);
+        unset($_SERVER['SOLIDINVOICE_SINGLE_OFFICE'], $_ENV['SOLIDINVOICE_SINGLE_OFFICE']);
         parent::tearDown();
     }
 
@@ -220,6 +222,19 @@ final class IncomeReportTest extends WebTestCase
 
             $this->browser->request('GET', '/licensing/applications');
             self::assertSelectorCount($may ? 1 : 0, 'a[href$="/licensing/income"]', $role->value);
+
+            // The office's totals are not to be read off another page either.
+            foreach (['/dashboard' => ['Total Revenue', 'Outstanding', 'Revenue Trend'], '/invoices/' => ['Total Income', 'Outstanding'], '/payments/' => ['Total Received', 'This Month'], '/clients/' => ['Outstanding Balance']] as $page => $labels) {
+                $this->browser->request('GET', $page);
+                self::assertResponseIsSuccessful();
+
+                // The list of clients has a column with this name.
+                $part = '/clients/' === $page ? '.row-cards' : '.page-body';
+
+                foreach ($labels as $label) {
+                    $may ? self::assertSelectorTextContains($part, $label) : self::assertSelectorTextNotContains($part, $label, $role->value . $page);
+                }
+            }
         }
 
         $this->role();

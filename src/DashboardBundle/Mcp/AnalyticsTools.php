@@ -57,7 +57,7 @@ final readonly class AnalyticsTools
     #[McpOutput(DashboardStatsOutput::class)]
     public function getDashboardStats(): DashboardStatsOutput
     {
-        $this->scopeGuard->require(McpScope::Read);
+        $this->scopeGuard->requireIncome();
 
         $totalInvoices = (int) $this->invoiceRepository->createQueryBuilder('i')
             ->select('COUNT(i)')
@@ -90,6 +90,10 @@ final readonly class AnalyticsTools
     {
         $this->scopeGuard->require(McpScope::Read);
 
+        if (null === $client_id) {
+            $this->scopeGuard->requireIncome();
+        }
+
         return new TotalsOutput($this->currencyTotals->invoices(
             'balance',
             [InvoiceStatus::Pending, InvoiceStatus::Overdue],
@@ -108,6 +112,10 @@ final readonly class AnalyticsTools
     public function getTotalOverdue(?string $client_id = null): TotalsOutput
     {
         $this->scopeGuard->require(McpScope::Read);
+
+        if (null === $client_id) {
+            $this->scopeGuard->requireIncome();
+        }
 
         return new TotalsOutput($this->currencyTotals->invoices(
             'balance',
@@ -141,7 +149,7 @@ final readonly class AnalyticsTools
     #[McpOutput(RevenueByPeriodOutput::class)]
     public function getRevenueByPeriod(string $start_date, string $end_date, string $group_by = 'day'): RevenueByPeriodOutput
     {
-        $this->scopeGuard->require(McpScope::Read);
+        $this->scopeGuard->requireIncome();
 
         $start = $this->parseDate($start_date);
         $end = $this->parseDate($end_date);

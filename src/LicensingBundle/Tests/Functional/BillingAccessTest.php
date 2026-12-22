@@ -25,6 +25,7 @@ use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Entity\CompanyUser;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
+use SolidInvoice\DashboardBundle\Mcp\AnalyticsTools;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\DataGrid\InvoiceGrid;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
@@ -186,6 +187,37 @@ final class BillingAccessTest extends WebTestCase
         }
 
         self::assertSame(3, $refused);
+    }
+
+    public function testConnectedAssistantsDoNotTellEverybodyWhatTheOfficeEarns(): void
+    {
+        $request = Request::create('/_mcp', Request::METHOD_POST);
+        $request->attributes->set(McpOAuthAuthenticator::ATTR_SCOPES, [McpScope::Read->value]);
+        self::getContainer()->get(RequestStack::class)->push($request);
+        $tools = self::getContainer()->get(AnalyticsTools::class);
+        $attempts = [$tools->getDashboardStats(...), $tools->getTotalOutstanding(...), $tools->getTotalOverdue(...), static fn () => $tools->getRevenueByPeriod('2026-01-01', '2026-12-31')];
+
+        $this->signIn($this->finance);
+
+        foreach ($attempts as $attempt) {
+            $attempt();
+        }
+
+        $this->signIn($this->officer);
+        // One client's balance is open to all staff.
+        $tools->getTotalOutstanding((string) $this->client->getId());
+        $refused = 0;
+
+        foreach ($attempts as $attempt) {
+            try {
+                $attempt();
+            } catch (ToolCallException $e) {
+                self::assertStringContainsString('income figures', $e->getMessage());
+                ++$refused;
+            }
+        }
+
+        self::assertSame(4, $refused);
     }
 
     private function person(StaffRole ...$roles): User

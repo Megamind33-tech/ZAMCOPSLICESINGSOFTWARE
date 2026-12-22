@@ -11,10 +11,11 @@ declare(strict_types=1);
  * with this source code in the file LICENSE.
  */
 
-namespace SolidInvoice\LicensingBundle\Security;
+namespace SolidInvoice\CoreBundle\Security;
 
 use Override;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -22,7 +23,10 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use function array_any;
 
 /**
- * Who may see the income report.
+ * Who may see what the office earns: the income report, and the totals on the dashboard and above the lists of
+ * invoices, payments and clients. The amount of a single invoice or payment is open to all staff.
+ *
+ * @see \SolidInvoice\LicensingBundle\Tests\Functional\IncomeReportTest
  *
  * @extends Voter<string, mixed>
  */
@@ -34,6 +38,8 @@ final class IncomeVoter extends Voter
 
     public function __construct(
         private readonly AccessDecisionManagerInterface $decisions,
+        #[Autowire(env: 'bool:SOLIDINVOICE_SINGLE_OFFICE')]
+        private readonly bool $singleOffice,
     ) {
     }
 
@@ -46,6 +52,6 @@ final class IncomeVoter extends Voter
     #[Override]
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
-        return array_any(self::ROLES, fn (StaffRole $role): bool => $this->decisions->decide($token, [$role->value]));
+        return ! $this->singleOffice || array_any(self::ROLES, fn (StaffRole $role): bool => $this->decisions->decide($token, [$role->value]));
     }
 }

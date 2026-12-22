@@ -49,6 +49,7 @@
 {% import _self as hero %}
 {% set defaultCurrency = defaultCurrency|default(null) %}
 
+{% if is_granted('VIEW_INCOME') %}
 <div class="col-12">
     <div class="dashboard-hero-stats">
         <div class="stat-card">
@@ -130,3 +131,4 @@
         </div>
     </div>
 </div>
+{% endif %}

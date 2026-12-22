@@ -17,62 +17,66 @@
     {# KPI Statistics Cards #}
     <div class="row row-deck row-cards mb-4">
         {# Total Received Card #}
-        <div class="col-sm-6 col-lg-3">
-            <div class="card card-sm">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-auto">
-                            <span class="bg-success text-white avatar">
-                                {{ ux_icon('tabler:currency-dollar', {width: 24, height: 24}) }}
-                            </span>
-                        </div>
-                        <div class="col">
-                            <div class="fw-medium">
-                                {% if stats.total_income|length > 0 %}
-                                    {% for currency, data in stats.total_income %}
-                                        {{ data.amount|formatCurrency(data.currency) }}
-                                    {% endfor %}
-                                {% else %}
-                                    -
-                                {% endif %}
+        {% if is_granted('VIEW_INCOME') %}
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-success text-white avatar">
+                                    {{ ux_icon('tabler:currency-dollar', {width: 24, height: 24}) }}
+                                </span>
                             </div>
-                            <div class="text-secondary">
-                                {{ 'payment.stats.total_received'|trans }}
+                            <div class="col">
+                                <div class="fw-medium">
+                                    {% if stats.total_income|length > 0 %}
+                                        {% for currency, data in stats.total_income %}
+                                            {{ data.amount|formatCurrency(data.currency) }}
+                                        {% endfor %}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </div>
+                                <div class="text-secondary">
+                                    {{ 'payment.stats.total_received'|trans }}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        {% endif %}
 
         {# This Month Card #}
-        <div class="col-sm-6 col-lg-3">
-            <div class="card card-sm">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-auto">
-                            <span class="bg-primary text-white avatar">
-                                {{ ux_icon('tabler:calendar-month', {width: 24, height: 24}) }}
-                            </span>
-                        </div>
-                        <div class="col">
-                            <div class="fw-medium">
-                                {% if stats.this_month|length > 0 %}
-                                    {% for currency, data in stats.this_month %}
-                                        {{ data.amount|formatCurrency(data.currency) }}
-                                    {% endfor %}
-                                {% else %}
-                                    -
-                                {% endif %}
+        {% if is_granted('VIEW_INCOME') %}
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-primary text-white avatar">
+                                    {{ ux_icon('tabler:calendar-month', {width: 24, height: 24}) }}
+                                </span>
                             </div>
-                            <div class="text-secondary">
-                                {{ 'payment.stats.this_month'|trans }}
+                            <div class="col">
+                                <div class="fw-medium">
+                                    {% if stats.this_month|length > 0 %}
+                                        {% for currency, data in stats.this_month %}
+                                            {{ data.amount|formatCurrency(data.currency) }}
+                                        {% endfor %}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </div>
+                                <div class="text-secondary">
+                                    {{ 'payment.stats.this_month'|trans }}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        {% endif %}
 
         {# Pending Payments Card #}
         <div class="col-sm-6 col-lg-3">

@@ -16,6 +16,7 @@ namespace SolidInvoice\McpBundle\Mcp;
 use Mcp\Exception\ToolCallException;
 use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\CoreBundle\Security\BillingVoter;
+use SolidInvoice\CoreBundle\Security\IncomeVoter;
 use SolidInvoice\McpBundle\Security\McpScope;
 use SolidInvoice\SaasBundle\Feature\Feature;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -42,6 +43,18 @@ final readonly class McpScopeGuard
 
         if (! $this->authorization->isGranted(BillingVoter::MANAGE)) {
             throw new ToolCallException('Only staff with the Finance role can change invoices and payments.');
+        }
+    }
+
+    /**
+     * @throws ToolCallException unless this person may see what the office earns
+     */
+    public function requireIncome(): void
+    {
+        $this->require(McpScope::Read);
+
+        if (! $this->authorization->isGranted(IncomeVoter::VIEW)) {
+            throw new ToolCallException('Your role does not include the income figures.');
         }
     }
 
