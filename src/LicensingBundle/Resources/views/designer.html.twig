@@ -1,0 +1,278 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% block title %}{{ 'licence.menu.templates'|trans }}{% endblock title %}
+
+{% block page_title %}
+    <h1 class="page-title">{{ 'licence.menu.templates'|trans }}</h1>
+{% endblock %}
+
+{% macro number(prop, label, for, min, max, step) %}
+    <label class="designer-field" data-for="{{ for }}" hidden>
+        <span>{{ label|trans }}</span>
+        <input type="number" class="form-control form-control-sm" data-prop="{{ prop }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" data-action="input->designer#set">
+    </label>
+{% endmacro %}
+
+{% macro colour(prop, label, for) %}
+    <label class="designer-field" data-for="{{ for }}" hidden>
+        <span>{{ label|trans }}</span>
+        <input type="color" class="form-control form-control-sm form-control-color" data-prop="{{ prop }}" data-action="input->designer#set">
+    </label>
+{% endmacro %}
+
+{% import _self as tool %}
+
+{% block content %}
+    <style>
+        {% for family, font in fonts %}
+            {% for style, file in font %}
+                {% if style != 'name' %}
+                    @font-face { font-family: {{ family }}; src: url('{{ path('_licensing_font', {file: file}) }}') format('truetype'); font-weight: {{ 'B' in style ? 'bold' : 'normal' }}; font-style: {{ 'I' in style ? 'italic' : 'normal' }}; font-display: swap; }
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+    </style>
+
+    {% set version = app.request.query.has('version') ? {version: opened.version} : {} %}
+    {% set labels = {
+        text: 'licence.designer.text'|trans,
+        rect: 'licence.designer.rect'|trans,
+        ellipse: 'licence.designer.ellipse'|trans,
+        image: 'licence.designer.image'|trans,
+        logo: 'licence.designer.logo'|trans,
+        qr: 'licence.designer.qr'|trans,
+        details: 'licence.designer.block.details'|trans,
+        items: 'licence.designer.block.items'|trans,
+        totals: 'licence.designer.block.totals'|trans,
+        part_payment: 'licence.designer.block.part_payment'|trans,
+        use: 'licence.designer.use'|trans,
+        picture: 'licence.designer.bad_picture'|trans,
+    } %}
+
+    <div class="designer-screen" {{ stimulus_controller('designer', {config: config|merge({labels: labels}), unsaved: form.vars.submitted}) }}>
+        {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-designer-target': 'form', 'data-action': 'submit->designer#submit'}}) }}
+        <div class="designer-bar">
+            <a class="designer-tool" href="{{ path('_licensing_licences') }}" title="{{ 'licence.designer.leave'|trans }}" aria-label="{{ 'licence.designer.leave'|trans }}">{{ ux_icon('tabler:arrow-left', {width: 20, height: 20}) }}</a>
+            <nav class="designer-kinds" aria-label="{{ 'licence.menu.templates'|trans }}">
+                {% for tab in kinds %}
+                    <a href="{{ path('_licensing_templates', {kind: tab.value}) }}"{{ tab == kind ? ' aria-current="page"' }}>{{ ('licence.template.kind.' ~ tab.value)|trans }}</a>
+                {% endfor %}
+            </nav>
+            <span class="designer-group">
+                <button type="button" class="designer-tool" data-action="designer#undo" data-designer-target="undo" title="{{ 'licence.designer.undo'|trans }}" aria-label="{{ 'licence.designer.undo'|trans }}">{{ ux_icon('tabler:arrow-back-up', {width: 18, height: 18}) }}</button>
+                <button type="button" class="designer-tool" data-action="designer#redo" data-designer-target="redo" title="{{ 'licence.designer.redo'|trans }}" aria-label="{{ 'licence.designer.redo'|trans }}">{{ ux_icon('tabler:arrow-forward-up', {width: 18, height: 18}) }}</button>
+            </span>
+            <span class="designer-group ms-auto">
+                <button type="submit" name="pdf" value="1" class="designer-tool px-3" formaction="{{ path('_licensing_template_preview', {kind: kind.value}|merge(version)) }}" formtarget="_blank">{{ 'licence.template.sample_pdf'|trans }}</button>
+                <button type="submit" name="keep" value="1" class="designer-tool px-3">{{ 'licence.template.keep'|trans }}</button>
+                <button type="submit" class="btn designer-publish">{{ 'licence.template.publish'|trans }}</button>
+            </span>
+        </div>
+
+        <div class="designer-messages">
+        {{ form_errors(form) }}
+        {% if opened.version != current.version %}
+            <div class="alert alert-info text-body">
+                <div>
+                    {{ (opened.version > current.version ? 'licence.template.opened_kept' : (opened.version ? 'licence.template.opened' : 'licence.template.opened_original'))|trans({'%version%': opened.version}) }}
+                    <a href="{{ path('_licensing_templates', {kind: kind.value}) }}">{{ 'licence.template.back'|trans }}</a>
+                </div>
+            </div>
+        {% endif %}
+
+            <div class="alert alert-danger text-body" role="alert" data-designer-target="problem" hidden></div>
+        </div>
+
+        <div class="designer">
+            <div class="designer-tabs" role="tablist" aria-label="{{ 'licence.designer.panels'|trans }}">
+                {% for name, icon in {add: 'plus', facts: 'braces', background: 'palette', layers: 'list-details', office: 'building', versions: 'history'} %}
+                    <button type="button" role="tab" id="designer-tab-{{ name }}" aria-controls="designer-panel-{{ name }}" aria-selected="{{ name == 'add' ? 'true' : 'false' }}" data-designer-target="tab" data-action="designer#panel" data-designer-name-param="{{ name }}">
+                        {{ ux_icon('tabler:' ~ icon, {width: 20, height: 20}) }}
+                        {{ ('licence.designer.panel.' ~ name)|trans }}
+                    </button>
+                {% endfor %}
+            </div>
+
+            <div class="designer-panels">
+                <section id="designer-panel-add" role="tabpanel" aria-labelledby="designer-tab-add" data-designer-target="panel" data-name="add">
+                    <h2 class="h4">{{ 'licence.designer.text'|trans }}</h2>
+                    <div class="d-grid gap-2 mb-4">
+                        <button type="button" class="btn btn-outline-secondary fs-2 fw-bold" data-action="designer#addText" data-designer-size-param="28" data-designer-bold-param="true" data-designer-label-param="{{ 'licence.designer.heading'|trans }}">{{ 'licence.designer.heading'|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary fs-3" data-action="designer#addText" data-designer-size-param="16" data-designer-bold-param="false" data-designer-label-param="{{ 'licence.designer.subheading'|trans }}">{{ 'licence.designer.subheading'|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary" data-action="designer#addText" data-designer-size-param="11" data-designer-bold-param="false" data-designer-label-param="{{ 'licence.designer.body'|trans }}">{{ 'licence.designer.body'|trans }}</button>
+                    </div>
+                    <h2 class="h4">{{ 'licence.designer.shapes'|trans }}</h2>
+                    <div class="designer-shapes mb-4">
+                        {% for shape in ['rect', 'round', 'ellipse', 'line', 'frame'] %}
+                            <button type="button" class="designer-shape" data-action="designer#addShape" data-designer-kind-param="{{ shape }}"><span class="{{ shape }}"></span>{{ ('licence.designer.' ~ shape)|trans }}</button>
+                        {% endfor %}
+                    </div>
+                    <h2 class="h4">{{ 'licence.designer.pictures'|trans }}</h2>
+                    <label class="btn btn-outline-secondary w-100 mb-2">
+                        {{ 'licence.designer.upload'|trans }}
+                        <input type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp" data-action="designer#upload">
+                    </label>
+                    <p class="text-secondary">{{ 'licence.designer.pictures_help'|trans }}</p>
+                    <div class="designer-pictures mb-4" data-designer-target="pictures"></div>
+                    <h2 class="h4">{{ 'licence.designer.put_back'|trans }}</h2>
+                    <p class="text-secondary">{{ 'licence.designer.put_back_help'|trans }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for part in ['logo', 'qr']|merge(blocks) %}
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="designer#addOriginal" data-designer-kind-param="{{ part }}">{{ labels[part] }}</button>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section id="designer-panel-facts" role="tabpanel" aria-labelledby="designer-tab-facts" data-designer-target="panel" data-name="facts" hidden>
+                    <p class="text-secondary">{{ 'licence.designer.facts_help'|trans }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for placeholder in placeholders %}
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="mousedown->designer#hold designer#addFact" data-designer-name-param="{{ placeholder }}">{{ ('licence.template.fact.' ~ placeholder)|trans }}</button>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section id="designer-panel-background" role="tabpanel" aria-labelledby="designer-tab-background" data-designer-target="panel" data-name="background" hidden>
+                    <label class="form-label" for="designer-paper">{{ 'licence.designer.paper'|trans }}</label>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        <input type="color" class="form-control form-control-color" id="designer-paper" data-designer-target="colour" data-action="input->designer#background">
+                        {% for swatch in ['#ffffff', '#fdf8ef', '#f1f5f9', '#ecfdf5', '#fff0e5', '#fef3c7'] %}
+                            <button type="button" class="designer-swatch" style="background: {{ swatch }}" data-action="designer#swatch" data-designer-colour-param="{{ swatch }}" aria-label="{{ swatch }}"></button>
+                        {% endfor %}
+                    </div>
+                    <div class="form-label">{{ 'licence.designer.background_picture'|trans }}</div>
+                    <label class="btn btn-outline-secondary w-100 mb-3">
+                        {{ 'licence.designer.upload'|trans }}
+                        <input type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp" data-use="background" data-action="designer#upload">
+                    </label>
+                    <label class="form-label" for="designer-strength">{{ 'licence.designer.strength'|trans }}</label>
+                    <input type="range" class="form-range mb-3" id="designer-strength" min="5" max="100" data-designer-target="opacity" data-action="change->designer#background">
+                    <button type="button" class="btn btn-ghost w-100" data-action="designer#clearBackground">{{ 'licence.designer.clear_background'|trans }}</button>
+                </section>
+
+                <section id="designer-panel-layers" role="tabpanel" aria-labelledby="designer-tab-layers" data-designer-target="panel" data-name="layers" hidden>
+                    <p class="text-secondary">{{ 'licence.designer.layers_help'|trans }}</p>
+                    <div class="designer-layers mb-4" data-designer-target="layers"></div>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-ghost" data-action="designer#startOver">{{ 'licence.designer.start_over'|trans }}</button>
+                        <button type="button" class="btn btn-ghost" data-action="designer#clearPage">{{ 'licence.designer.clear_page'|trans }}</button>
+                    </div>
+                </section>
+
+                <section id="designer-panel-office" role="tabpanel" aria-labelledby="designer-tab-office" data-designer-target="panel" data-name="office"{{ form.vars.valid ? ' hidden' }}>
+                    <p class="text-secondary">{{ 'licence.designer.office_help'|trans }}</p>
+                    {% for field in form %}
+                        {% if field.vars.name not in ['design', 'everywhere', '_token'] %}{{ form_row(field) }}{% endif %}
+                    {% endfor %}
+                    {{ form_row(form.everywhere) }}
+                </section>
+
+                <section id="designer-panel-versions" role="tabpanel" aria-labelledby="designer-tab-versions" data-designer-target="panel" data-name="versions" hidden>
+                    <p class="text-secondary">{{ 'licence.template.intro'|trans }}</p>
+                    <ul class="list-unstyled mb-0">
+                        {% for item in history %}
+                            <li class="d-flex justify-content-between align-items-center gap-3 py-2">
+                                <span>
+                                    {{ 'licence.template.version'|trans({'%version%': item.version}) }}
+                                    <span class="d-block text-secondary">{{ 'licence.by_on'|trans({'%name%': item.createdBy, '%date%': item.createdAt|format_date('medium')}) }}</span>
+                                </span>
+                                {% if item.active %}
+                                    <span class="text-secondary">{{ 'licence.template.in_use'|trans }}</span>
+                                {% else %}
+                                    <a href="{{ path('_licensing_templates', {kind: kind.value, version: item.version}) }}">{{ 'licence.template.open'|trans }}</a>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                        <li class="d-flex justify-content-between align-items-center gap-3 py-2">
+                            <span>{{ 'licence.template.original'|trans }}</span>
+                            {% if current.version == 0 %}
+                                <span class="text-secondary">{{ 'licence.template.in_use'|trans }}</span>
+                            {% else %}
+                                <a href="{{ path('_licensing_templates', {kind: kind.value, version: 0}) }}">{{ 'licence.template.open'|trans }}</a>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div class="designer-work">
+                <div class="designer-tools" role="toolbar" aria-label="{{ 'licence.designer.tools'|trans }}" data-designer-target="tools">
+                    <span class="text-secondary px-2" data-for="none">{{ 'licence.designer.hint'|trans }}</span>
+                    <span class="designer-group" data-for="text" hidden>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="designer#write">{{ 'licence.designer.write'|trans }}</button>
+                        <select class="form-select form-select-sm" data-prop="font" data-action="designer#set" aria-label="{{ 'licence.designer.font'|trans }}">
+                            {% for family, font in fonts %}<option value="{{ family }}" style="font-family: {{ family }}">{{ font.name }}</option>{% endfor %}
+                        </select>
+                        <button type="button" class="designer-tool" data-action="designer#toggle" data-designer-prop-param="bold" data-pressed="bold" title="{{ 'licence.designer.bold'|trans }}" aria-label="{{ 'licence.designer.bold'|trans }}">{{ ux_icon('tabler:bold', {width: 18, height: 18}) }}</button>
+                        <button type="button" class="designer-tool" data-action="designer#toggle" data-designer-prop-param="italic" data-pressed="italic" title="{{ 'licence.designer.italic'|trans }}" aria-label="{{ 'licence.designer.italic'|trans }}">{{ ux_icon('tabler:italic', {width: 18, height: 18}) }}</button>
+                        <select class="form-select form-select-sm" data-prop="align" data-action="designer#set" aria-label="{{ 'licence.designer.text_align'|trans }}">
+                            {% for side in ['left', 'center', 'right'] %}<option value="{{ side }}">{{ ('licence.designer.align.' ~ side)|trans }}</option>{% endfor %}
+                        </select>
+                    </span>
+                    {{ tool.number('size', 'licence.designer.size', 'text block', 3, 200, 0.5) }}
+                    {{ tool.colour('colour', 'licence.designer.colour', 'text block') }}
+                    {{ tool.colour('accent', 'licence.designer.accent', 'block') }}
+                    {{ tool.number('spacing', 'licence.designer.spacing', 'text', -3, 30, 0.5) }}
+                    {{ tool.number('leading', 'licence.designer.leading', 'text', 0.7, 4, 0.1) }}
+                    {{ tool.colour('fill', 'licence.designer.fill', 'shape') }}
+                    <button type="button" class="btn btn-sm btn-ghost" data-for="shape" data-action="designer#none" data-designer-prop-param="fill" hidden>{{ 'licence.designer.no_fill'|trans }}</button>
+                    {{ tool.colour('stroke', 'licence.designer.stroke', 'shape') }}
+                    <button type="button" class="btn btn-sm btn-ghost" data-for="shape" data-action="designer#none" data-designer-prop-param="stroke" hidden>{{ 'licence.designer.no_stroke'|trans }}</button>
+                    {{ tool.number('thickness', 'licence.designer.thickness', 'shape', 0.1, 20, 0.1) }}
+                    {{ tool.number('radius', 'licence.designer.radius', 'shape', 0, 100, 1) }}
+                    <label class="designer-field" data-for="shape image" hidden>
+                        <span>{{ 'licence.designer.opacity'|trans }}</span>
+                        <input type="range" class="form-range" data-prop="opacity" min="5" max="100" data-action="input->designer#set">
+                    </label>
+                    <span class="designer-group" data-for="image" hidden>
+                        <label class="btn btn-sm btn-outline-secondary mb-0">
+                            {{ 'licence.designer.replace'|trans }}
+                            <input type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp" data-use="replace" data-action="designer#upload">
+                        </label>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="designer#asBackground">{{ 'licence.designer.as_background'|trans }}</button>
+                    </span>
+                    <span class="designer-group" data-for="any" hidden>
+                        <select class="form-select form-select-sm" data-action="designer#alignTo" aria-label="{{ 'licence.designer.place'|trans }}">
+                            <option value="">{{ 'licence.designer.place'|trans }}</option>
+                            {% for side in ['left', 'center', 'right', 'top', 'middle', 'bottom'] %}<option value="{{ side }}">{{ ('licence.designer.align.' ~ side)|trans }}</option>{% endfor %}
+                        </select>
+                        <button type="button" class="btn btn-sm btn-ghost" data-action="designer#group" data-pressed="group">{{ 'licence.designer.group'|trans }}</button>
+                    </span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-for="block" data-action="designer#apart" title="{{ 'licence.designer.apart_help'|trans }}" hidden>{{ 'licence.designer.apart'|trans }}</button>
+                    {{ tool.number('turn', 'licence.designer.turn', 'any', -180, 180, 1) }}
+                </div>
+
+                <div class="designer-stage" data-designer-target="stage" data-action="pointerdown->designer#leave dragover->designer#drop dragleave->designer#drop drop->designer#drop">
+                    <div class="designer-quick" role="toolbar" aria-label="{{ 'licence.designer.tools'|trans }}" data-designer-target="quick" hidden>
+                        <button type="button" class="designer-tool" data-action="designer#duplicate"  title="{{ 'licence.designer.duplicate'|trans }}" aria-label="{{ 'licence.designer.duplicate'|trans }}">{{ ux_icon('tabler:copy', {width: 18, height: 18}) }}</button>
+                        <button type="button" class="designer-tool" data-action="designer#order" data-designer-step-param="1" title="{{ 'licence.designer.forward'|trans }}" aria-label="{{ 'licence.designer.forward'|trans }}">{{ ux_icon('tabler:chevron-up', {width: 18, height: 18}) }}</button>
+                        <button type="button" class="designer-tool" data-action="designer#order" data-designer-step-param="-1" title="{{ 'licence.designer.backward'|trans }}" aria-label="{{ 'licence.designer.backward'|trans }}">{{ ux_icon('tabler:chevron-down', {width: 18, height: 18}) }}</button>
+                        <button type="button" class="designer-tool" data-action="designer#lock" data-pressed="locked" title="{{ 'licence.designer.lock'|trans }}" aria-label="{{ 'licence.designer.lock'|trans }}">{{ ux_icon('tabler:lock', {width: 18, height: 18}) }}</button>
+                        <button type="button" class="designer-tool" data-action="designer#remove"  title="{{ 'licence.designer.remove'|trans }}" aria-label="{{ 'licence.designer.remove'|trans }}">{{ ux_icon('tabler:trash', {width: 18, height: 18}) }}</button>
+                    </div>
+                    <div class="designer-page" data-designer-target="host" role="application" aria-label="{{ 'licence.template.example'|trans }}"></div>
+                </div>
+
+                <div class="designer-zoom">
+                    <span class="text-secondary">{{ 'licence.template.example_note'|trans }}</span>
+                    <span class="designer-group">
+                        <button type="button" class="designer-tool" data-action="designer#zoom" data-designer-by-param="-1" aria-label="{{ 'licence.designer.smaller'|trans }}">−</button>
+                        <button type="button" class="designer-tool" data-action="designer#zoom" data-designer-by-param="0" data-designer-target="zoom" title="{{ 'licence.designer.fit'|trans }}">100%</button>
+                        <button type="button" class="designer-tool" data-action="designer#zoom" data-designer-by-param="1" aria-label="{{ 'licence.designer.larger'|trans }}">+</button>
+                    </span>
+                </div>
+            </div>
+        </div>
+        {{ form_widget(form.design, {attr: {'data-designer-target': 'design'}}) }}
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

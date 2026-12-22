@@ -13,8 +13,13 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Service;
 
+use const PREG_SPLIT_DELIM_CAPTURE;
+use Mpdf\HTMLParserMode;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
+use SolidInvoice\LicensingBundle\Design\Fonts;
+use function explode;
+use function preg_split;
 
 /**
  * Turns the HTML from DocumentRenderer into an A4 PDF with no page margins (the layout
@@ -35,11 +40,6 @@ final readonly class DocumentPdf
         return $this->build($html, $sample)->Output('', Destination::STRING_RETURN);
     }
 
-    public function fitsOnePage(string $html): bool
-    {
-        return 1 === $this->build($html, false)->page;
-    }
-
     private function build(string $html, bool $sample): Mpdf
     {
         $mpdf = new Mpdf([
@@ -49,7 +49,7 @@ final readonly class DocumentPdf
             'margin_right' => 0,
             'margin_top' => 0,
             'margin_bottom' => 0,
-            'default_font' => 'helvetica',
+            ...Fonts::forPdf(),
         ]);
         $mpdf->SetDisplayMode('fullpage');
         $mpdf->SetProtection(['print']);
@@ -59,7 +59,22 @@ final readonly class DocumentPdf
             $mpdf->showWatermarkText = true;
         }
 
-        $mpdf->WriteHTML($html);
+        [$start, $turned] = [HTMLParserMode::DEFAULT_MODE, false];
+
+        foreach (preg_split('/<!--(turn(?: [-\d.]+){3}|turned)-->/', $html, flags: PREG_SPLIT_DELIM_CAPTURE) ?: [] as $i => $piece) {
+            if (0 === $i % 2) {
+                $mpdf->WriteHTML($piece, $start);
+                $start = HTMLParserMode::HTML_BODY;
+            } elseif ($turned) {
+                $mpdf->StopTransform();
+                $turned = false;
+            } else {
+                [, $angle, $x, $y] = explode(' ', $piece);
+                $mpdf->StartTransform();
+                $mpdf->transformRotate((float) $angle, (float) $x, (float) $y);
+                $turned = true;
+            }
+        }
 
         return $mpdf;
     }

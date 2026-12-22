@@ -19,19 +19,16 @@ use Psr\Clock\ClockInterface;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
+use SolidInvoice\LicensingBundle\Design\Design;
 use SolidInvoice\LicensingBundle\Entity\DocumentTemplate;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
 use function array_diff;
 use function array_diff_key;
-use function array_filter;
 use function array_flip;
-use function array_intersect;
 use function array_intersect_key;
 use function array_keys;
-use function array_map;
 use function array_merge;
-use function array_values;
 use function implode;
 use function preg_match;
 use function preg_match_all;
@@ -69,32 +66,36 @@ final readonly class DocumentTemplates
         'accent_colour' => '#ff4d00',
         'signatory_name' => '',
         'signatory_title' => 'Authorised Licensing Officer',
-        'seal_text' => 'OFFICIAL SEAL',
         'logo_url' => '',
         'signature_url' => '',
+        // The layout as JSON, see Design. Empty for the original one, which is made from the settings above.
+        'design' => '',
     ];
 
-    /** What can be changed, by subject. A document only has those that are printed on it. */
-    private const array FIELDS = [
-        'design' => ['title', 'logo_url', 'primary_colour', 'accent_colour'],
-        'wording' => ['body', 'footer'],
-        'signature' => ['signatory_name', 'signatory_title', 'signature_url', 'seal_text'],
-        'organisation' => ['organisation_name', 'organisation_full_name', 'tagline', 'address', 'tel', 'email', 'website', 'ministry_line'],
-        'bank' => ['show_bank_details', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_number', 'bank_branch_code', 'bank_swift', 'tpin'],
+    /** What the wording can take from the details of the office, and the setting that holds it */
+    public const array OFFICE = [
+        'office_name' => 'organisation_name',
+        'office_full_name' => 'organisation_full_name',
+        'office_tagline' => 'tagline',
+        'office_address' => 'address',
+        'office_tel' => 'tel',
+        'office_email' => 'email',
+        'office_website' => 'website',
+        'office_ministry' => 'ministry_line',
+        'office_tpin' => 'tpin',
+        'bank_name' => 'bank_name',
+        'bank_branch' => 'bank_branch',
+        'bank_account_name' => 'bank_account_name',
+        'bank_account_number' => 'bank_account_number',
+        'bank_branch_code' => 'bank_branch_code',
+        'bank_swift' => 'bank_swift',
     ];
-
-    private const array NOT_ON_A_RECEIPT = ['body', 'organisation_full_name', 'ministry_line', 'seal_text'];
-
-    private const array NOT_ON_A_LICENCE = ['tagline', 'tel', 'email', ...self::FIELDS['bank']];
-
-    /** The same on every document, unlike the title, colours and wording. */
-    private const array SHARED = ['logo_url', ...self::FIELDS['organisation'], ...self::FIELDS['bank']];
 
     /** What the wording can take from the record the document is made for. */
-    private const array PLACEHOLDERS = [
-        'receipt' => ['client', 'number', 'date', 'amount', 'invoice_number', 'payment_reference', 'issued_by'],
-        'partial_receipt' => ['client', 'number', 'date', 'allocated', 'invoice_total', 'balance', 'invoice_number', 'payment_reference', 'issued_by'],
-        'licence' => ['client', 'number', 'licence_type', 'units', 'unit_label', 'valid_from', 'valid_until', 'issued_on', 'issued_by'],
+    private const array RECORD = [
+        'receipt' => ['client', 'client_contact', 'client_address', 'number', 'date', 'amount', 'description', 'invoice_number', 'payment_reference', 'credit', 'issued_by'],
+        'partial_receipt' => ['client', 'client_contact', 'client_address', 'number', 'date', 'allocated', 'amount', 'invoice_total', 'previously_paid', 'balance', 'description', 'invoice_number', 'payment_reference', 'credit', 'issued_by'],
+        'licence' => ['client', 'contact_person', 'email', 'client_address', 'number', 'licence_type', 'units', 'unit_label', 'valid_from', 'valid_until', 'issued_on', 'issued_by', 'status'],
     ];
 
     /** @var array<string, array<string, string>> */
@@ -119,21 +120,11 @@ final readonly class DocumentTemplates
     }
 
     /**
-     * @return array<string, list<string>> subject => settings
-     */
-    public static function fields(DocumentKind $kind): array
-    {
-        $unused = DocumentKind::Licence === $kind ? self::NOT_ON_A_LICENCE : self::NOT_ON_A_RECEIPT;
-
-        return array_filter(array_map(static fn (array $fields): array => array_values(array_diff($fields, $unused)), self::FIELDS));
-    }
-
-    /**
      * @return list<string>
      */
     public static function placeholders(DocumentKind $kind): array
     {
-        return self::PLACEHOLDERS[$kind->value];
+        return [...self::RECORD[$kind->value], 'verification_code', 'verification_page', ...array_keys(self::OFFICE), 'office_address_line'];
     }
 
     /**
@@ -143,7 +134,10 @@ final readonly class DocumentTemplates
      */
     public static function settingsOf(DocumentTemplate $template): array
     {
-        return array_merge(self::DEFAULTS, self::kindDefaults($template->getKind()), $template->getSettings());
+        $defaults = array_merge(self::DEFAULTS, self::kindDefaults($template->getKind()));
+
+        // An older version can have settings that are no longer used.
+        return array_merge($defaults, array_intersect_key($template->getSettings(), $defaults));
     }
 
     public function __construct(
@@ -184,10 +178,11 @@ final readonly class DocumentTemplates
             throw LicensingException::because(sprintf('The wording uses {{%s}}, which this document does not have.', implode('}}, {{', $unknown)));
         }
 
+        self::checkDesign($kind, $settings);
+
         return $this->transaction->run(function () use ($kind, $settings, $by): DocumentTemplate {
             $repository = $this->entityManager->getRepository(DocumentTemplate::class);
-            $latest = $repository->findOneBy(['kind' => $kind], ['version' => 'DESC']);
-            $version = $latest instanceof DocumentTemplate ? $latest->getVersion() + 1 : 1;
+            $version = $this->nextVersion($kind);
 
             $template = new DocumentTemplate($kind, $version, $settings, $by->label, DateTimeImmutable::createFromInterface($this->clock->now()));
 
@@ -204,23 +199,23 @@ final readonly class DocumentTemplates
     }
 
     /**
-     * Publishes what was changed in the editor. Without a change there is no new version.
+     * Publishes a design. Without a change there is no new version.
      *
      * @param array<string, string> $settings
-     * @param bool                  $everywhere whether the other documents get the same logo, organisation and bank details
+     * @param bool                  $everywhere whether the other documents get the same details of the office
      *
      * @return list<DocumentTemplate> the new versions
      */
     public function change(DocumentKind $kind, array $settings, bool $everywhere, Actor $by): array
     {
+        self::checkDesign($kind, $settings);
+
         return $this->transaction->run(function () use ($kind, $settings, $everywhere, $by): array {
             $published = [];
 
             foreach ($everywhere ? DocumentKind::cases() : [$kind] as $document) {
                 $now = self::settingsOf($this->current($document));
-                // Only what this document shows was in front of whoever changed it.
-                $shared = array_intersect_key($settings, array_flip(array_intersect(self::SHARED, array_merge(...array_values(self::fields($kind))))));
-                $new = array_merge($now, $document === $kind ? $settings : $shared);
+                $new = array_merge($now, $document === $kind ? $settings : array_intersect_key($settings, array_flip(self::OFFICE)));
 
                 if ($new !== $now) {
                     $published[] = $this->publish($document, $new, $by);
@@ -232,6 +227,39 @@ final readonly class DocumentTemplates
     }
 
     /**
+     * Keeps a design to go on with later. Documents do not use it until it is published.
+     *
+     * @param array<string, string> $settings
+     */
+    public function keep(DocumentKind $kind, array $settings, Actor $by): DocumentTemplate
+    {
+        return $this->transaction->run(function () use ($kind, $settings, $by): DocumentTemplate {
+            $template = new DocumentTemplate($kind, $this->nextVersion($kind), $settings, $by->label, DateTimeImmutable::createFromInterface($this->clock->now()));
+            $template->retire();
+            $this->entityManager->persist($template);
+            $this->entityManager->flush();
+            $this->audit->record('template.saved', 'DocumentTemplate', $kind->value . ':v' . $template->getVersion(), $by, ['version' => $template->getVersion()]);
+
+            return $template;
+        });
+    }
+
+    /**
+     * @param array<string, string> $settings
+     */
+    private static function checkDesign(DocumentKind $kind, array $settings): void
+    {
+        if ('' !== ($settings['design'] ?? '')) {
+            Design::fromJson($kind, $settings['design'])->check($kind);
+        }
+    }
+
+    private function nextVersion(DocumentKind $kind): int
+    {
+        return ($this->history($kind)[0]['version'] ?? 0) + 1;
+    }
+
+    /**
      * An earlier version, or 0 for the design the system came with.
      */
     public function version(DocumentKind $kind, int $version): ?DocumentTemplate
@@ -240,11 +268,23 @@ final readonly class DocumentTemplates
     }
 
     /**
-     * @return list<DocumentTemplate> latest first
+     * Without the settings: with pictures in them, those are large.
+     *
+     * @return list<array{version: int, createdBy: string, createdAt: DateTimeImmutable, active: bool}> latest first
      */
     public function history(DocumentKind $kind): array
     {
-        return $this->entityManager->getRepository(DocumentTemplate::class)->findBy(['kind' => $kind], ['version' => 'DESC'], 20);
+        /** @var list<array{version: int, createdBy: string, createdAt: DateTimeImmutable, active: bool}> $versions */
+        $versions = $this->entityManager->getRepository(DocumentTemplate::class)->createQueryBuilder('t')
+            ->select('t.version', 't.createdBy', 't.createdAt', 't.active')
+            ->where('t.kind = :kind')
+            ->setParameter('kind', $kind)
+            ->orderBy('t.version', 'DESC')
+            ->setMaxResults(30)
+            ->getQuery()
+            ->getArrayResult();
+
+        return $versions;
     }
 
     /**

@@ -17,301 +17,271 @@ use const ENT_QUOTES;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\PngWriter;
 use SolidInvoice\CoreBundle\Branding\BrandImage;
+use SolidInvoice\LicensingBundle\Design\Design;
+use SolidInvoice\LicensingBundle\Design\OriginalDesign;
 use SolidInvoice\LicensingBundle\Entity\DocumentTemplate;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use function array_filter;
+use function array_map;
 use function base64_encode;
 use function explode;
 use function htmlspecialchars;
 use function implode;
-use function mb_strlen;
 use function nl2br;
-use function preg_match;
+use function preg_match_all;
 use function preg_replace_callback;
+use function rtrim;
 use function sprintf;
+use function sscanf;
+use function str_replace;
+use function strtoupper;
+use function strtr;
 use function trim;
 
 /**
- * Lays out the ZAMCOPS receipt, partial receipt and licence certificate as A4 HTML.
+ * Fills in a design and lays it out as one A4 page of HTML for the PDF.
  *
- * The markup deliberately sticks to tables, solid blocks and mm units so the same HTML renders
- * identically in a browser (live preview, print) and in mPDF (the PDF that is emailed or stored).
- * Everything an operator can edit comes from the template settings; nothing is drawn on a canvas,
- * so text can wrap and grow without overlapping.
+ * Every part is a block at a fixed place, in mm. Text that turns out too long for its block, such as the name
+ * of a client, is made smaller by mPDF (overflow: auto), so a document is always one page. The designer in the
+ * browser (assets/designer) draws the same parts the same way.
+ *
+ * @phpstan-import-type TextPart from Design
+ * @phpstan-import-type ShapePart from Design
  */
 final readonly class DocumentRenderer
 {
+    /** Stand for the colours of a part, so that the designer can fill in others. */
+    private const string MAIN = '#main';
+
+    private const string ACCENT = '#accent';
+
     /**
      * @param array<string, string> $values
      */
     public function render(DocumentTemplate $template, array $values): string
     {
         $kind = $template->getKind();
-        $s = DocumentTemplates::settingsOf($template);
+        $settings = DocumentTemplates::settingsOf($template);
+        $design = self::design($template);
+        $values = self::facts($settings, $values);
+        $blocks = $this->blocks($kind, $values);
+        $page = '';
 
-        $dark = $this->colour($s['primary_colour'], DocumentTemplates::DEFAULTS['primary_colour']);
-        $accent = $this->colour($s['accent_colour'], DocumentTemplates::DEFAULTS['accent_colour']);
+        if ('' !== $design->background['image']) {
+            $page .= $this->place(['x' => 0, 'y' => 0, 'w' => 210, 'h' => 297], $this->picture($design->images[$design->background['image']], 210, 297, $design->background['opacity']));
+        }
 
-        return DocumentKind::Licence === $kind
-            ? $this->licence($s, $values, $dark, $accent)
-            : $this->receipt($s, $values, $dark, $accent, DocumentKind::PartialReceipt === $kind);
+        foreach ($design->elements as $element) {
+            $page .= match ($element['type']) {
+                'text' => $this->place($element, nl2br($this->e($this->fill($element['text'], $values))), $this->type($element)),
+                // mPDF cuts off drawings that are very thin, and lines are.
+                'shape' => 'rect' === $element['shape'] && '' === $element['stroke'] && 0.0 === $element['radius'] ? $this->bar($element) : $this->place($element, $this->picture($this->shape($element), $element['w'], $element['h'], 1)),
+                'image' => $this->place($element, $this->picture('logo' === $element['src'] ? $this->logo($settings) : $design->images[$element['src']], $element['w'], $element['h'], $element['opacity'])),
+                'qr' => '' === ($values['verification_url'] ?? '') ? '' : $this->place($element, $this->picture($this->qr($values['verification_url']), $element['w'], $element['w'], 1)),
+                'block' => $this->place($element, strtr($blocks[$element['block']], [self::MAIN => $element['colour'], self::ACCENT => $element['accent']]), sprintf('font-size:%spt;overflow:auto;', $element['size'])),
+                default => '',
+            };
+        }
+
+        return sprintf('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:0;background-color:%1$s}body{margin:0;font-family:freesans;color:#111111;background-color:%1$s}table{border-collapse:collapse}td,th{padding:0}</style></head><body>%2$s</body></html>', $design->background['colour'], $page);
     }
 
     /**
-     * @param array<string, string> $s
-     * @param array<string, string> $v
+     * What was designed, or else the look the documents always had.
      */
-    private function receipt(array $s, array $v, string $dark, string $accent, bool $partial): string
+    public static function design(DocumentTemplate $template): Design
     {
-        $e = $this->e(...);
-        $fill = fn (string $t): string => $this->fill($t, $v);
+        $settings = DocumentTemplates::settingsOf($template);
 
-        $logo = $this->logo($s, 17);
+        return '' === $settings['design'] ? OriginalDesign::of($template->getKind(), $settings) : Design::fromJson($template->getKind(), $settings['design']);
+    }
 
-        $totalRows = '';
-        foreach ([
-            ['Invoice Total', $v['invoice_total'] ?? '', ''],
-            ['Previously Paid', $v['previously_paid'] ?? '', ''],
-            ['Amount Paid', $v['allocated'] ?? $v['amount'] ?? '', ' green'],
-            ['Balance Due', $v['balance'] ?? '', ' red'],
-            ['Held As Credit', $v['credit'] ?? '', ''],
-        ] as [$label, $value, $class]) {
-            if ('' !== $value) {
-                $totalRows .= sprintf('<tr><td class="tl%1$s">%2$s</td><td class="tr%1$s">%3$s</td></tr>', $class, $label, $e($value));
-            }
+    /**
+     * Everything the wording can use: what is on record, and the details of the office.
+     *
+     * @param array<string, string> $settings
+     * @param array<string, string> $values
+     *
+     * @return array<string, string>
+     */
+    public static function facts(array $settings, array $values): array
+    {
+        foreach (DocumentTemplates::OFFICE as $placeholder => $setting) {
+            $values[$placeholder] = $settings[$setting];
         }
 
-        $totals = $partial
-            ? sprintf('<table class="totals">%s</table>', $totalRows)
-            : sprintf('<table class="totals"><tr><td class="tl" style="background:%1$s;color:#fff">Amount Received</td><td class="tr" style="background:%1$s;color:#fff;font-size:15pt">%2$s</td></tr></table>', $accent, $e($v['amount'] ?? ''));
+        return [
+            ...$values,
+            'office_address_line' => str_replace("\n", ', ', $settings['address']),
+            'status' => strtoupper($values['status'] ?? ''),
+            // The page to type the code into; the QR code carries the full link.
+            'verification_page' => str_replace('/' . ($values['verification_code'] ?? ''), '', $values['verification_url'] ?? ''),
+        ];
+    }
 
-        $banner = $partial
-            ? '<div class="note">PART PAYMENT. This is not a final receipt and is not a licence. A licence is issued only when the invoice has been paid in full.</div>'
-            : '';
+    /**
+     * The parts that are lists of figures, each with `#main` and `#accent` for its colours.
+     *
+     * @param array<string, string> $values
+     *
+     * @return array<string, string>
+     */
+    public function blocks(DocumentKind $kind, array $values): array
+    {
+        return match ($kind) {
+            DocumentKind::Licence => ['details' => $this->details($values)],
+            DocumentKind::Receipt => ['items' => $this->items($values), 'totals' => $this->totals($values, false)],
+            DocumentKind::PartialReceipt => [
+                'items' => $this->items($values),
+                'totals' => $this->totals($values, true),
+                'part_payment' => '<table width="100%"><tr><td style="background-color:#fef3c7;border:0.3mm solid #accent;color:#main;padding:3mm 4mm;font-weight:bold">PART PAYMENT. This is not a final receipt and is not a licence. A licence is issued only when the invoice has been paid in full.</td></tr></table>',
+            ],
+        };
+    }
 
-        $bank = '1' === $s['show_bank_details'] ? sprintf(
-            '<td class="bank"><b style="color:%s">PAYMENT INFO</b><br>Bank: %s%s<br>A/C Name: %s<br>Account: %s<br>Branch Code: %s &nbsp; Swift: %s<br>TPIN: %s<br>Ref: %s</td>',
-            $accent,
-            $e($s['bank_name']),
-            '' !== $s['bank_branch'] ? ' - ' . $e($s['bank_branch']) : '',
-            $e($s['bank_account_name']),
-            $e($s['bank_account_number']),
-            $e($s['bank_branch_code']),
-            $e($s['bank_swift']),
-            $e($s['tpin']),
-            $e($v['invoice_number'] ?? $v['number'] ?? ''),
-        ) : '<td></td>';
+    /**
+     * @param array<string, string> $settings
+     */
+    public function logo(array $settings): string
+    {
+        return '' !== $settings['logo_url'] ? $settings['logo_url'] : 'data:image/png;base64,' . BrandImage::Logo->base64();
+    }
 
+    public function qr(string $url): string
+    {
+        return 'data:image/png;base64,' . base64_encode(new Builder(writer: new PngWriter(), data: $url, size: 220, margin: 0)->build()->getString());
+    }
+
+    /**
+     * @param array<string, string> $v
+     */
+    private function details(array $v): string
+    {
         $rows = '';
-        foreach (array_filter([
-            $v['description'] ?? '',
-        ]) as $line) {
-            $rows .= sprintf('<tr><td class="d">%s</td><td class="a">%s</td></tr>', nl2br($e($line)), $e($v['invoice_total'] ?? $v['amount'] ?? ''));
-        }
 
-        $css = $this->css($dark, $accent) . sprintf(
-            '.top td{padding:0}'
-            . '.band{background:%2$s;color:#cccccc;font-size:8.5pt}.band td{padding:6mm 0}.bigtitle{color:#fff;font-size:30pt;font-weight:bold;text-align:right;letter-spacing:1pt}'
-            . '.bar{height:5mm;width:100mm;background:%1$s}.items th{font-size:9.5pt;text-align:left;border-bottom:0.6mm solid %2$s;padding:3mm 0}.items td{padding:2.5mm 0;font-size:11pt}.items .a{text-align:right;font-weight:bold}.items th.a{text-align:right}'
-            . '.totals{width:100mm;margin-left:auto;margin-top:6mm;border-collapse:collapse}.totals td{padding:2.4mm 4mm;font-size:11pt;font-weight:bold;white-space:nowrap}.totals .tr{text-align:right}'
-            . '.green{color:#16a34a}.red{color:#dc2626}.note{background:#fef3c7;border:0.3mm solid #f59e0b;color:#92400e;padding:3mm 4mm;margin:6mm 0 0;font-size:9pt;font-weight:bold}'
-            . '.bank{font-size:9pt;color:#444444;line-height:1.7;width:90mm;vertical-align:top}',
-            $accent,
-            $dark,
-        );
-
-        $body = sprintf(
-            '<table class="top" width="100%%"><tr><td width="50%%"><table width="100%%"><tr><td style="padding:11mm 0 5mm 14mm">%1$s</td></tr></table></td>'
-            . '<td width="50%%" style="text-align:right;padding:12mm 14mm 0 0;font-size:9pt;color:#1e293b"><b>NO.</b><br><span style="font-size:11pt;font-weight:bold">%2$s</span><br><br><b>DATE</b><br><span style="font-size:11pt;font-weight:bold">%3$s</span></td></tr></table>'
-            . '<table class="band" width="100%%" style="margin-top:6mm"><tr><td width="6%%"></td><td width="34%%" style="vertical-align:top;line-height:1.5"><b style="color:#fff">%4$s</b><br>%5$s<br>%6$s</td>'
-            . '<td width="28%%" style="vertical-align:top;line-height:1.5"><b style="color:%7$s">BILLED TO</b><br><span style="color:#fff">%8$s</span><br>%9$s<br>%10$s</td>'
-            . '<td width="26%%" class="bigtitle">%11$s</td><td width="6%%"></td></tr></table><div class="bar"></div>'
-            . '<div style="padding:0 14mm">%12$s<table class="items" width="100%%" style="margin-top:7mm"><tr><th>DESCRIPTION</th><th class="a">TOTAL</th></tr>%13$s</table>%14$s'
-            . '<table width="100%%" style="margin-top:7mm"><tr>%15$s<td style="vertical-align:bottom;text-align:right">%16$s</td></tr></table>'
-            . '<table width="100%%" style="margin-top:5mm"><tr><td width="30%%">%17$s</td><td width="30%%"></td><td width="40%%" style="text-align:center;vertical-align:bottom">%21$s<div style="border-top:0.3mm solid #111;padding-top:2mm;font-weight:bold;font-size:10pt">%18$s</div><div style="font-size:8pt;color:#64748b">%19$s</div></td></tr></table>'
-            . '<p style="font-size:8pt;color:#64748b;margin-top:4mm">%20$s</p></div>',
-            $logo,
-            $e($v['number'] ?? ''),
-            $e($v['date'] ?? ''),
-            $e($s['organisation_name']),
-            $e($s['tagline']),
-            nl2br($e($this->orgLines($s))),
-            $accent,
-            $e($v['client'] ?? ''),
-            $e($v['client_contact'] ?? ''),
-            $e($v['client_address'] ?? ''),
-            $e($s['title']),
-            $banner,
-            $rows,
-            $totals,
-            $bank,
-            $e($v['payment_reference'] ?? '') !== '' ? sprintf('<span style="font-size:8pt;color:#64748b">Payment ref: %s</span>', $e($v['payment_reference'] ?? '')) : '',
-            $this->qr($v['verification_url'] ?? '', 26),
-            $e('' !== $s['signatory_name'] ? $s['signatory_name'] : ($v['issued_by'] ?? '')),
-            $e($s['signatory_title']),
-            $fill($s['footer']) . ('' !== ($v['verification_code'] ?? '') ? '<br>Verification code: ' . $e($v['verification_code']) : ''),
-            $this->signature($s),
-        );
-
-        return $this->wrap($css, '', $body);
-    }
-
-    /**
-     * @param array<string, string> $s
-     * @param array<string, string> $v
-     */
-    private function licence(array $s, array $v, string $navy, string $gold): string
-    {
-        $e = $this->e(...);
-        $fill = fn (string $t): string => $this->fill($t, $v);
-
-        $rows = [
+        foreach ([
             ['License No.', $v['number'] ?? '', 'License Type', $v['licence_type'] ?? ''],
             ['Issue Date', $v['issued_on'] ?? $v['valid_from'] ?? '', 'Expiry Date', $v['valid_until'] ?? ''],
             ['Contact Person', $v['contact_person'] ?? '', 'Email', $v['email'] ?? ''],
             ['Address', $v['client_address'] ?? '', 'Coverage', trim(($v['units'] ?? '') . ' ' . ($v['unit_label'] ?? ''))],
-        ];
-        $grid = '';
-        foreach ($rows as $i => [$l1, $v1, $l2, $v2]) {
-            $grid .= sprintf('<tr style="background:%s"><td class="l">%s</td><td class="v">%s</td><td class="l">%s</td><td class="v">%s</td></tr>', 0 === $i % 2 ? '#f1f5f9' : '#e8eef5', $e($l1), $e($v1), $e($l2), $e($v2));
+        ] as $i => $cells) {
+            $rows .= sprintf('<tr style="background-color:%s">', 0 === $i % 2 ? '#f1f5f9' : '#e8eef5');
+
+            foreach ($cells as $j => $cell) {
+                $rows .= 0 === $j % 2
+                    ? sprintf('<td style="width:20%%;padding:2.9mm 4mm;font-size:0.8em;color:#64748b">%s</td>', $cell)
+                    : sprintf('<td style="width:30%%;padding:2.9mm 2mm;font-weight:bold;color:#main">%s</td>', $this->e($cell));
+            }
+
+            $rows .= '</tr>';
         }
 
-        $css = $this->css($navy, $gold) . sprintf(
-            '.cert{border:1.4mm double %2$s;padding:0;height:283mm}.lg{text-align:center;padding:6mm 0 4mm}.hd{background:%1$s;text-align:center;padding:4mm 0}'
-            . '.hd .f{color:#f0d080;font-size:12pt;letter-spacing:1.5pt}.hd .a{color:#94a3b8;font-size:8pt;margin-top:2mm}.hd .m{color:#f0d080;font-size:7pt;margin-top:2mm;letter-spacing:1pt}'
-            . '.rule{height:1mm;background:%2$s}.t{text-align:center;color:%1$s;font-size:20pt;font-weight:bold;letter-spacing:6pt;margin-top:8mm}'
-            . '.pill{margin:3mm auto 0;width:34mm;background:%2$s;color:%1$s;text-align:center;font-size:9pt;font-weight:bold;padding:1.6mm 0;border-radius:3mm}'
-            . '.cert-to{text-align:center;color:#64748b;font-style:italic;font-size:11pt;margin-top:8mm}.name{margin:3mm 8mm;background:%1$s;border-left:1.6mm solid %2$s;color:#fff;font-size:20pt;font-weight:bold;text-align:center;padding:5mm}'
-            . '.body{margin:5mm 14mm;text-align:center;font-style:italic;font-family:serif;font-size:10.5pt;color:#334155;line-height:1.7}'
-            . '.dt{margin:0 14mm;width:182mm;border-collapse:collapse}.dt th{background:%1$s;color:#f0d080;font-size:9pt;letter-spacing:2pt;text-align:left;padding:2.6mm 4mm}'
-            . '.dt .l{color:#64748b;font-size:8pt;padding:3.4mm 4mm;width:22%%}.dt .v{color:%1$s;font-size:10pt;font-weight:bold;width:28%%}'
-            . '.valid{margin:3mm 14mm 0;width:182mm;background:%2$s;color:%1$s}.valid td{padding:3mm 5mm;font-size:8pt;font-weight:bold}.valid b{font-size:12pt}'
-            . '.sig td{vertical-align:bottom;text-align:center;padding-top:6mm}.seal{width:26mm;height:26mm;border:0.6mm solid %2$s;border-radius:13mm;color:%2$s;font-size:8pt;font-weight:bold;text-align:center;margin:0 auto}'
-            . '.fn{text-align:center;color:#64748b;font-style:italic;font-size:8pt;margin:6mm 14mm 0}.ft{background:%1$s;color:#fff;text-align:center;padding:5mm 0;font-size:8pt;border-top:1mm solid %2$s}',
-            $navy,
-            $gold,
-        );
-
-        // A licence is one page: with more to print, the space between the parts gives way.
-        if (mb_strlen($v['client'] ?? '') > 40 || mb_strlen($v['client_address'] ?? '') > 45 || mb_strlen($s['body']) > 400) {
-            $css .= '.lg{padding:4mm 0 2mm}.t{margin-top:4mm}.cert-to{margin-top:3mm}.name{font-size:14pt;padding:3mm}.body{margin:2mm 14mm;font-size:10pt;line-height:1.5}'
-                . '.dt .l{padding:2.4mm 4mm}.dt .v{font-size:8.5pt}.valid td{padding:2mm 5mm}.sig td{padding-top:3mm}.fn{margin-top:2mm}';
-        }
-
-        $body = sprintf(
-            '<div class="cert"><div class="lg">%23$s</div><div class="hd"><div class="f">%2$s</div><div class="a">%3$s</div>%4$s</div><div class="rule"></div>'
-            . '<div class="t">%5$s</div><div class="pill">%6$s</div><div class="cert-to">This is to certify that</div><div class="name">%7$s</div><div class="body">%8$s</div>'
-            . '<table class="dt"><tr><th colspan="4">LICENSE DETAILS</th></tr>%9$s</table>'
-            . '<table class="valid"><tr><td>VALID FROM<br><b>%10$s</b></td><td style="text-align:right">VALID TO<br><b>%11$s</b></td></tr></table>'
-            . '<table class="sig" width="100%%" style="margin:0 14mm;width:182mm"><tr><td width="33%%">%12$s<div style="font-size:7pt;color:#64748b">Scan to verify</div></td><td width="33%%">%13$s</td>'
-            . '<td width="34%%">%24$s<div style="border-top:0.3mm solid %14$s;padding-top:2mm;font-weight:bold;font-size:10pt;color:%14$s">%15$s</div><div style="font-size:8pt;color:#64748b">%16$s</div><div style="font-size:8pt;font-weight:bold;color:%14$s">%17$s</div></td></tr></table>'
-            . '<p class="fn">%18$s<br>Verify at %19$s &nbsp; Code: %20$s</p>'
-            . '<div class="ft" style="position:absolute;left:0;right:0;bottom:0"><b style="font-size:9pt">%1$s &nbsp;&bull;&nbsp; %2$s</b><br>%3$s<br><span style="color:#64748b">Issued: %21$s &nbsp;|&nbsp; Ref: %22$s</span></div></div>',
-            $e($s['organisation_name']),
-            $e($s['organisation_full_name']),
-            $e($this->orgLinesInline($s)),
-            '' !== $s['ministry_line'] ? '<div class="m">' . $e($s['ministry_line']) . '</div>' : '',
-            $e($s['title']),
-            $e(strtoupper($v['status'] ?? '')),
-            $e($v['client'] ?? ''),
-            $fill($s['body']),
-            $grid,
-            $e($v['valid_from'] ?? ''),
-            $e($v['valid_until'] ?? ''),
-            $this->qr($v['verification_url'] ?? '', 24),
-            $this->seal($s['seal_text'], $gold),
-            $navy,
-            $e('' !== $s['signatory_name'] ? $s['signatory_name'] : ($v['issued_by'] ?? '')),
-            $e($s['signatory_title']),
-            $e($s['organisation_name']),
-            $fill($s['footer']),
-            // The page to type the code into; the QR code carries the full link.
-            $e(str_replace('/' . ($v['verification_code'] ?? ''), '', $v['verification_url'] ?? '')),
-            $e($v['verification_code'] ?? ''),
-            $e($v['issued_on'] ?? $v['valid_from'] ?? ''),
-            $e($v['number'] ?? ''),
-            $this->logo($s, 20),
-            $this->signature($s),
-        );
-
-        return $this->wrap($css, 'background-color:#fdf8ef', $body);
+        return '<table width="100%" style="line-height:1.25"><tr><td colspan="4" style="background-color:#main;color:#accent;font-size:0.9em;font-weight:bold;letter-spacing:2pt;padding:2.4mm 4mm">LICENSE DETAILS</td></tr>' . $rows . '</table>';
     }
 
     /**
-     * @param array<string, string> $s
+     * @param array<string, string> $v
      */
-    private function logo(array $s, int $mm): string
+    private function items(array $v): string
     {
         return sprintf(
-            '<img src="%s" alt="%s" style="height:%dmm">',
-            '' !== $s['logo_url'] ? $this->e($s['logo_url']) : 'data:image/png;base64,' . BrandImage::Logo->base64(),
-            $this->e($s['organisation_name']),
-            $mm,
+            '<table width="100%%" style="line-height:1.35"><tr><td style="width:75%%;font-size:0.86em;font-weight:bold;border-bottom:0.6mm solid #main;padding:0 0 2.5mm">DESCRIPTION</td><td style="width:25%%;font-size:0.86em;font-weight:bold;text-align:right;border-bottom:0.6mm solid #main;padding:0 0 2.5mm">TOTAL</td></tr>'
+            . '<tr><td style="padding:2.5mm 0;vertical-align:top">%s</td><td style="padding:2.5mm 0;text-align:right;vertical-align:top;font-weight:bold">%s</td></tr></table>',
+            nl2br($this->e($v['description'] ?? '')),
+            $this->e($v['invoice_total'] ?? $v['amount'] ?? ''),
         );
     }
 
     /**
-     * @param array<string, string> $s
+     * @param array<string, string> $v
      */
-    private function signature(array $s): string
+    private function totals(array $v, bool $partial): string
     {
-        return '' === $s['signature_url'] ? '' : sprintf('<img src="%s" alt="" style="height:13mm"><br>', $this->e($s['signature_url']));
-    }
-
-    private function seal(string $text, string $gold): string
-    {
-        $words = explode(' ', $text, 2);
-        $svg = sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="94" fill="none" stroke="%1$s" stroke-width="6"/><circle cx="100" cy="100" r="80" fill="none" stroke="%1$s" stroke-width="2" opacity="0.6"/>'
-            . '<text x="100" y="95" text-anchor="middle" font-family="Helvetica" font-size="22" font-weight="bold" fill="%1$s">%2$s</text><text x="100" y="125" text-anchor="middle" font-family="Helvetica" font-size="22" font-weight="bold" fill="%1$s">%3$s</text></svg>',
-            $gold,
-            $this->e($words[0]),
-            $this->e($words[1] ?? ''),
-        );
-
-        return sprintf('<img src="data:image/svg+xml;base64,%s" style="width:28mm;height:28mm">', base64_encode($svg));
-    }
-
-    private function css(string $dark, string $accent): string
-    {
-        return '@page{size:A4;margin:0}body{margin:0;font-family:Helvetica,Arial,sans-serif;color:#111;font-size:10pt}table{border-collapse:collapse}td,th{padding:0}';
-    }
-
-    private function wrap(string $css, string $bodyStyle, string $inner): string
-    {
-        return sprintf('<!doctype html><html><head><meta charset="utf-8"><style>%s</style></head><body><div style="width:210mm;height:297mm;position:relative;%s">%s</div></body></html>', $css, $bodyStyle, $inner);
-    }
-
-    /**
-     * @param array<string, string> $s
-     */
-    private function orgLines(array $s): string
-    {
-        return implode("\n", array_filter([$s['address'], $s['tel'], $s['email'], $s['website']]));
-    }
-
-    /**
-     * @param array<string, string> $s
-     */
-    private function orgLinesInline(array $s): string
-    {
-        return implode('  |  ', array_filter([str_replace("\n", ', ', $s['address']), $s['website']]));
-    }
-
-    private function qr(string $url, int $mm): string
-    {
-        if ('' === $url) {
-            return '';
+        if (! $partial) {
+            return sprintf('<table width="100%%"><tr style="background-color:#accent"><td style="color:#ffffff;font-weight:bold;padding:2.6mm 4mm">Amount Received</td><td style="color:#ffffff;font-weight:bold;font-size:1.36em;text-align:right;padding:2.6mm 4mm">%s</td></tr></table>', $this->e($v['amount'] ?? ''));
         }
 
-        $png = new Builder(writer: new PngWriter(), data: $url, size: 220, margin: 0)->build()->getString();
+        $rows = '';
 
-        return sprintf('<img src="data:image/png;base64,%s" style="width:%dmm;height:%dmm">', base64_encode($png), $mm, $mm);
+        foreach ([
+            ['Invoice Total', $v['invoice_total'] ?? '', '#main'],
+            ['Previously Paid', $v['previously_paid'] ?? '', '#main'],
+            ['Amount Paid', $v['allocated'] ?? $v['amount'] ?? '', '#16a34a'],
+            ['Balance Due', $v['balance'] ?? '', '#dc2626'],
+            ['Held As Credit', $v['credit'] ?? '', '#main'],
+        ] as [$label, $value, $colour]) {
+            if ('' !== $value) {
+                $rows .= sprintf('<tr><td style="padding:1.6mm 4mm;font-weight:bold;color:%1$s">%2$s</td><td style="padding:1.6mm 4mm;font-weight:bold;text-align:right;color:%1$s">%3$s</td></tr>', $colour, $label, $this->e($value));
+            }
+        }
+
+        return '<table width="100%">' . $rows . '</table>';
     }
 
-    private function colour(string $value, string $fallback): string
+    /**
+     * @param array<string, mixed> $box
+     */
+    private function place(array $box, string $content, string $style = ''): string
     {
-        return 1 === preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? $value : $fallback;
+        $part = sprintf('<div style="position:absolute;left:%smm;top:%smm;width:%smm;height:%smm;%s">%s</div>', $box['x'], $box['y'], $box['w'], $box['h'], $style, $content);
+
+        // mPDF cannot turn a block, so DocumentPdf turns the paper under it.
+        return 0.0 === (float) ($box['turn'] ?? 0) ? $part : sprintf('<!--turn %F %F %F-->%s<!--turned-->', $box['turn'], $box['x'] + $box['w'] / 2, $box['y'] + $box['h'] / 2, $part);
+    }
+
+    /**
+     * @param TextPart $element
+     */
+    private function type(array $element): string
+    {
+        return sprintf(
+            'overflow:auto;font-family:%s;font-size:%spt;line-height:%s;letter-spacing:%spt;color:%s;text-align:%s;%s%s',
+            $element['font'],
+            $element['size'],
+            $element['leading'],
+            $element['spacing'],
+            $element['colour'],
+            $element['align'],
+            true === $element['bold'] ? 'font-weight:bold;' : '',
+            true === $element['italic'] ? 'font-style:italic;' : '',
+        );
+    }
+
+    /**
+     * @param ShapePart $element
+     */
+    private function shape(array $element): string
+    {
+        $w = $element['w'];
+        $h = $element['h'];
+        $line = '' === $element['stroke'] ? 0 : min($element['thickness'], $w, $h);
+        $look = sprintf(
+            'fill="%s" stroke="%s" stroke-width="%s" opacity="%s"',
+            '' === $element['fill'] ? 'none' : $element['fill'],
+            '' === $element['stroke'] ? 'none' : $element['stroke'],
+            $line,
+            $element['opacity'],
+        );
+        $shape = 'ellipse' === $element['shape']
+            ? sprintf('<ellipse cx="%s" cy="%s" rx="%s" ry="%s" %s/>', $w / 2, $h / 2, ($w - $line) / 2, ($h - $line) / 2, $look)
+            : sprintf('<rect x="%1$s" y="%1$s" width="%2$s" height="%3$s" rx="%4$s" ry="%4$s" %5$s/>', $line / 2, $w - $line, $h - $line, min($element['radius'], ($w - $line) / 2, ($h - $line) / 2), $look);
+
+        return 'data:image/svg+xml;base64,' . base64_encode(sprintf('<svg xmlns="http://www.w3.org/2000/svg" width="%1$smm" height="%2$smm" viewBox="0 0 %1$s %2$s">%3$s</svg>', $w, $h, $shape));
+    }
+
+    /**
+     * @param ShapePart $element
+     */
+    private function bar(array $element): string
+    {
+        [$red, $green, $blue] = '' === $element['fill'] ? [0, 0, 0] : sscanf($element['fill'], '#%2x%2x%2x') ?? [0, 0, 0];
+
+        return $this->place($element, '', sprintf('font-size:0;line-height:0;background-color:rgba(%d,%d,%d,%s);', $red, $green, $blue, '' === $element['fill'] ? 0 : $element['opacity']));
+    }
+
+    private function picture(string $src, float $w, float $h, float $opacity): string
+    {
+        return sprintf('<img src="%s" style="width:%smm;height:%smm;opacity:%s">', $this->e($src), $w, $h, $opacity);
     }
 
     private function e(string $text): string
@@ -320,10 +290,15 @@ final readonly class DocumentRenderer
     }
 
     /**
+     * A line about something that is not there, such as an unknown payment reference, is left out.
+     *
      * @param array<string, string> $values
      */
     private function fill(string $text, array $values): string
     {
-        return $this->e((string) preg_replace_callback('/\{\{(\w+)\}\}/', static fn (array $m): string => $values[$m[1]] ?? '', $text));
+        $lines = array_filter(explode("\n", $text), static fn (string $line): bool => 0 === preg_match_all('/\{\{(\w+)}}/', $line, $used)
+            || '' !== implode('', array_map(static fn (string $name): string => $values[$name] ?? '', $used[1])));
+
+        return implode("\n", array_map(static fn (string $line): string => rtrim((string) preg_replace_callback('/\{\{(\w+)}}/', static fn (array $match): string => $values[$match[1]] ?? '', $line)), $lines));
     }
 }

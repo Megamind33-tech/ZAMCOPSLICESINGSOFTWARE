@@ -20,6 +20,7 @@ use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
 use SolidInvoice\LicensingBundle\Action\RevokeLicence;
+use SolidInvoice\LicensingBundle\Action\ServeFont;
 use SolidInvoice\LicensingBundle\Action\SetPriceIndex;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
@@ -129,6 +130,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->defaults(['preview' => true])
         ->requirements(['kind' => new EnumRequirement(DocumentKind::class)])
         ->methods([Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_font', '/licensing/fonts/{file}')
+        ->controller(ServeFont::class)
+        ->methods([Request::METHOD_GET]);
 
     $routingConfigurator
         ->add('_licensing_staff', '/licensing/staff')

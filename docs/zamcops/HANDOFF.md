@@ -61,11 +61,17 @@ Both bundles follow the upstream bundle conventions and are registered in `confi
   take payments), decide (approver != assessor; non-recommended cannot be approved), issue (`ZAM-LIC-%06d`,
   32-char verification code), renew (continues from old end date, old licence becomes Renewed), revoke, `expireDue()`.
   A licence can be renewed once: `issue` re-checks the old licence under a lock.
-- **Document design** (Licensing > Document design, `Action/EditTemplate`, Administrator only): form on the left, live example
-  on the right, made by the real `DocumentRenderer` with `DocumentValues::sample()`. Publishing makes a new version, optionally
-  with the same logo, organisation and bank details on the other documents. Any earlier version, or the original design
-  (version 0), can be opened and published again. Pictures are stored in the version itself. Text that no longer fits on one
-  page, and placeholders the document does not have, are refused. The sample PDF is marked SAMPLE.
+- **Document design** (Licensing > Document design, `Action/EditTemplate`, Administrator only): a full-screen designer that
+  works like Canva (`assets/controllers/designer_controller.ts`, `assets/designer/`, plain HTML, no canvas library). Every
+  part can be moved, resized, turned, locked, grouped or deleted; pictures can be dropped in and cropped; the page has a
+  background colour and picture; ready-made tables can be split into separate texts and boxes.
+  A design is JSON in the `design` setting of a template version, checked by `Design/Design.php` (nothing from the browser
+  is trusted). Empty means `Design/OriginalDesign.php`, the old ZAMCOPS look as movable parts. "Save for later" makes a
+  version that is not in use; publishing makes one that is. Publishing is refused only when the number, client, QR code or
+  verification code, amount or expiry date, or the part-payment notice is missing. Fonts are shared with the PDF (`Design/Fonts.php`).
+  The browser (`draw.ts`) and `DocumentRenderer` must draw a part the same way: change both together.
+- Do not add decoration of our own to the documents. The owner objected to a drawn "OFFICIAL SEAL" and drawn background
+  patterns; both are gone. The real seal or signature is uploaded as a picture.
 - `DocumentTemplates` (publish new version, validate settings) and `DocumentRenderer` (A4 HTML for receipt,
   partial receipt, licence) and `DocumentPdf` (mPDF, zero margins).
 
