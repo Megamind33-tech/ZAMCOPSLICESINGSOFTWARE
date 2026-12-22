@@ -87,6 +87,15 @@ final readonly class StatusExtension
     }
 
     /**
+     * The chip for any status enum that does not need the "all statuses" form above.
+     */
+    #[AsTwigFunction(name: 'status_label', needsEnvironment: true, isSafe: ['html'])]
+    public function renderAnyStatusLabel(Environment $environment, HasStatusLabel $status): string
+    {
+        return $this->renderStatusLabel($environment, $status);
+    }
+
+    /**
      * @template T of HasStatusLabel&BackedEnum
      * @param class-string<T> $enumClass
      *

@@ -96,6 +96,21 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   printed in the QR code and cannot be changed afterwards.
 - Licences cover the *verified* units, and licence invoices get a number from the normal invoice sequence.
 
+### Staff screens (sidebar: Licensing)
+- Applications, Licences, Payments to confirm, Issued documents, Licence types. Lists share one action
+  (`ListRecords`); the grid, title and create button come from the route defaults.
+- `ViewApplication` shows the history and only the next allowed step; `AdvanceApplication` handles the one-click steps.
+  The rules live in `LicensingWorkflow`, never only in the page.
+- Confirming a payment (`ConfirmPayment`) verifies it and issues the official receipt in one transaction. The page never
+  offers `GatewayConfirmed`: only a gateway integration may record that.
+- **Recording a payment on an invoice marks it paid, unconfirmed.** `issue()` therefore also refuses while any payment on
+  the invoice is unconfirmed. An overpaid invoice has a negative balance and counts as paid.
+- A client billed in another currency than the licence type is refused (the invoice would use the client's currency).
+- `zamcops:licences:expire` (scheduled at midnight) marks past licences expired; the Messenger scheduler must run.
+- Twig: inside `<twig:Ui:Card>` do not use a variable named `status` or `title` (component properties hide it), and a
+  `class` attribute replaces `card`, so write `class="card mb-3"`.
+- `CheckBoxExtension` returns checkboxes as '1' or '', not booleans.
+
 ### Company deletion
 Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
 upstream's delete would otherwise cascade through payments. See `CompanyRepository::deleteCompany`.
@@ -110,9 +125,9 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
    `DocumentTemplate` version; ordinary Twig/Stimulus pages, no canvas). Needs an owner decision confirmed:
    the owner asked for something "Canva-like within the browser"; the recommendation (in-system editor) was
    proposed and not yet explicitly answered.
-3. **Staff screens for licences and receipts** (none exist). Issued PDFs are already served at
-   `_document_download` (`/licensing/documents/{id}`), but nothing links to it yet.
-4. Licence type admin UI and real licence types (owner must supply names, fees, validity, units). Only test types exist.
+3. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
+   flow. There is also no screen to allocate a payment that was not recorded against an invoice.
+4. Enter the real licence types (owner must supply names, fees, validity, units) at Licensing > Licence types.
 5. Roles/permissions (assessor, approver, issuer, finance), 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
 6. Docker Compose/Nginx/Messenger production setup, migration of legacy `zlicensing` data (needs owner input on cutover).
 
@@ -121,6 +136,9 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
   ZAMCOPS files, mostly constructor promotion and imports. Not applied.
 - A refused licensing or finance operation rolls back the database but not the objects in memory. Do not flush the
   same EntityManager after a failure part-way through; the workflow checks its rules before changing state.
+- Upstream's own Payments > Receipts page still makes a "receipt" for any recorded payment, confirmed or not. Only
+  `ZAM-RCT` receipts under Licensing > Issued documents are official. Owner to decide whether to hide the other.
+- Any user of the company can do every licensing step; only assess/approve must be two people.
 - Payment verification has no separation of duties yet (the payment recorder is not tracked).
 - Creating the first receipt/reversal sequence row for a company has a small race.
 - Payment to Invoice FK is still upstream's CASCADE; the subscriber and triggers guard it.

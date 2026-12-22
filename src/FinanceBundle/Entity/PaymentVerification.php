@@ -98,6 +98,11 @@ class PaymentVerification implements ImmutableRecord, TenantAwareInterface
         return $this->verifiedById;
     }
 
+    public function getVerifiedByLabel(): string
+    {
+        return $this->verifiedByLabel;
+    }
+
     public function getVerifiedAt(): DateTimeImmutable
     {
         return $this->verifiedAt;

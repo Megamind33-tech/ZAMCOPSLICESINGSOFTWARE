@@ -80,6 +80,16 @@ class Decision implements ImmutableRecord, TenantAwareInterface
         return $this->reason;
     }
 
+    public function getDecidedByLabel(): string
+    {
+        return $this->decidedByLabel;
+    }
+
+    public function getDecidedAt(): DateTimeImmutable
+    {
+        return $this->decidedAt;
+    }
+
     public function getDecidedById(): string
     {
         return $this->decidedById;

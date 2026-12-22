@@ -55,6 +55,9 @@ invoice:
     plan_limit: 'You have reached the maximum number of invoices allowed on your current plan this month.'
     users:
         min: 'Choose who gets this invoice. If the client has no contacts yet, add one with an email address.'
+licence:
+    fee:
+        negative: 'A fee cannot be negative.'
 notification:
     constraint:
         transport_setting:

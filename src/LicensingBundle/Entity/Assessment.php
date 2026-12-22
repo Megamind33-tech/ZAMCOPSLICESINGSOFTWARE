@@ -103,6 +103,21 @@ class Assessment implements ImmutableRecord, TenantAwareInterface
         return $this->assessorId;
     }
 
+    public function getAssessorLabel(): string
+    {
+        return $this->assessorLabel;
+    }
+
+    public function getNotes(): string
+    {
+        return $this->notes;
+    }
+
+    public function getAssessedAt(): DateTimeImmutable
+    {
+        return $this->assessedAt;
+    }
+
     public function getVerifiedUnits(): int
     {
         return $this->verifiedUnits;

@@ -1,0 +1,206 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% set type = application.licenceType %}
+{% set invoice = application.invoice %}
+{# Not `status`: the card component has a property of that name, which would hide it. #}
+{% set stage = application.status.value %}
+
+{% block page_title %}{{ application.number }}{% endblock page_title %}
+
+{% block content %}
+<div class="doc-view-page">
+    <div class="doc-view-header">
+        <div class="doc-view-header-left">
+            <div class="doc-view-icon">
+                {{ ux_icon('tabler:file-text', {width: 32, height: 32}) }}
+            </div>
+            <div class="doc-view-title-group">
+                <h1 class="doc-view-title">{{ application.number }}</h1>
+                <div class="doc-view-meta">{{ status_label(application.status) }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row row-cards">
+        <div class="col-lg-7">
+            <twig:Ui:Card title="{{ 'licence.application.details'|trans }}" class="card mb-3">
+                <div class="datagrid">
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'label.client'|trans }}</div>
+                        <div class="datagrid-content"><a href="{{ path('_clients_view', {id: application.client.id}) }}">{{ application.client.name }}</a></div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.type'|trans }}</div>
+                        <div class="datagrid-content">{{ type.name }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.declared_units'|trans }}</div>
+                        <div class="datagrid-content">{{ 'licence.units'|trans({'%count%': application.units, '%label%': type.unitLabel}) }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.submitted_at'|trans }}</div>
+                        <div class="datagrid-content">{{ application.submittedAt ? application.submittedAt|format_date('medium') : '-' }}</div>
+                    </div>
+                    {% if application.renews %}
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.renews'|trans }}</div>
+                        <div class="datagrid-content"><a href="{{ path('_licensing_licence_view', {id: application.renews.id}) }}">{{ application.renews.number }}</a></div>
+                    </div>
+                    {% endif %}
+                </div>
+            </twig:Ui:Card>
+
+            {% if assessment %}
+                <twig:Ui:Card title="{{ 'licence.assessment.title'|trans }}" class="card mb-3">
+                    <div class="datagrid">
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.verified_units'|trans }}</div>
+                        <div class="datagrid-content">{{ 'licence.units'|trans({'%count%': assessment.verifiedUnits, '%label%': type.unitLabel}) }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.recommendation'|trans }}</div>
+                        <div class="datagrid-content">{{ (assessment.recommended ? 'licence.assessment.recommend' : 'licence.assessment.not_recommend')|trans }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.fee'|trans }}</div>
+                        <div class="datagrid-content">{{ assessment.totalFee|formatCurrency(assessment.currency) }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.assessed_by'|trans }}</div>
+                        <div class="datagrid-content">{{ 'licence.by_on'|trans({'%name%': assessment.assessorLabel, '%date%': assessment.assessedAt|format_date('medium')}) }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.notes'|trans }}</div>
+                        <div class="datagrid-content">{{ assessment.notes|nl2br }}</div>
+                    </div>
+                    </div>
+                </twig:Ui:Card>
+            {% endif %}
+
+            {% if decision %}
+                <twig:Ui:Card title="{{ 'licence.decision.title'|trans }}" class="card mb-3">
+                    <div class="datagrid">
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.decision'|trans }}</div>
+                        <div class="datagrid-content">{{ (decision.approved ? 'status.approved' : 'status.rejected')|trans }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.decided_by'|trans }}</div>
+                        <div class="datagrid-content">{{ 'licence.by_on'|trans({'%name%': decision.decidedByLabel, '%date%': decision.decidedAt|format_date('medium')}) }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.field.reason'|trans }}</div>
+                        <div class="datagrid-content">{{ decision.reason|nl2br }}</div>
+                    </div>
+                    </div>
+                </twig:Ui:Card>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-5">
+            <twig:Ui:Card title="{{ 'licence.next.title'|trans }}" class="card mb-3">
+                {% if stage == 'draft' %}
+                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'submit'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
+                        <button type="submit" class="btn btn-primary">{{ 'licence.action.submit'|trans }}</button>
+                    </form>
+                {% elseif stage == 'submitted' %}
+                    <p class="text-secondary">{{ 'licence.next.assess'|trans }}</p>
+                {% elseif stage == 'assessed' %}
+                    {% if assessedByMe %}
+                        <twig:Ui:Alert type="info" icon="tabler:info-circle">{{ 'licence.next.other_approver'|trans }}</twig:Ui:Alert>
+                    {% elseif not assessment.recommended %}
+                        <twig:Ui:Alert type="warning" icon="tabler:alert-triangle">{{ 'licence.next.not_recommended'|trans }}</twig:Ui:Alert>
+                    {% endif %}
+                {% elseif stage == 'approved' %}
+                    {% if type.paymentRequiredBeforeIssue and not paid %}
+                        <p class="mb-0">{{ (invoice ? 'licence.next.awaiting_payment' : 'licence.next.invoice_first')|trans }}</p>
+                    {% else %}
+                        <p>{{ 'licence.next.issue'|trans }}</p>
+                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'issue'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
+                        <button type="submit" class="btn btn-primary">{{ 'licence.action.issue'|trans }}</button>
+                    </form>
+                    {% endif %}
+                {% elseif licence %}
+                    <p>{{ 'licence.next.done'|trans({'%number%': licence.number}) }}</p>
+                    <a class="btn btn-primary" href="{{ path('_licensing_licence_view', {id: licence.id}) }}">{{ 'licence.action.open'|trans }}</a>
+                {% else %}
+                    <p class="mb-0">{{ 'licence.next.closed'|trans }}</p>
+                {% endif %}
+
+                {% if form %}
+                    {{ form_start(form) }}
+                    {{ form_errors(form) }}
+                    {{ form_rest(form) }}
+                    <button type="submit" class="btn btn-primary">{{ (stage == 'submitted' ? 'licence.action.assess' : 'licence.action.decide')|trans }}</button>
+                    {{ form_end(form) }}
+                {% endif %}
+            </twig:Ui:Card>
+
+            {% if assessment and (invoice or stage in ['assessed', 'approved']) %}
+                <twig:Ui:Card title="{{ 'label.invoice'|trans }}" class="card mb-3">
+                    {% if invoice %}
+                        <div class="datagrid">
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'document_verification.number'|trans }}</div>
+                        <div class="datagrid-content"><a href="{{ path('_invoices_view', {id: invoice.id}) }}">{{ invoice.invoiceId }}</a></div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'label.status'|trans }}</div>
+                        <div class="datagrid-content">{{ invoice_label(invoice.status) }}</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'invoice.balance'|trans }}</div>
+                        <div class="datagrid-content">{{ invoice.balance|formatCurrency(invoice.currency) }}</div>
+                    </div>
+                        </div>
+                        {% if invoice.status.value in ['pending', 'overdue'] %}
+                            <a class="btn btn-outline-primary mt-3" href="{{ path('_payments_create', {uuid: invoice.uuid}) }}">{{ 'licence.action.record_payment'|trans }}</a>
+                        {% endif %}
+                        {% for payment in unconfirmed %}
+                            <twig:Ui:Alert type="warning" icon="tabler:alert-triangle" class="mt-3 mb-0">
+                                {{ 'licence.payment.unconfirmed'|trans({'%amount%': payment.totalAmount|formatCurrency(payment.currencyCode)}) }}
+                                <a class="alert-link" href="{{ path('_licensing_payment_view', {id: payment.id}) }}">{{ 'licence.action.confirm_payment'|trans }}</a>
+                            </twig:Ui:Alert>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-secondary">{{ 'licence.next.not_invoiced'|trans }}</p>
+                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'invoice'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
+                        <button type="submit" class="btn btn-outline-primary">{{ 'licence.action.invoice'|trans }}</button>
+                    </form>
+                    {% endif %}
+                </twig:Ui:Card>
+            {% endif %}
+
+            {% if stage in ['draft', 'submitted', 'assessed'] %}
+                <button type="button" class="btn btn-ghost-danger" data-bs-toggle="modal" data-bs-target="#withdraw-modal">{{ 'licence.action.withdraw'|trans }}</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if stage in ['draft', 'submitted', 'assessed'] %}
+    <twig:Ui:Modal id="withdraw-modal" title="{{ 'licence.action.withdraw'|trans }}" status="danger" :centered="true">
+        <p class="mb-0">{{ 'licence.withdraw.confirm'|trans }}</p>
+
+        <twig:block name="footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">{{ 'action.cancel'|trans }}</button>
+                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'withdraw'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
+                        <button type="submit" class="btn btn-danger">{{ 'licence.action.withdraw'|trans }}</button>
+                    </form>
+        </twig:block>
+    </twig:Ui:Modal>
+{% endif %}
+{% endblock content %}

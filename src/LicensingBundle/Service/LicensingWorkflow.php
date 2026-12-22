@@ -19,6 +19,7 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SolidInvoice\ClientBundle\Entity\Client;
+use SolidInvoice\FinanceBundle\Repository\PaymentVerificationRepository;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
@@ -55,6 +56,7 @@ final readonly class LicensingWorkflow
         private SeparationOfDuties $separation,
         private LicenceInvoicer $invoicer,
         private DocumentIssuer $documents,
+        private PaymentVerificationRepository $verifications,
         private ClockInterface $clock,
     ) {
     }
@@ -63,6 +65,11 @@ final readonly class LicensingWorkflow
     {
         if (! $type->isActive()) {
             throw LicensingException::because('This licence type is no longer offered.');
+        }
+
+        // The invoice is raised in the client's currency, so a tariff in another one would be charged at face value.
+        if ($client->getCurrency()->getCode() !== $type->getCurrency()) {
+            throw LicensingException::because(sprintf('This client is billed in %s, but the licence type is priced in %s.', $client->getCurrency()->getCode(), $type->getCurrency()));
         }
 
         if ($renews instanceof Licence && ($renews->getClient() !== $client || $renews->getLicenceType() !== $type)) {
@@ -87,6 +94,7 @@ final readonly class LicensingWorkflow
     public function submit(LicenceApplication $application, Actor $by): void
     {
         $this->transaction->run(function () use ($application, $by): void {
+            $this->lock($application);
             $application->transition(ApplicationStatus::Submitted, [ApplicationStatus::Draft], $this->now());
             $this->entityManager->flush();
             $this->audit->record('application.submitted', 'LicenceApplication', $application->getNumber(), $by);
@@ -96,6 +104,7 @@ final readonly class LicensingWorkflow
     public function withdraw(LicenceApplication $application, Actor $by): void
     {
         $this->transaction->run(function () use ($application, $by): void {
+            $this->lock($application);
             $application->transition(ApplicationStatus::Withdrawn, [ApplicationStatus::Draft, ApplicationStatus::Submitted, ApplicationStatus::Assessed]);
             $this->entityManager->flush();
             $this->audit->record('application.withdrawn', 'LicenceApplication', $application->getNumber(), $by);
@@ -117,6 +126,7 @@ final readonly class LicensingWorkflow
         }
 
         return $this->transaction->run(function () use ($application, $verifiedUnits, $recommended, $notes, $assessor): Assessment {
+            $this->lock($application);
             $application->transition(ApplicationStatus::Assessed, [ApplicationStatus::Submitted]);
 
             $type = $application->getLicenceType();
@@ -138,6 +148,7 @@ final readonly class LicensingWorkflow
     public function invoice(LicenceApplication $application, Actor $by): void
     {
         $this->transaction->run(function () use ($application, $by): void {
+            $this->lock($application);
             $assessment = $this->assessmentOf($application);
 
             if (! \in_array($application->getStatus(), [ApplicationStatus::Assessed, ApplicationStatus::Approved], true)) {
@@ -158,6 +169,7 @@ final readonly class LicensingWorkflow
         }
 
         return $this->transaction->run(function () use ($application, $approve, $reason, $approver): Decision {
+            $this->lock($application);
             $assessment = $this->assessmentOf($application);
             $this->separation->assertDifferent(new Actor($assessment->getAssessorId(), 'assessor'), $approver, 'approve a licence application you assessed');
 
@@ -179,7 +191,7 @@ final readonly class LicensingWorkflow
     public function issue(LicenceApplication $application, Actor $issuer): Licence
     {
         return $this->transaction->run(function () use ($application, $issuer): Licence {
-            $this->entityManager->refresh($application, LockMode::PESSIMISTIC_WRITE);
+            $this->lock($application);
 
             if (ApplicationStatus::Approved !== $application->getStatus()) {
                 throw LicensingException::because(sprintf('Application %s is %s: only an approved application can be issued a licence.', $application->getNumber(), $application->getStatus()->value));
@@ -195,9 +207,14 @@ final readonly class LicensingWorkflow
                 // Locked so that a reversal cannot reopen the invoice while the licence is being issued.
                 $this->entityManager->refresh($invoice, LockMode::PESSIMISTIC_WRITE);
 
-                // Full payment only: a part payment, however large, never releases a licence.
-                if (InvoiceStatus::Paid !== $invoice->getStatus() || ! $invoice->getBalance()->isZero()) {
+                // Full payment only: a part payment, however large, never releases a licence. Overpaying leaves a negative balance.
+                if (InvoiceStatus::Paid !== $invoice->getStatus() || $invoice->getBalance()->isPositive()) {
                     throw LicensingException::because('This licence type requires payment in full before issue, and the invoice is not fully paid.');
+                }
+
+                // Recording a payment marks the invoice paid, but only a confirmed one is known to have arrived.
+                if ([] !== $this->verifications->findUnconfirmedPayments($invoice)) {
+                    throw LicensingException::because('The invoice shows as paid, but a payment on it has not been confirmed yet.');
                 }
             }
 
@@ -245,6 +262,7 @@ final readonly class LicensingWorkflow
         }
 
         $this->transaction->run(function () use ($licence, $reason, $by): void {
+            $this->entityManager->refresh($licence, LockMode::PESSIMISTIC_WRITE);
             $licence->markStatus(LicenceStatus::Revoked);
             $this->entityManager->flush();
             $this->audit->record('licence.revoked', 'Licence', $licence->getNumber(), $by, ['reason' => $reason]);
@@ -284,6 +302,12 @@ final readonly class LicensingWorkflow
         }
 
         return $assessment;
+    }
+
+    /** Two people, or one double click, must not act on the same application at once. */
+    private function lock(LicenceApplication $application): void
+    {
+        $this->entityManager->refresh($application, LockMode::PESSIMISTIC_WRITE);
     }
 
     private function now(): DateTimeImmutable

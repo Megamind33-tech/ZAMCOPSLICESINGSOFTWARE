@@ -137,6 +137,19 @@ class LicenceType implements TenantAwareInterface
         $this->active = false;
     }
 
+    public function activate(): void
+    {
+        $this->active = true;
+    }
+
+    public function describe(string $name, string $unitLabel, int $validityMonths, bool $paymentRequiredBeforeIssue): void
+    {
+        $this->name = $name;
+        $this->unitLabel = $unitLabel;
+        $this->validityMonths = $validityMonths;
+        $this->paymentRequiredBeforeIssue = $paymentRequiredBeforeIssue;
+    }
+
     public function reprice(BigInteger $baseFee, BigInteger $unitFee): void
     {
         // Existing applications keep the fee they were quoted: it is snapshotted on the assessment.

@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Enum;
 
-enum ApplicationStatus: string
+use SolidInvoice\CoreBundle\Enum\HasStatusLabel;
+use SolidInvoice\CoreBundle\Enum\StatusVariant;
+
+enum ApplicationStatus: string implements HasStatusLabel
 {
     case Draft = 'draft';
     case Submitted = 'submitted';
@@ -22,4 +25,22 @@ enum ApplicationStatus: string
     case Rejected = 'rejected';
     case Issued = 'issued';
     case Withdrawn = 'withdrawn';
+
+    public function getLabel(): string
+    {
+        return 'status.' . $this->value;
+    }
+
+    public function getVariant(): StatusVariant
+    {
+        return match ($this) {
+            self::Draft => StatusVariant::Neutral,
+            self::Submitted => StatusVariant::Info,
+            self::Assessed => StatusVariant::Info,
+            self::Approved => StatusVariant::Success,
+            self::Rejected => StatusVariant::Danger,
+            self::Issued => StatusVariant::Success,
+            self::Withdrawn => StatusVariant::Neutral,
+        };
+    }
 }

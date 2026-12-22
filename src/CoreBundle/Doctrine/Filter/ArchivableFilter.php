@@ -74,6 +74,16 @@ class ArchivableFilter extends SQLFilter
         return $query;
     }
 
+    /**
+     * The same, for a grid whose own rows can never be archived (a payment, a licence).
+     */
+    public static function suspendForPermanentRecords(EntityManagerInterface $entityManager, Query $query): Query
+    {
+        return $query
+            ->beforeQuery(static fn () => $entityManager->getFilters()->suspend('archivable'))
+            ->afterQuery(static fn () => $entityManager->getFilters()->restore('archivable'));
+    }
+
     private static function notArchivedCondition(string $alias): string
     {
         return sprintf('(%1$s.archived IS NULL OR %1$s.archived = :archivableFilterNotArchived)', $alias);

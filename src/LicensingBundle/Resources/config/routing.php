@@ -11,8 +11,16 @@ declare(strict_types=1);
  * with this source code in the file LICENSE.
  */
 
+use SolidInvoice\LicensingBundle\Action\AdvanceApplication;
+use SolidInvoice\LicensingBundle\Action\ConfirmPayment;
 use SolidInvoice\LicensingBundle\Action\DownloadDocument;
+use SolidInvoice\LicensingBundle\Action\EditLicenceType;
+use SolidInvoice\LicensingBundle\Action\ListRecords;
+use SolidInvoice\LicensingBundle\Action\NewApplication;
+use SolidInvoice\LicensingBundle\Action\RevokeLicence;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
+use SolidInvoice\LicensingBundle\Action\ViewApplication;
+use SolidInvoice\LicensingBundle\Action\ViewLicence;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
@@ -27,4 +35,74 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_document_download', '/licensing/documents/{id}')
         ->controller(DownloadDocument::class)
         ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_applications', '/licensing/applications')
+        ->controller(ListRecords::class)
+        ->defaults(['grid' => 'licensing_applications_grid', 'title' => 'licence.menu.applications', 'intro' => 'licence.intro.applications', 'create' => '_licensing_application_new', 'createLabel' => 'licence.application.new'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_application_new', '/licensing/applications/new')
+        ->controller(NewApplication::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_application_view', '/licensing/applications/{id}')
+        ->controller(ViewApplication::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_application_step', '/licensing/applications/{id}/{step}')
+        ->controller(AdvanceApplication::class)
+        ->methods([Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_licences', '/licensing/licences')
+        ->controller(ListRecords::class)
+        ->defaults(['grid' => 'licensing_licences_grid', 'title' => 'licence.menu.licences', 'intro' => 'licence.intro.licences'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_licence_view', '/licensing/licences/{id}')
+        ->controller(ViewLicence::class)
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_licence_revoke', '/licensing/licences/{id}/revoke')
+        ->controller(RevokeLicence::class)
+        ->methods([Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_payments', '/licensing/payments')
+        ->controller(ListRecords::class)
+        ->defaults(['grid' => 'licensing_payments_grid', 'title' => 'licence.menu.payments', 'intro' => 'licence.intro.payments'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_payment_view', '/licensing/payments/{id}')
+        ->controller(ConfirmPayment::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_documents', '/licensing/documents')
+        ->controller(ListRecords::class)
+        ->defaults(['grid' => 'licensing_documents_grid', 'title' => 'licence.menu.documents', 'intro' => 'licence.intro.documents'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_types', '/licensing/types')
+        ->controller(ListRecords::class)
+        ->defaults(['grid' => 'licensing_types_grid', 'title' => 'licence.menu.types', 'intro' => 'licence.intro.types', 'create' => '_licensing_type_add', 'createLabel' => 'licence.type.new'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_type_add', '/licensing/types/new')
+        ->controller(EditLicenceType::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_type_edit', '/licensing/types/{id}')
+        ->controller(EditLicenceType::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
 };

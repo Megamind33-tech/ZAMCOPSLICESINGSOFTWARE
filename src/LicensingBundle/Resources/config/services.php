@@ -29,5 +29,5 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services
         ->load(SolidInvoiceLicensingBundle::NAMESPACE . '\\', dirname(__DIR__, 2))
-        ->exclude(dirname(__DIR__, 2) . '/{DependencyInjection,Entity,Enum,Exception,Model,Resources,Tests}');
+        ->exclude(dirname(__DIR__, 2) . '/{Action/Concerns,DependencyInjection,Entity,Enum,Exception,Model,Resources,Tests}');
 };

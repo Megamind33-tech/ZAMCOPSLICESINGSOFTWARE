@@ -26,6 +26,7 @@ enum MenuPriority: int
 {
     case PRIORITY_DASHBOARD = 100;
     case PRIORITY_CLIENT = 90;
+    case PRIORITY_LICENSING = 85;
     case PRIORITY_INVOICE = 80;
     case PRIORITY_RECURRING_INVOICE = 70;
     case PRIORITY_QUOTE = 60;

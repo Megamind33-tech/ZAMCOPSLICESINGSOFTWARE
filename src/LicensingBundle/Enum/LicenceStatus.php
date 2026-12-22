@@ -13,11 +13,30 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Enum;
 
-enum LicenceStatus: string
+use SolidInvoice\CoreBundle\Enum\HasStatusLabel;
+use SolidInvoice\CoreBundle\Enum\StatusVariant;
+
+enum LicenceStatus: string implements HasStatusLabel
 {
     case Active = 'active';
     case Suspended = 'suspended';
     case Revoked = 'revoked';
     case Expired = 'expired';
     case Renewed = 'renewed';
+
+    public function getLabel(): string
+    {
+        return 'status.' . $this->value;
+    }
+
+    public function getVariant(): StatusVariant
+    {
+        return match ($this) {
+            self::Active => StatusVariant::Success,
+            self::Suspended => StatusVariant::Warning,
+            self::Revoked => StatusVariant::Danger,
+            self::Expired => StatusVariant::Neutral,
+            self::Renewed => StatusVariant::Info,
+        };
+    }
 }

@@ -1,0 +1,36 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% block title %}{{ type ? 'licence.type.edit'|trans({'%name%': type.name}) : 'licence.type.new'|trans }}{% endblock title %}
+
+{% block page_title %}
+    <h1 class="page-title">{{ type ? 'licence.type.edit'|trans({'%name%': type.name}) : 'licence.type.new'|trans }}</h1>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <twig:Ui:Card>
+            {% if type %}
+                <p class="text-secondary">{{ 'licence.type.change_note'|trans }}</p>
+            {% endif %}
+            {{ form_start(form) }}
+            {{ form_errors(form) }}
+            {{ form_rest(form) }}
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a href="{{ path('_licensing_types') }}" class="btn btn-ghost">{{ 'action.cancel'|trans }}</a>
+                <button type="submit" class="btn btn-primary">{{ 'action.save'|trans }}</button>
+            </div>
+            {{ form_end(form) }}
+        </twig:Ui:Card>
+    </div>
+</div>
+{% endblock %}

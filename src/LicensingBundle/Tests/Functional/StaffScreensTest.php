@@ -1,0 +1,405 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of SolidInvoice project.
+ *
+ * (c) Pierre du Plessis <open-source@solidworx.co>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace SolidInvoice\LicensingBundle\Tests\Functional;
+
+use Brick\Math\BigInteger;
+use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
+use ReflectionProperty;
+use SolidInvoice\ClientBundle\Entity\Client;
+use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
+use SolidInvoice\CoreBundle\Company\CompanySelector;
+use SolidInvoice\CoreBundle\Test\Factory\CompanyFactory;
+use SolidInvoice\FinanceBundle\Service\InvoiceSettlement;
+use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
+use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
+use SolidInvoice\LicensingBundle\Entity\Licence;
+use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
+use SolidInvoice\LicensingBundle\Entity\LicenceType;
+use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
+use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
+use SolidInvoice\PaymentBundle\Entity\Payment;
+use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
+use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
+use SolidInvoice\UserBundle\Entity\User;
+use SolidInvoice\UserBundle\Test\Factory\UserFactory;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Tester\ApplicationTester;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use function method_exists;
+use function trim;
+
+#[Group('functional')]
+final class StaffScreensTest extends WebTestCase
+{
+    use EnsureApplicationInstalled;
+
+    private KernelBrowser $browser;
+
+    private EntityManagerInterface $em;
+
+    private User $clerk;
+
+    private User $approver;
+
+    private Client $client;
+
+    protected function setUp(): void
+    {
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient();
+        $this->browser->disableReboot();
+        $this->clerk = UserFactory::createOne(['companies' => [$this->company], 'firstName' => 'Chanda', 'lastName' => 'Mwale']);
+        $this->approver = UserFactory::createOne(['companies' => [$this->company], 'firstName' => 'Bwalya', 'lastName' => 'Phiri']);
+        self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'USD', 'name' => 'Mosi Lodge', 'archived' => null]);
+        $this->browser->loginUser($this->clerk);
+    }
+
+    public function testAnApplicationGoesFromTheFormToAnIssuedLicence(): void
+    {
+        $application = $this->apply($this->licenceType(paymentFirst: true), 4);
+        self::assertSame(ApplicationStatus::Submitted, $this->reload($application)->getStatus());
+
+        $this->assess($application, 3);
+        self::assertSelectorTextContains('body', 'someone else must approve or reject it');
+        self::assertSelectorNotExists('textarea[name="decision[reason]"]');
+
+        $this->press('Create invoice');
+        $invoice = $this->reload($application)->getInvoice();
+        self::assertInstanceOf(Invoice::class, $invoice);
+        // 100.00 base plus 3 verified venues at 50.00.
+        self::assertSame('25000', (string) $invoice->getTotal()->toBigInteger());
+
+        $this->approve($application);
+        self::assertSelectorTextContains('body', 'once the invoice is paid in full');
+        self::assertSelectorNotExists('form[action$="/issue"]');
+
+        $payment = $this->recordPayment($invoice);
+        $this->open('/licensing/payments');
+        self::assertSelectorTextContains('body', 'Mosi Lodge');
+
+        // Paid as far as the invoice goes, but nobody has checked that the money arrived.
+        $this->open($this->pathOf($application));
+        self::assertSelectorTextContains('body', 'has not been confirmed');
+        self::assertSelectorNotExists('form[action$="/issue"]');
+
+        $this->browser->clickLink('Confirm payment');
+        $this->browser->submitForm('Confirm and issue receipt', ['confirm_payment[method]' => '0', 'confirm_payment[evidence]' => 'STMT-77']);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('body', 'Download receipt ZAM-RCT-000001');
+        self::assertSelectorTextContains('body', 'Bwalya Phiri');
+        $this->open('/licensing/payments/' . $payment->getId()?->toBase58());
+        self::assertSelectorNotExists('input[name="confirm_payment[evidence]"]');
+
+        $this->open($this->pathOf($application));
+        $this->press('Issue licence');
+        self::assertSelectorTextContains('h1.doc-view-title', 'ZAM-LIC-000001');
+        self::assertSelectorTextContains('body', '3 × venue');
+
+        $this->browser->clickLink('Download PDF');
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        self::assertStringStartsWith('%PDF', (string) $this->browser->getResponse()->getContent());
+
+        foreach (['/licensing/applications' => 'ZAM-APP-000001', '/licensing/licences' => 'ZAM-LIC-000001', '/licensing/documents' => 'ZAM-RCT-000001', '/licensing/types' => 'Public Performance'] as $path => $text) {
+            $this->open($path);
+            self::assertSelectorTextContains('body', $text);
+        }
+    }
+
+    public function testAnUnconfirmedPaymentCannotReleaseALicenceEvenByPostingDirectly(): void
+    {
+        $application = $this->apply($this->licenceType(paymentFirst: true), 1);
+        $this->assess($application, 1);
+        $this->press('Create invoice');
+        $this->approve($application);
+        $invoice = $this->reload($application)->getInvoice();
+        self::assertInstanceOf(Invoice::class, $invoice);
+        $this->recordPayment($invoice);
+
+        // The page offers no button, so borrow the token from another application's page.
+        $other = $this->apply($application->getLicenceType(), 1);
+        self::assertNotSame($other->getNumber(), $application->getNumber());
+        $token = $this->token();
+        $this->browser->request(Request::METHOD_POST, $this->pathOf($application) . '/issue', ['_token' => $token]);
+        $this->browser->followRedirect();
+
+        self::assertSelectorTextContains('.alert-danger', 'has not been confirmed yet');
+        self::assertCount(0, $this->em->getRepository(Licence::class)->findAll());
+
+        // The client paid 250.00 for a 150.00 fee: once confirmed, overpaying must not block the licence.
+        $this->browser->clickLink('Confirm payment');
+        $this->browser->submitForm('Confirm and issue receipt', ['confirm_payment[method]' => '1', 'confirm_payment[evidence]' => 'Slip 9']);
+        $this->open($this->pathOf($application));
+        $this->press('Issue licence');
+        self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
+    }
+
+    public function testAnApplicationTheAssessorAdvisedAgainstCanOnlyBeRejected(): void
+    {
+        $application = $this->apply($this->licenceType(), 1);
+        $this->assess($application, 1, recommended: false);
+
+        $this->browser->loginUser($this->approver);
+        $crawler = $this->open($this->pathOf($application));
+        self::assertCount(1, $crawler->filter('input[name="decision[approve]"]'));
+
+        $this->browser->submitForm('Save decision', ['decision[approve]' => '0', 'decision[reason]' => 'No premises']);
+        $this->browser->followRedirect();
+        self::assertSame(ApplicationStatus::Rejected, $this->reload($application)->getStatus());
+        self::assertSelectorTextContains('body', 'No premises');
+    }
+
+    public function testALicenceIsRenewedAndRevoked(): void
+    {
+        $licence = $this->issued();
+        $this->browser->clickLink('Renew');
+        self::assertSelectorNotExists('[name="application[client]"]');
+        $this->browser->submitForm('Send renewal for assessment', ['application[units]' => '2']);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('body', 'ZAM-APP-000002');
+        self::assertSelectorTextContains('body', $licence->getNumber());
+
+        $this->open('/licensing/licences/' . $licence->getId()?->toBase58());
+        $this->browser->submit($this->browser->getCrawler()->filter('form[action$="/revoke"]')->form(['reason' => 'Terms broken']));
+        $this->browser->followRedirect();
+        self::assertSame(LicenceStatus::Revoked, $this->reload($licence)->getStatus());
+        self::assertSelectorNotExists('#revoke-modal');
+    }
+
+    public function testAWithdrawnApplicationIsClosed(): void
+    {
+        $application = $this->apply($this->licenceType(), 1);
+        $this->press('Withdraw application');
+
+        self::assertSame(ApplicationStatus::Withdrawn, $this->reload($application)->getStatus());
+        self::assertSelectorTextContains('body', 'This application is closed');
+    }
+
+    public function testStepsNeedAValidToken(): void
+    {
+        $application = $this->apply($this->licenceType(), 1);
+        $this->browser->request(Request::METHOD_POST, $this->pathOf($application) . '/withdraw', ['_token' => 'nope']);
+
+        self::assertSame(ApplicationStatus::Submitted, $this->reload($application)->getStatus());
+    }
+
+    public function testLicenceTypesAreAddedAndRepriced(): void
+    {
+        $this->open('/licensing/types/new');
+        $fields = [
+            'licence_type[code]' => 'brd',
+            'licence_type[name]' => 'Broadcasting',
+            'licence_type[base_fee]' => '1500.50',
+            'licence_type[unit_fee]' => '0',
+            'licence_type[unit_label]' => 'station',
+            'licence_type[validity_months]' => '12',
+        ];
+        $this->browser->submitForm('Save', $fields);
+        self::assertResponseRedirects('/licensing/types');
+
+        $type = $this->em->getRepository(LicenceType::class)->findOneBy(['code' => 'BRD']);
+        self::assertInstanceOf(LicenceType::class, $type);
+        self::assertSame('150050', (string) $this->reload($type)->getBaseFee());
+        self::assertTrue($type->isPaymentRequiredBeforeIssue());
+
+        $this->open('/licensing/types/new');
+        $this->browser->submitForm('Save', $fields);
+        self::assertSelectorTextContains('body', 'already uses this code');
+
+        $this->open('/licensing/types/' . $type->getId()?->toBase58());
+        self::assertInputValueSame('licence_type[base_fee]', '1500.50');
+        $this->browser->submitForm('Save', ['licence_type[base_fee]' => '-1']);
+        self::assertSelectorTextContains('body', 'A fee cannot be negative');
+        $this->browser->submitForm('Save', ['licence_type[base_fee]' => '2000', 'licence_type[active]' => false]);
+        self::assertResponseRedirects('/licensing/types');
+        self::assertSame('200000', (string) $this->reload($type)->getBaseFee());
+        self::assertFalse($this->reload($type)->isActive());
+    }
+
+    public function testAClientBilledInAnotherCurrencyIsRefused(): void
+    {
+        $this->client->setCurrencyCode('ZMW');
+        $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'ZMW', 'archived' => null]);
+        $this->submitApplication($this->licenceType(), 1);
+
+        self::assertSelectorTextContains('body', 'This client is billed in ZMW');
+        self::assertCount(0, $this->em->getRepository(LicenceApplication::class)->findAll());
+    }
+
+    public function testAnotherCompanysRecordsAreNotFound(): void
+    {
+        $licence = $this->issued();
+        self::getContainer()->get('security.token_storage')->setToken(null);
+        $other = CompanyFactory::createOne();
+        $this->browser->loginUser(UserFactory::createOne(['companies' => [$other]]));
+        $this->browser->enableReboot();
+
+        foreach (['/licensing/licences/' . $licence->getId()?->toBase58(), $this->pathOf($licence->getApplication())] as $path) {
+            $this->browser->request(Request::METHOD_GET, $path);
+            self::assertResponseStatusCodeSame(404);
+        }
+    }
+
+    public function testVisitorsAreSentToTheLogin(): void
+    {
+        $this->browser->restart();
+
+        foreach (['applications', 'licences', 'payments', 'documents', 'types'] as $page) {
+            $this->browser->request(Request::METHOD_GET, '/licensing/' . $page);
+            self::assertResponseRedirects();
+            self::assertStringContainsString('/login', (string) $this->browser->getResponse()->headers->get('Location'));
+        }
+    }
+
+    public function testTheNightlyCommandExpiresOldLicences(): void
+    {
+        $licence = $this->reload($this->issued());
+        new ReflectionProperty($licence, 'validUntil')->setValue($licence, new DateTimeImmutable('yesterday'));
+        $this->em->flush();
+
+        \assert(self::$kernel !== null);
+        $application = new Application(self::$kernel);
+        $application->setAutoExit(false);
+        $tester = new ApplicationTester($application);
+        $tester->run(['command' => 'zamcops:licences:expire']);
+
+        self::assertStringContainsString('Marked 1 licence(s) as expired', $tester->getDisplay());
+        self::assertCount(1, $this->em->getRepository(Licence::class)->findBy(['status' => LicenceStatus::Expired]));
+        self::assertCount(1, $this->em->getRepository(IssuedDocument::class)->findAll());
+    }
+
+    private function licenceType(bool $paymentFirst = false): LicenceType
+    {
+        $type = new LicenceType('PUB', 'Public Performance', 'USD', BigInteger::of(10000), BigInteger::of(5000), 12, 'venue', $paymentFirst);
+        $this->em->persist($type);
+        $this->em->flush();
+
+        return $type;
+    }
+
+    private function submitApplication(LicenceType $type, int $units): void
+    {
+        $form = $this->open('/licensing/applications/new')->selectButton('Send for assessment')->form();
+        $form->disableValidation();
+        $form->setValues([
+            'application[client]' => (string) $this->client->getId(),
+            'application[type]' => (string) $type->getId(),
+            'application[units]' => (string) $units,
+        ]);
+        $this->browser->submit($form);
+    }
+
+    private function apply(LicenceType $type, int $units): LicenceApplication
+    {
+        $this->submitApplication($type, $units);
+        self::assertResponseRedirects();
+        $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        $application = $this->em->getRepository(LicenceApplication::class)->findOneBy([], ['number' => 'DESC']);
+        self::assertInstanceOf(LicenceApplication::class, $application);
+
+        return $application;
+    }
+
+    private function assess(LicenceApplication $application, int $units, bool $recommended = true): void
+    {
+        $this->open($this->pathOf($application));
+        $this->browser->submitForm('Save assessment', ['assessment[verified_units]' => (string) $units, 'assessment[recommended]' => $recommended ? '1' : '0', 'assessment[notes]' => 'Visited']);
+        $this->browser->followRedirect();
+        self::assertSame(ApplicationStatus::Assessed, $this->reload($application)->getStatus());
+    }
+
+    private function approve(LicenceApplication $application): void
+    {
+        $this->browser->loginUser($this->approver);
+        $this->open($this->pathOf($application));
+        $this->browser->submitForm('Save decision', ['decision[approve]' => '1', 'decision[reason]' => 'Meets criteria']);
+        $this->browser->followRedirect();
+        self::assertSame(ApplicationStatus::Approved, $this->reload($application)->getStatus());
+    }
+
+    private function issued(): Licence
+    {
+        $application = $this->apply($this->licenceType(), 1);
+        $this->assess($application, 1);
+        $this->approve($application);
+        $this->press('Issue licence');
+        $licence = $this->em->getRepository(Licence::class)->findOneBy(['application' => $application]);
+        self::assertInstanceOf(Licence::class, $licence);
+
+        return $licence;
+    }
+
+    private function recordPayment(Invoice $invoice): Payment
+    {
+        $invoice = $this->reload($invoice);
+        $payment = PaymentFactory::createOne(['company' => $invoice->getCompany(), 'client' => $invoice->getClient(), 'invoice' => $invoice, 'totalAmount' => 25000, 'currencyCode' => 'USD', 'status' => PaymentStatus::Captured, 'completed' => new DateTimeImmutable()]);
+        self::getContainer()->get(InvoiceSettlement::class)->refresh($invoice);
+
+        return $payment;
+    }
+
+    /**
+     * Every request starts with an empty entity manager, so what it changed has to be read again.
+     *
+     * @template T of object
+     *
+     * @param T $entity
+     *
+     * @return T
+     */
+    private function reload(object $entity): object
+    {
+        \assert(method_exists($entity, 'getId'));
+        $id = $entity->getId();
+        $this->em->clear();
+        $fresh = $this->em->find($entity::class, $id);
+        self::assertInstanceOf($entity::class, $fresh);
+
+        return $fresh;
+    }
+
+    private function press(string $button): void
+    {
+        // A dialog's own button repeats the text of the one that opens it.
+        $this->browser->submit($this->browser->getCrawler()->filter('form button')->reduce(static fn (Crawler $node): bool => trim($node->text()) === $button)->form());
+        $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+    }
+
+    private function open(string $path): Crawler
+    {
+        $crawler = $this->browser->request(Request::METHOD_GET, $path);
+        self::assertResponseIsSuccessful();
+
+        return $crawler;
+    }
+
+    private function token(): string
+    {
+        return (string) $this->browser->getCrawler()->filter('form[action$="/withdraw"] input[name="_token"]')->attr('value');
+    }
+
+    private function pathOf(LicenceApplication $application): string
+    {
+        return '/licensing/applications/' . $application->getId()?->toBase58();
+    }
+}

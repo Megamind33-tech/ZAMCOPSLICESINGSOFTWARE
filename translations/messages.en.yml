@@ -1259,6 +1259,147 @@ layout:
     profile: Profile
     sponsor: 'Sponsor'
     unsplash_credit: 'Download free do whatever you want high-resolution photos from Julian Zett'
+licence:
+    action:
+        assess: 'Save assessment'
+        confirm_payment: 'Confirm payment'
+        decide: 'Save decision'
+        download: 'Download PDF'
+        invoice: 'Create invoice'
+        issue: 'Issue licence'
+        open: 'Open licence'
+        record_payment: 'Record payment'
+        renew: 'Renew'
+        revoke: 'Revoke licence'
+        submit: 'Send for assessment'
+        verify: 'Public check'
+        withdraw: 'Withdraw application'
+    application:
+        choose_type: 'Choose a licence type'
+        details: 'Application'
+        new: 'New application'
+        submit: 'Send for assessment'
+        units_help: 'What the applicant says, for example the number of venues or vehicles. The assessor checks it.'
+    assessment:
+        not_recommend: 'Do not recommend'
+        recommend: 'Recommend'
+        title: 'Assessment'
+        units_help: 'What you confirmed. The fee is worked out from this number.'
+    by_on: '%name% on %date%'
+    decision:
+        approve: 'Approve'
+        reject: 'Reject'
+        title: 'Decision'
+    details: 'Licence'
+    empty:
+        applications:
+            description: 'Record an application to start assessing it.'
+            title: 'No applications yet'
+        documents:
+            description: 'Licences and official receipts are listed here once they are issued.'
+            title: 'No documents issued yet'
+        licences:
+            description: 'A licence appears here when an approved application is issued.'
+            title: 'No licences yet'
+        payments:
+            description: 'Payments you record on an invoice wait here until someone confirms them.'
+            title: 'No payments to confirm'
+        types:
+            description: 'Add the licences you offer, with their fees, before recording applications.'
+            title: 'No licence types yet'
+    field:
+        application_number: 'Application'
+        assessed_by: 'Assessed by'
+        decided_by: 'Decided by'
+        decision: 'Decision'
+        declared_units: 'Declared units'
+        fee: 'Licence fee'
+        issued_by: 'Issued by'
+        licence_number: 'Licence'
+        notes: 'Notes'
+        reason: 'Reason'
+        recommendation: 'Recommendation'
+        renews: 'Renewal of'
+        submitted_at: 'Submitted'
+        type: 'Licence type'
+        valid_from: 'Valid from'
+        valid_until: 'Valid until'
+        verified_units: 'Verified units'
+    flash:
+        applied: 'Application recorded and sent for assessment.'
+        approved: 'Application approved.'
+        assessed: 'Assessment saved.'
+        invalid_csrf: 'That page had expired. Please try again.'
+        invoiced: 'Invoice created.'
+        issued: 'Licence issued.'
+        payment_confirmed: 'Payment confirmed and receipt issued.'
+        refused: 'Not done: %reason%'
+        rejected: 'Application rejected.'
+        revoked: 'Licence revoked.'
+        submitted: 'Application sent for assessment.'
+        type_saved: 'Licence type saved.'
+        withdrawn: 'Application withdrawn.'
+    intro:
+        applications: 'From application to issued licence.'
+        documents: 'Every licence and official receipt, exactly as issued.'
+        licences: 'Issued licences and how long they are valid.'
+        payments: 'Check that the money arrived, then confirm it to issue the official receipt.'
+        types: 'What you license, what it costs and how long it lasts.'
+    menu:
+        applications: 'Applications'
+        documents: 'Issued documents'
+        licences: 'Licences'
+        main: 'Licensing'
+        payments: 'Payments to confirm'
+        types: 'Licence types'
+    next:
+        assess: 'Check the application, then record what you found.'
+        awaiting_payment: 'Approved. The licence can be issued once the invoice is paid in full and the payment is confirmed.'
+        closed: 'This application is closed.'
+        done: 'Licence %number% has been issued.'
+        invoice_first: 'Approved. This licence must be paid for first, so create the invoice.'
+        issue: 'Approved and ready. This creates the licence and its PDF.'
+        not_invoiced: 'The licence fee has not been invoiced yet.'
+        not_recommended: 'The assessor did not recommend this application, so it can only be rejected.'
+        other_approver: 'You assessed this application, so someone else must approve or reject it.'
+        title: 'Next step'
+    payment:
+        bank_statement: 'Seen on the bank statement'
+        confirmed: 'Payment confirmed'
+        confirmed_by: 'Confirmed by'
+        download_receipt: 'Download receipt %number%'
+        evidence: 'Evidence reference'
+        evidence_help: 'The statement line, deposit slip or transaction number that proves the money arrived.'
+        gateway_confirmed: 'Confirmed by the payment provider'
+        intro: 'Confirm only money you have seen arrive. This issues the official receipt and cannot be undone here.'
+        manual_evidence: 'Deposit slip or mobile money message checked'
+        method: 'How was it checked?'
+        not_confirmed: 'Not confirmed yet'
+        submit: 'Confirm and issue receipt'
+        unconfirmed: '%amount% was recorded but has not been confirmed.'
+    renew:
+        intro: 'Renewing the %type% licence of %client%, valid until %date%.'
+        submit: 'Send renewal for assessment'
+        title: 'Renew licence %number%'
+    revoke:
+        confirm: 'The licence stops being valid at once and the public check will say so. This cannot be undone.'
+    type:
+        active: 'Offered to new applicants'
+        base_fee: 'Base fee'
+        change_note: 'New fees apply to applications assessed from now on. Fees already assessed do not change.'
+        code: 'Code'
+        code_help: 'A short code such as PUB. It cannot be changed later.'
+        code_taken: 'Another licence type already uses this code.'
+        edit: 'Edit %name%'
+        new: 'New licence type'
+        payment_first: 'Must be paid in full before the licence is issued'
+        unit_fee: 'Fee per unit'
+        unit_label: 'Unit'
+        unit_label_help: 'What the fee per unit counts, for example venue or vehicle.'
+        validity_months: 'Valid for (months)'
+    units: '%count% × %label%'
+    withdraw:
+        confirm: 'The application is closed and cannot be reopened.'
 licensing:
     product:
         remove_branding:
@@ -2579,7 +2720,9 @@ settings:
 status:
     accepted: Accepted
     active: Active
+    approved: Approved
     archived: Archived
+    assessed: Assessed
     authorized: Authorized
     cancelled: Cancelled
     captured: Captured
@@ -2598,8 +2741,13 @@ status:
     paused: Paused
     pending: Pending
     refunded: Refunded
+    rejected: Rejected
+    renewed: Renewed
+    revoked: Revoked
+    submitted: Submitted
     suspended: Suspended
     unknown: Unknown
+    withdrawn: Withdrawn
 tax:
     category:
         exempt: Exempt
