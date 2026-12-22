@@ -2874,24 +2874,25 @@
                                     "excluded_http_codes": {
                                         "anyOf": [
                                             {
-                                                "$ref": "#/$defs/types/array_null_or_true",
-                                                "items": {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
                                                     "anyOf": [
                                                         {
-                                                            "$ref": "#/$defs/types/array_null_or_true",
+                                                            "$ref": "#/$defs/types/array_null",
                                                             "items": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
                                                         },
                                                         {
-                                                            "$ref": "#/$defs/types/object_null_or_true",
+                                                            "$ref": "#/$defs/types/object_null",
                                                             "additionalProperties": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
                                                         },
                                                         {
                                                             "type": [
-                                                                "string"
+                                                                "string",
+                                                                "boolean"
                                                             ]
                                                         }
                                                     ],
@@ -2899,28 +2900,12 @@
                                                 }
                                             },
                                             {
-                                                "$ref": "#/$defs/types/object_null_or_true",
-                                                "additionalProperties": {
-                                                    "anyOf": [
-                                                        {
-                                                            "$ref": "#/$defs/types/array_null_or_true",
-                                                            "items": {
-                                                                "$ref": "#/$defs/types/scalar"
-                                                            }
-                                                        },
-                                                        {
-                                                            "$ref": "#/$defs/types/object_null_or_true",
-                                                            "additionalProperties": {
-                                                                "$ref": "#/$defs/types/scalar"
-                                                            }
-                                                        },
-                                                        {
-                                                            "type": [
-                                                                "string"
-                                                            ]
-                                                        }
-                                                    ],
-                                                    "description": "Regular expressions matched against the url-decoded path info that restrict the exclusion of this status code. When empty, every response having that status code is excluded."
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "type": [
+                                                        "integer",
+                                                        "string"
+                                                    ]
                                                 }
                                             },
                                             {
@@ -2992,75 +2977,7 @@
                                         ]
                                     },
                                     "^excluded_http_code$": {
-                                        "anyOf": [
-                                            {
-                                                "anyOf": [
-                                                    {
-                                                        "$ref": "#/$defs/types/array_null_or_true",
-                                                        "items": {
-                                                            "$ref": "#/$defs/types/scalar"
-                                                        }
-                                                    },
-                                                    {
-                                                        "$ref": "#/$defs/types/object_null_or_true",
-                                                        "additionalProperties": {
-                                                            "$ref": "#/$defs/types/scalar"
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": [
-                                                            "string"
-                                                        ]
-                                                    }
-                                                ],
-                                                "description": "Regular expressions matched against the url-decoded path info that restrict the exclusion of this status code. When empty, every response having that status code is excluded."
-                                            },
-                                            {
-                                                "anyOf": [
-                                                    {
-                                                        "$ref": "#/$defs/types/array_null_or_true",
-                                                        "items": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "$ref": "#/$defs/types/array_null_or_true",
-                                                                    "items": {
-                                                                        "$ref": "#/$defs/types/scalar"
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "$ref": "#/$defs/types/object_null_or_true",
-                                                                    "additionalProperties": {
-                                                                        "$ref": "#/$defs/types/scalar"
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "type": [
-                                                                        "string"
-                                                                    ]
-                                                                }
-                                                            ],
-                                                            "description": "Regular expressions matched against the url-decoded path info that restrict the exclusion of this status code. When empty, every response having that status code is excluded."
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": [
-                                                            "integer",
-                                                            "string"
-                                                        ]
-                                                    }
-                                                ],
-                                                "description": "Maps HTTP status codes whose responses must not be profiled to regular expressions restricting each exclusion to matching path infos.",
-                                                "examples": [
-                                                    {
-                                                        "404": null,
-                                                        "400": [
-                                                            "^/foo",
-                                                            "^/bar"
-                                                        ]
-                                                    }
-                                                ]
-                                            }
-                                        ]
+                                        "$ref": "#/$defs/types/variable"
                                     }
                                 },
                                 "additionalProperties": false
@@ -4358,7 +4275,8 @@
                                                                         },
                                                                         {
                                                                             "type": [
-                                                                                "boolean"
+                                                                                "boolean",
+                                                                                "string"
                                                                             ]
                                                                         }
                                                                     ]
@@ -4788,7 +4706,8 @@
                                                                                     },
                                                                                     {
                                                                                         "type": [
-                                                                                            "boolean"
+                                                                                            "boolean",
+                                                                                            "string"
                                                                                         ]
                                                                                     }
                                                                                 ]
@@ -5475,13 +5394,26 @@
                                 "additionalProperties": {
                                     "anyOf": [
                                         {
-                                            "$ref": "#/$defs/types/object_null_or_true",
+                                            "$ref": "#/$defs/types/object",
                                             "properties": {
                                                 "value": {
                                                     "$ref": "#/$defs/types/variable"
                                                 }
                                             },
                                             "additionalProperties": false
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/array"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/object",
+                                            "propertyNames": {
+                                                "not": {
+                                                    "enum": [
+                                                        "value"
+                                                    ]
+                                                }
+                                            }
                                         },
                                         {
                                             "type": [
@@ -14037,6 +13969,10 @@
                                         "csrf_token_manager": {
                                             "$ref": "#/$defs/types/scalar",
                                             "default": "scheb_two_factor.csrf_token_manager"
+                                        },
+                                        "time_limit": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": 300
                                         },
                                         "provider": {
                                             "$ref": "#/$defs/types/scalar",

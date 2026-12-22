@@ -762,7 +762,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         only_exceptions?: bool|Param, // Default: false
  *         only_main_requests?: bool|Param, // Default: false
  *         excluded_paths?: Param|string|list<scalar|Param|null>,
- *         excluded_http_codes?: Param|int|string|list<Param|string|list<scalar|Param|null>>,
+ *         excluded_http_codes?: Param|int|string|array<Param|bool|string|list<scalar|Param|null>>,
  *         dsn?: scalar|Param|null, // Resolved at compile time // Default: "file:%kernel.cache_dir%/profiler"
  *         collect_serializer_data?: true|Param, // Deprecated: Setting the "framework.profiler.collect_serializer_data.collect_serializer_data" configuration option is deprecated. It will be removed in version 9.0. // Default: true
  *     },
@@ -1286,6 +1286,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             csrf_token_id?: scalar|Param|null, // Default: "two_factor"
  *             csrf_header?: scalar|Param|null, // Default: null
  *             csrf_token_manager?: scalar|Param|null, // Default: "scheb_two_factor.csrf_token_manager"
+ *             time_limit?: scalar|Param|null, // Default: 300
  *             provider?: scalar|Param|null, // Default: null
  *         },
  *     }>,

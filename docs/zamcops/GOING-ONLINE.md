@@ -84,6 +84,11 @@ Give every member of staff their roles under Licensing > Staff roles before they
 can create or change invoices, record payments, or delete a client. An administrator needs that role too. A payment
 reversal needs two people: one with the role Finance asks for it, another with the role Approver approves it.
 
+## Security updates
+The makers of the building blocks publish fixes all the time. Once a month, and before going live, a developer runs
+`composer audit --locked` and `bun audit`, updates what they list, runs the tests and deploys. In the update of
+22 December 2026 the first list became empty; what is left in the second are tools for building the system.
+
 ## Before the first real licence
 - Open a test licence's QR code on a phone: it must show the verification page at the final address.
 - Settings > Email > "Send me a test email", and check that it arrives. The mail account can also be entered there. Set the
