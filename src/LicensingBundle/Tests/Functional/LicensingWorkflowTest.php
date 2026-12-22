@@ -20,18 +20,17 @@ use PHPUnit\Framework\Attributes\Group;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\FinanceBundle\Entity\ImmutableRecord;
+use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
 use SolidInvoice\FinanceBundle\Exception\FinanceException;
 use SolidInvoice\FinanceBundle\Exception\ImmutableRecordException;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
-use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
 use SolidInvoice\FinanceBundle\Service\PaymentAllocator;
 use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
-use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
-use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\LicensingBundle\Entity\Assessment;
+use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
@@ -42,6 +41,8 @@ use SolidInvoice\LicensingBundle\Service\DocumentPdf;
 use SolidInvoice\LicensingBundle\Service\DocumentRenderer;
 use SolidInvoice\LicensingBundle\Service\DocumentTemplates;
 use SolidInvoice\LicensingBundle\Service\LicensingWorkflow;
+use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
+use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[Group('functional')]
@@ -199,6 +200,29 @@ final class LicensingWorkflowTest extends KernelTestCase
         self::assertSame(LicenceStatus::Renewed, $old->getStatus());
     }
 
+    public function testALicenceCanOnlyBeRenewedOnce(): void
+    {
+        $type = $this->type(paymentFirst: false);
+        $application = $this->assessed($type, 1, 1);
+        $this->flow()->decide($application, true, 'Meets criteria', $this->approver);
+        $old = $this->flow()->issue($application, $this->clerk);
+
+        // Both renewals are opened while the licence is still active.
+        $first = $this->approvedRenewal($old);
+        $second = $this->approvedRenewal($old);
+
+        $this->flow()->issue($first, $this->clerk);
+
+        try {
+            $this->flow()->issue($second, $this->clerk);
+            self::fail('Expected a LicensingException');
+        } catch (LicensingException) {
+        }
+
+        self::assertSame(ApplicationStatus::Approved, $second->getStatus());
+        self::assertSame(LicenceStatus::Renewed, $old->getStatus());
+    }
+
     public function testRenewalMustMatchClientAndType(): void
     {
         $old = $this->flow()->issue($this->paidAndApproved($this->type()), $this->clerk);
@@ -337,6 +361,16 @@ final class LicensingWorkflowTest extends KernelTestCase
         $this->flow()->assess($application, $verified, $recommended, 'Inspected', $this->assessor);
 
         return $application;
+    }
+
+    private function approvedRenewal(Licence $licence): LicenceApplication
+    {
+        $renewal = $this->flow()->apply($licence->getClient(), $licence->getLicenceType(), 1, $this->clerk, $licence);
+        $this->flow()->submit($renewal, $this->clerk);
+        $this->flow()->assess($renewal, 1, true, 'Unchanged', $this->assessor);
+        $this->flow()->decide($renewal, true, 'Renew', $this->approver);
+
+        return $renewal;
     }
 
     private function paidAndApproved(LicenceType $type): LicenceApplication

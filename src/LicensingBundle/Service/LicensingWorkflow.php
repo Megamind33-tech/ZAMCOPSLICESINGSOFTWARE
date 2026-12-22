@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Service;
 
-use Brick\Math\BigInteger;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
@@ -192,6 +191,9 @@ final readonly class LicensingWorkflow
                     throw LicensingException::because('This licence type requires payment before issue, but the application has not been invoiced.');
                 }
 
+                // Locked so that a reversal cannot reopen the invoice while the licence is being issued.
+                $this->entityManager->refresh($invoice, LockMode::PESSIMISTIC_WRITE);
+
                 // Full payment only: a part payment, however large, never releases a licence.
                 if (InvoiceStatus::Paid !== $invoice->getStatus() || ! $invoice->getBalance()->isZero()) {
                     throw LicensingException::because('This licence type requires payment in full before issue, and the invoice is not fully paid.');
@@ -201,6 +203,15 @@ final readonly class LicensingWorkflow
             $today = $this->now()->setTime(0, 0);
             $from = $today;
             $renews = $application->getRenews();
+
+            // Checked again here, under a lock: the licence may have been renewed or revoked since the renewal was applied for.
+            if ($renews instanceof Licence) {
+                $this->entityManager->refresh($renews, LockMode::PESSIMISTIC_WRITE);
+
+                if (! \in_array($renews->getStatus(), [LicenceStatus::Active, LicenceStatus::Expired], true)) {
+                    throw LicensingException::because(sprintf('Licence %s is %s and can no longer be renewed.', $renews->getNumber(), $renews->getStatus()->value));
+                }
+            }
 
             // Renewing before expiry carries on from the old end date, so no paid time is lost.
             if ($renews instanceof Licence && $renews->getValidUntil() >= $today) {
