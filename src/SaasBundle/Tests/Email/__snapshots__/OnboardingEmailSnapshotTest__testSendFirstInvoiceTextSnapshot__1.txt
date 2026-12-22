@@ -1,7 +1,7 @@
 Your first invoice takes about two minutes.
 ============================================================
 
-Pick your client, add a line item, hit Send. No client yet? Add one right on the invoice form. SolidInvoice handles the formatting, delivery, and tracking.
+Pick your client, add a line item, hit Send. No client yet? Add one right on the invoice form. ZAMCOPS handles the formatting, delivery, and tracking.
 
 Included on every invoice, nothing extra to configure
 ------------------------------------------------------------
@@ -12,4 +12,4 @@ Create your first invoice: https://app.example.com/invoices/create
 P.S. a draft stays a draft until you press Send. Your client only sees the invoice once it's sent.
 
 See you inside,
-— The SolidInvoice team
+— The ZAMCOPS team

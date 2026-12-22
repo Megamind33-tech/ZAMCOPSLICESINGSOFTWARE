@@ -25,13 +25,7 @@
                 <div class="col-12 col-lg-8 col-xl-6">
                     <div class="onboarding-step-card">
                         <div class="welcome-section">
-                            <div class="welcome-badge">
-                                {{ ux_icon('tabler:sparkles', {width: 16, height: 16}) }}
-                                {{ 'onboarding.company.welcome'|trans({'%app_name%': app_name}) }}
-                            </div>
-                            <div class="step-icon">
-                                {{ ux_icon('tabler:building', {width: 32, height: 32}) }}
-                            </div>
+                            <div class="brand-logo mb-3">{{ app_logo(showDefault: true) }}</div>
                             <h2 class="h2 mb-2">{{ 'onboarding.company.title'|trans }}</h2>
                             <p class="text-muted lead mb-0">{{ 'onboarding.company.description'|trans }}</p>
                         </div>

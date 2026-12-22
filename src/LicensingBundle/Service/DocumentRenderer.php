@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Service;
 
-use SolidInvoice\CoreBundle\Branding\BrandImage;
 use const ENT_QUOTES;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\PngWriter;
+use SolidInvoice\CoreBundle\Branding\BrandImage;
 use SolidInvoice\LicensingBundle\Entity\DocumentTemplate;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use function array_filter;

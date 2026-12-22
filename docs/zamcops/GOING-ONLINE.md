@@ -1,0 +1,77 @@
+# Putting ZAMCOPS online
+
+Everything is in `deploy/`. One container runs the website and the background work (emails, licence expiry, reminders),
+one runs PostgreSQL, and one makes a daily backup.
+
+## What is needed first
+- **The final web address**, for example `licensing.example.org`. It is printed in the QR code of every licence and
+  receipt, so it must not change once real documents are issued.
+- **A server**: any Linux machine with 2 CPUs, 4 GB of memory and 40 GB of disk, with Docker and ports 80 and 443 open.
+  Or a Railway account (see below).
+- **A mail account** (SMTP address, user and password) for invitations, invoices and reminders. Without it nothing is
+  sent, including password resets.
+
+## On a server
+1. Point the web address to the server's IP address (a DNS "A" record).
+2. Get the code and fill in the settings:
+   ```
+   cd deploy
+   cp .env.example .env
+   nano .env
+   ```
+3. Start it. The first build takes several minutes:
+   ```
+   docker compose up -d --build
+   docker compose logs -f app
+   ```
+   The database, the first user and the HTTPS certificate are made automatically.
+4. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, name the office **ZAMCOPS**, choose Zambia and ZMW. That person is
+   the administrator and gives out the other roles under Licensing > Staff roles.
+5. Change that password, then empty `ADMIN_PASSWORD` in `.env`.
+
+### Updating
+```
+docker compose exec backup bash /backup.sh once
+git pull
+docker compose up -d --build
+```
+The database is upgraded when the new version starts.
+
+### Backups
+Made every day into `deploy/backups/`, kept for 30 days. Each has `database.dump` and `files.tar.gz`; **both are
+needed**, because the files hold the encryption keys. They are on the same machine as the system, so copy them to
+another place every day. Look now and then that `docker compose logs backup` says "done".
+
+### Restoring
+Into an empty system, with the same `.env` (replace `STAMP` with the folder's name):
+```
+docker compose up -d db
+docker compose run --rm --no-deps -v zamcops_app_data:/restore --entrypoint bash backup -c \
+  "pg_restore --clean --if-exists --no-owner --dbname=zamcops /backups/STAMP/database.dump && tar -C /restore -xzf /backups/STAMP/files.tar.gz"
+docker compose up -d
+```
+
+## On Railway
+`railway.json` points at the same image. In a new project:
+1. Add a PostgreSQL database, then a service from this repository.
+2. Give that service a **volume mounted at `/data`**. Without it the encryption keys and documents are lost at the next
+   deployment.
+3. Set these variables on the service:
+
+   | Variable | Value |
+   |---|---|
+   | `SOLIDINVOICE_APPLICATION_URL` | the final address, with `https://` |
+   | `DB_HOST`, `DB_PORT` | `${{Postgres.PGHOST}}`, `${{Postgres.PGPORT}}` |
+   | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `${{Postgres.PGDATABASE}}`, `${{Postgres.PGUSER}}`, `${{Postgres.PGPASSWORD}}` |
+   | `DB_VERSION` | the database's main version, e.g. `17` |
+   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | the first user |
+   | `SOLIDINVOICE_MAILER_DSN`, `SOLIDINVOICE_MAILER_SENDER` | the mail account and the sender |
+
+4. Keep one replica. Switch on backups for **both** the database and the volume; the backup container above is not part of
+   a Railway setup.
+
+## Before the first real licence
+- Open a test licence's QR code on a phone: it must show the verification page at the final address.
+- Send an invitation to check that mail arrives.
+- Enter the real licence types and fees, and check the bank details on the documents.
+- Do one restore, to know that it works.

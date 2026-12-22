@@ -155,7 +155,7 @@ The system explicitly rejects four aesthetics. It is not a legacy AdminLTE/Boots
 **Key Characteristics:**
 
 - **System fonts, never web fonts.** Native feel, zero load cost, looks correct on every platform.
-- **One accent green, used deliberately.** Trust Green (#b84600) carries primary CTAs and positive money states. Secondary orange exists but appears sparingly.
+- **One accent orange, used deliberately.** ZAMCOPS Orange (#b84600) carries primary CTAs and positive money states. Secondary amber exists but appears sparingly.
 - **Slate-based neutrals.** Cool gray scale (gray-50 → gray-900) with a hint of blue. No pure black, no pure white in body text.
 - **Soft, rounded shapes.** 8px on buttons and inputs, 12px on cards, 16px+ on modals. Nothing sharp; nothing fully circular except pill badges.
 - **8px spacing grid.** Half-steps allowed (2px, 6px, 10px, 14px) for fine-tuning.
@@ -163,15 +163,15 @@ The system explicitly rejects four aesthetics. It is not a legacy AdminLTE/Boots
 
 ## 2. Colors
 
-A slate-and-paper palette with a single warm-green accent. The neutral scale carries 90% of the surface area; the green appears only where it does work.
+A slate-and-paper palette with a single orange accent. The neutral scale carries 90% of the surface area; the orange appears only where it does work.
 
 ### Primary
 
-- **Trust Green** (`#b84600` / oklch(57.6% 0.156 142)): The single accent. Used on primary CTAs ("Create Invoice", "Send", "Record Payment"), active nav states, "Paid" badges, focus borders on form fields, and links. A confident, slightly muted forest green — money-positive without being neon. Variants: `primary-hover` (#9e3c00), `primary-dark` (#8a3400) for active states, `primary-light` (#fff0e5) for selected-row tints and success alert backgrounds, `primary-lighter` (#fff8f3) for ambient hover surfaces.
+- **ZAMCOPS Orange** (`#b84600`): The single accent. Used on primary CTAs ("Create Invoice", "Send", "Record Payment"), active nav states, "Paid" badges, focus borders on form fields, and links. A confident, slightly muted forest green — money-positive without being neon. Variants: `primary-hover` (#9e3c00), `primary-dark` (#8a3400) for active states, `primary-light` (#fff0e5) for selected-row tints and success alert backgrounds, `primary-lighter` (#fff8f3) for ambient hover surfaces.
 
 ### Secondary
 
-- **Warm Amber** (`#f0a015`): Used *sparingly* for non-primary attention — secondary buttons, "Sent" or "Pending" badges, secondary CTA accents on marketing-adjacent surfaces. Never paired with primary green at high saturation on the same screen; the two are alternates, not partners.
+- **Warm Amber** (`#f0a015`): Used *sparingly* for non-primary attention — secondary buttons, "Sent" or "Pending" badges, secondary CTA accents on marketing-adjacent surfaces. Never paired with primary orange at high saturation on the same screen; the two are alternates, not partners.
 - **Secondary Text** (`#90600d`): Warm Amber rendered as text — the outline/ghost rest label and border. `secondary-dark` (`#c8820e`) is a fill step, not a text step, and fails as text at 3.16:1 / 2.91:1. Named `-text` rather than `-dark` to match `primary-text`, because Warm Amber is a brand accent, not a status colour. 5.43:1 on surface, 5.02:1 on body-bg.
 - **Secondary Fill Ramp** (`secondary-fill` = `secondary`, `secondary-fill-hover` = `secondary-hover`, `secondary-fill-active` = `secondary-dark`): The secondary button's three fill steps. All three already existed as tokens; nothing new. See The Fill-Label Rule.
 
@@ -181,7 +181,7 @@ These four colors are reserved for status meaning and must never be used decorat
 
 They are **fill** colors, not **text** colors. At full saturation none of them clears 4.5:1 on `surface` (measured: danger 3.76:1, info 3.68:1, success 2.54:1, warning 2.15:1). Use them for chip backgrounds, icon fills, and borders; when a status needs to be rendered as *text*, use the `-dark` step. Every semantic color now has one. See The Legible Status Rule below.
 
-- **Success** (`#10b981`): Distinct from primary green. Used on payment confirmation toasts, "Settled" states, and positive deltas. Pair with `success-light` (#d1fae5) for backgrounds. For success-colored text use **`success-dark`** (`#047857`, emerald-700 — 5.48:1 on surface, 5.06:1 on body-bg).
+- **Success** (`#10b981`): Distinct from primary orange. Used on payment confirmation toasts, "Settled" states, and positive deltas. Pair with `success-light` (#d1fae5) for backgrounds. For success-colored text use **`success-dark`** (`#047857`, emerald-700 — 5.48:1 on surface, 5.06:1 on body-bg).
 - **Danger** (`#ef4444`): Overdue invoices, destructive confirmations, validation errors. Pair with `danger-light` (#fee2e2). For danger-colored text use **`danger-dark`** (`#b91c1c`, red-700 — 6.47:1 on surface, 5.97:1 on body-bg).
 - **Warning** (`#f59e0b`): "Due soon", soft alerts, partial-payment hints. Pair with `warning-light` (#fef3c7). For warning-colored text use **`warning-dark`** (`#92400e`, amber-800 — 7.09:1 on surface, 6.54:1 on body-bg).
 - **Info** (`#3b82f6`): Neutral information, "Draft" badges, system messages. Pair with `info-light` (#dbeafe). For info-colored text use **`info-dark`** (`#1d4ed8`, blue-700 — 6.70:1 on surface, 6.19:1 on body-bg).
@@ -203,7 +203,7 @@ A 10-step slate ramp. Every neutral is tinted cool, not pure gray.
 
 ### Named Rules
 
-**The One Accent Rule.** Trust Green carries primary action; Warm Amber carries secondary. They never appear at full saturation on the same screen. If a screen needs both, demote one to its tint (`*-light` family) and keep the other at full color.
+**The One Accent Rule.** ZAMCOPS Orange carries primary action; Warm Amber carries secondary. They never appear at full saturation on the same screen. If a screen needs both, demote one to its tint (`*-light` family) and keep the other at full color.
 
 **The Tinted Neutrals Rule.** Every "gray" is slate-tinted (cool, slight blue). Pure-gray neutrals (`#cccccc` family) are prohibited. Pure `#000` and `#fff` for text are prohibited; use `text-primary` (#1e293b) and `surface` (#ffffff against the tinted body, never as text on tinted body).
 
@@ -258,7 +258,7 @@ Subtle ambient layering. Most surfaces lift slightly off the canvas at rest — 
 
 **The Paper-On-Desk Rule.** Cards at rest carry `shadow-sm`. They look like sheets of paper resting on the canvas, not like floating chrome.
 
-**The Focus Halo Rule.** Keyboard focus is always a soft 3px green halo (`ring-primary`), never a 1px hard outline. Visible from across the room, but it doesn't shout.
+**The Focus Halo Rule.** Keyboard focus is always a soft 3px orange halo (`ring-primary`), never a 1px hard outline. Visible from across the room, but it doesn't shout.
 
 **The No Inner Shadow on Inputs Rule.** Form fields are flat with a 1px border. The `shadow-inner` token exists for special cases (search bars on dark surfaces) but is not used on default inputs.
 
@@ -269,7 +269,7 @@ Soft and approachable. Generous radii, gentle shadows, restrained color. Buttons
 ### Buttons
 
 - **Shape:** Rounded with `radius-md` (8px). Buttons are never pill-shaped except when carrying icon-only actions on dense toolbars.
-- **Primary:** 10px × 16px padding, weight 500, `shadow-xs` at rest. The label is always `on-primary` (`#f9fafb`); the fill shifts one step down the green ramp per state so the label stays AA-legible — Trust Green itself does not carry a legible label (3.63:1, see The Fill-Label Rule). Focus adds the green halo ring.
+- **Primary:** 10px × 16px padding, weight 500, `shadow-xs` at rest. The label is always `on-primary` (`#f9fafb`); the fill shifts one step down the orange ramp per state so the label stays AA-legible — ZAMCOPS Orange itself does not carry a legible label (3.63:1, see The Fill-Label Rule). Focus adds the orange halo ring.
 
   | State | Fill | Label | Ratio |
   | --- | --- | --- | --- |
@@ -411,7 +411,7 @@ means, so there is nothing to mirror there.
 ### Inputs / Form Fields
 
 - **Style:** `surface` background, 1px `border` (#e2e8f0), `radius-md` (8px), 10px × 16px padding, body typography (15px / 400). No inner shadow.
-- **Focus:** Border shifts to `primary` (Trust Green), `ring-primary` halo appears around. Smooth 200ms transition.
+- **Focus:** Border shifts to `primary` (ZAMCOPS Orange), `ring-primary` halo appears around. Smooth 200ms transition.
 - **Error:** Border shifts to `danger`, ring becomes `ring-danger`. Help text below the field switches to danger color with an icon prefix.
 - **Disabled:** Background `gray-50`, text `text-light`, no focus treatment.
 - **Labels:** `text-label` utility — `text-sm` (13px), weight 500, color `text-secondary`. Always above the field, never floating.
@@ -432,7 +432,7 @@ One shared primitive for every "nothing here yet" surface: `@SolidInvoiceDataGri
 - **First-run copy names the entity.** Generic "create your first item" is a missed onboarding moment. A grid supplies its own copy through `getEmptyTitle()` / `getEmptyDescription()` (base class returns the generic fallback); the four core lists — clients, invoices, quotes, payments — override it with encouraging, plain-English copy per Design Principle 2 (Reduce admin dread).
 - **No dead ends.** Every first-run empty state offers the next action. Where an entity is not created directly (Payments arrive when an invoice is paid), the CTA points at the real next step (`Create an invoice`) rather than showing nothing. A filtered-to-empty result is different: it shows the generic "no results" copy and *no* create CTA.
 
-The first-run onboarding wizard (`/onboarding`) follows the same system — Trust Green, `--tblr-*` tokens, flat surfaces, ease-out motion — via `assets/scss/components/_onboarding-wizard.scss`. It is the activation surface, so it is held to the design system as strictly as any in-app screen.
+The first-run onboarding wizard (`/onboarding`) follows the same system — ZAMCOPS Orange, `--tblr-*` tokens, flat surfaces, ease-out motion — via `assets/scss/components/_onboarding-wizard.scss`. It is the activation surface, so it is held to the design system as strictly as any in-app screen.
 
 ### Modals
 
@@ -443,7 +443,7 @@ The first-run onboarding wizard (`/onboarding`) follows the same system — Trus
 
 ### Navigation
 
-- **Style:** Top horizontal nav (Tabler default). `surface` background, `text-secondary` for inactive links, `text-primary` weight 600 for the active link with a 2px primary-green underline beneath.
+- **Style:** Top horizontal nav (Tabler default). `surface` background, `text-secondary` for inactive links, `text-primary` weight 600 for the active link with a 2px primary-orange underline beneath.
 - **Active company indicator:** Always visible in the top-left. Multi-tenant safety lives here.
 
 ### Signature Component: Money Display
@@ -492,7 +492,7 @@ At display size `.money--total` also drops the currency code to `money-currency-
 
 ### Do:
 
-- **Do** use Trust Green (`#b84600`) sparingly. Primary CTAs, "Paid" states, active nav, focus rings. If green covers more than ~10% of any screen, you're overusing it.
+- **Do** use ZAMCOPS Orange (`#b84600`) sparingly. Primary CTAs, "Paid" states, active nav, focus rings. If orange covers more than ~10% of any screen, you're overusing it.
 - **Do** put status meaning on color *and* label. A green chip without "Paid" text is wrong.
 - **Do** use tabular figures (`font-variant-numeric: tabular-nums`) for every money column, total, and invoice ID.
 - **Do** lift cards with `shadow-sm` at rest. The paper-on-desk feel is the whole point.

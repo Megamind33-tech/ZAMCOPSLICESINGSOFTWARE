@@ -35,4 +35,5 @@ COPY --from=assets --chown=www-data:www-data /app /app
 COPY deploy/entrypoint.sh /usr/local/bin/zamcops-entrypoint
 RUN chmod +x /usr/local/bin/zamcops-entrypoint
 EXPOSE 80 443
+HEALTHCHECK --start-period=120s --interval=30s CMD curl -fsS -o /dev/null "http://127.0.0.1:${PORT:-80}/health"
 ENTRYPOINT ["zamcops-entrypoint"]

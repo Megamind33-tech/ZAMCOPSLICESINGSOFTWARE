@@ -16,7 +16,6 @@ affiliate:
     card:
         text: 'Earn up to %earnings% a year for every customer you refer.'
         title: 'Refer & earn'
-    footer_link: 'Refer & earn'
     page:
         details:
             commission:
@@ -939,12 +938,6 @@ invoice:
         title: 'Edit Invoice'
     email:
         send_failed: 'Failed to send invoice email. Please verify your email configuration in Settings.'
-    external:
-        footer:
-            cta: 'Send your own invoices free'
-            description: 'Invoicing for freelancers and small businesses'
-            powered_by: 'Powered by'
-        tagline: 'Professional Invoicing Made Simple'
     from: From
     grid:
         balance: Balance
@@ -1249,16 +1242,11 @@ layout:
     add_company: 'Add Company'
     api_keys: 'API Keys'
     aria:
-        logo: Tabler
         open_create_menu: 'Open create menu'
         open_user_menu: 'Open user menu'
     data_export: 'Data Export'
-    documentation: 'Documentation'
-    feedback: 'Share feedback'
-    powered_by: 'Powered by'
     product: 'Licensing System'
     profile: Profile
-    sponsor: 'Sponsor'
 licence:
     action:
         assess: 'Save assessment'
@@ -1571,7 +1559,7 @@ notifications:
     title: 'Notification Preferences'
 onboarding:
     company:
-        description: "Add your business name and currency. Next, you'll write and send your first invoice."
+        description: 'Enter the name, country and currency of the office.'
         fields:
             currency:
                 help: "The currency you'll use for invoices and quotes"
@@ -1593,9 +1581,8 @@ onboarding:
                 help: 'This is how your business will appear on invoices and quotes'
                 label: 'Company Name'
                 placeholder: 'Acme Corporation'
-        submit: 'Continue to your first invoice'
-        title: "Who's sending the invoice?"
-        welcome: 'Welcome to %app_name%!'
+        submit: Continue
+        title: 'Set up your office'
     flash:
         first_invoice: 'Your company is set up. Last step: add your client and send your first invoice.'
     page_title: 'Get started - %app_name%'
@@ -2075,12 +2062,6 @@ quote:
         title: 'Edit Quote'
     email:
         send_failed: 'Failed to send quote email. Please verify your email configuration in Settings.'
-    external:
-        footer:
-            cta: 'Send your own invoices free'
-            description: 'Invoicing for freelancers and small businesses'
-            powered_by: 'Powered by'
-        tagline: 'Professional Invoicing Made Simple'
     from: From
     grid:
         quote_number: 'Quote #'

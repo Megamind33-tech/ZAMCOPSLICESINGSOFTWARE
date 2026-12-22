@@ -44,7 +44,7 @@ final class AnonymousToolListTest extends WebTestCase
         self::assertNotNull($sessionId);
 
         $result = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['result'];
-        self::assertSame('SolidInvoice', $result['serverInfo']['name']);
+        self::assertSame('ZAMCOPS', $result['serverInfo']['name']);
         self::assertSame('https://solidinvoice.co/docs/ai/mcp-server/', $result['serverInfo']['websiteUrl']);
         self::assertSame([
             ['src' => 'https://solidinvoice.co/logo-512.png', 'mimeType' => 'image/png', 'sizes' => ['512x512']],

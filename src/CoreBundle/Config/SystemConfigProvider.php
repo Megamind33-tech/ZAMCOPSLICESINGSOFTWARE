@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SolidInvoice\CoreBundle\Config;
 
+use SolidInvoice\CoreBundle\Branding\BrandImage;
 use SolidInvoice\CoreBundle\Form\Type\CompanyNameSettingType;
 use SolidInvoice\CoreBundle\Form\Type\ImageUploadType;
 use SolidInvoice\CoreBundle\Form\Type\InvoiceTemplateType;
@@ -36,7 +37,7 @@ final class SystemConfigProvider implements ProviderInterface
     public function provide(array $data): array
     {
         return [
-            new Config('system/company/logo', null, null, ImageUploadType::class),
+            new Config('system/company/logo', 'png|' . BrandImage::Logo->base64(), null, ImageUploadType::class),
             new Config('system/company/company_name', $data['company_name'] ?? null, null, CompanyNameSettingType::class),
             new Config('system/company/contact_details/address', null, null, AddressType::class),
             new Config('system/company/contact_details/email', null, null, EmailType::class),

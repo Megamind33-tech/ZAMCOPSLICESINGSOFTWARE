@@ -12,7 +12,7 @@ SolidInvoice Pro — $12.00 / month
 * Recurring invoices on any schedule
 * Automatic reminders for overdue invoices
 * Team members on one account
-* Your own branding, without the SolidInvoice footer
+* Your own branding, without the ZAMCOPS footer
 
 Claim my 30% off: https://app.example.com/billing/subscription/activate
 
@@ -21,4 +21,4 @@ Cancel anytime. No surprise fees.
 P.S. if Free is enough for you, there's nothing to do. Your clients and invoices stay where they are.
 
 See you inside,
-— The SolidInvoice team
+— The ZAMCOPS team

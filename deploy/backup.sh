@@ -8,6 +8,7 @@ backup() {
     local stamp part
     stamp="$(date -u +%Y%m%d-%H%M%S)"
     part="/backups/.part-$stamp"
+    rm -rf /backups/.part-*
     mkdir -p "$part"
     pg_dump --format=custom --file="$part/database.dump"
     tar -C /data -czf "$part/files.tar.gz" app
@@ -22,7 +23,12 @@ if [ "${1:-}" = once ]; then
     exit
 fi
 
+# A separate process, because "set -e" does not work inside a command that is followed by "||"
 while true; do
-    ( backup ) || echo "BACKUP FAILED $(date -u)" >&2
-    sleep 86400
+    if bash "$0" once; then
+        sleep 86400
+    else
+        echo "BACKUP FAILED $(date -u), trying again in 5 minutes" >&2
+        sleep 300
+    fi
 done

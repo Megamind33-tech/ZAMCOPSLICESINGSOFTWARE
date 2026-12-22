@@ -40,7 +40,6 @@ final class ReferAndEarnTest extends WebTestCase
         self::assertSelectorTextContains('.card-title', 'Earn up to $93 a year for every customer you refer');
         self::assertSelectorExists('a[href="/affiliate/join/page"][target="_blank"][rel="noopener"]');
         self::assertSelectorExists('.swp-settings-nav a.active[href="/profile/refer-and-earn"]');
-        self::assertSelectorExists('a[href="/profile/refer-and-earn?source=footer"]');
     }
 
     public function testJoiningGoesToTheConfiguredSignUpUrl(): void

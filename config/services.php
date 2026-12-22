@@ -84,6 +84,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('env(SOLIDINVOICE_AFFILIATE_PROMPT_DELAY_DAYS)', '3');
 
     if ($containerConfigurator->env() === 'test') {
+        // Off in this fork, but the code is still there and still tested.
+        $parameters->set('env(SOLIDINVOICE_AFFILIATE_PROGRAM_ENABLED)', '1');
         $parameters->set('env(SOLIDINVOICE_CONFIG_DIR)', param('kernel.project_dir') . '/var/cache/test/config');
     } else {
         $parameters->set('env(SOLIDINVOICE_CONFIG_DIR)', param('kernel.project_dir') . '/config/env');

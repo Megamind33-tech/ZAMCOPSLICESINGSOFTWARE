@@ -90,7 +90,7 @@ final class WellKnownTest extends WebTestCase
         self::assertIsArray($data);
         self::assertSame('https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json', $data['$schema']);
         self::assertSame('co.solidinvoice/mcp', $data['name']);
-        self::assertSame('SolidInvoice', $data['title']);
+        self::assertSame('ZAMCOPS', $data['title']);
         self::assertArrayHasKey('version', $data);
         self::assertSame('Create and send invoices and quotes, manage clients, and track payments in SolidInvoice.', $data['description']);
         self::assertSame('https://solidinvoice.co/docs/ai/mcp-server/', $data['websiteUrl']);

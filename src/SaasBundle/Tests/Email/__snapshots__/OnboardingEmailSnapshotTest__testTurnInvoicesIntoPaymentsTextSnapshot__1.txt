@@ -15,7 +15,7 @@ How it works
 
 Connect a payment method: https://app.example.com/payments/methods
 
-P.S. SolidInvoice adds zero fees on top of your payment provider. You pay only what Stripe or PayPal charge.
+P.S. ZAMCOPS adds zero fees on top of your payment provider. You pay only what Stripe or PayPal charge.
 
 See you inside,
-— The SolidInvoice team
+— The ZAMCOPS team

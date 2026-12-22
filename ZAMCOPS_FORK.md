@@ -12,3 +12,6 @@ Do not import AGPL-licensed code (e.g. the Good Faith fork) into this repository
 
 ## Fork change log
 - Initial import of upstream. No upstream code modified.
+- Rebrand: `APP_NAME`, logo, colours, sender address, texts; upstream's "Powered by", feedback, sponsor and referral
+  links removed; telemetry off by default. Copyright notices and LICENSE unchanged.
+- Fixed: the installer tried to create a PostgreSQL/MySQL database that already existed (`CreateDatabaseStep`).

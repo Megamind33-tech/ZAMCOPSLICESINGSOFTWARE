@@ -182,7 +182,7 @@ final class InstallationTest extends PantherTestCase
             ->waitUntilSeeIn('h1', 'Installation Complete!')
             ->assertSee('Installation Complete!')
             ->click('button[name="installation[navigator][finish]"]')
-            ->waitUntilSeeIn('h2', "Who's sending the invoice?")
+            ->waitUntilSeeIn('h2', 'Set up your office')
             ->assertOn('/tenant/onboarding');
     }
 
@@ -195,7 +195,7 @@ final class InstallationTest extends PantherTestCase
                 static fn (Client $client) => $client->waitFor('button[name="installation[navigator][next]"]')
             )
             ->assertSee('Welcome to')
-            ->assertSee('SolidInvoice')
+            ->assertSee('ZAMCOPS licensing system')
             ->assertSee('Begin Installation')
             ->assertSee('Professional Invoicing')
             ->assertSee('Online Payments')
@@ -552,7 +552,7 @@ final class InstallationTest extends PantherTestCase
             ->waitUntilSeeIn('h1', 'Installation Complete!')
             ->assertSee('Installation Complete!')
             ->assertSee("What's Next?")
-            ->assertSee('Launch SolidInvoice');
+            ->assertSee('Launch ZAMCOPS');
     }
 
     public function testInstallationStepDisplaysProgress(): void

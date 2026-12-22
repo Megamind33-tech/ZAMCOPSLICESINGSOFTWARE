@@ -18,4 +18,4 @@ Create your first invoice: https://app.example.com/invoices/create
 P.S. questions? Just reply to this email. A real person answers.
 
 See you inside,
-— The SolidInvoice team
+— The ZAMCOPS team

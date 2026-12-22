@@ -16,7 +16,7 @@ All color values are derived from `assets/scss/design-system/_tokens.scss` to en
 
 | Design System Token | Email Variable | Hex Value |
 |---------------------|----------------|-----------|
-| `--tblr-primary` | `$email-primary` | #b84600 (Green) |
+| `--tblr-primary` | `$email-primary` | #b84600 (ZAMCOPS orange) |
 | `--tblr-success` | `$email-success` | #10b981 |
 | `--tblr-danger` | `$email-danger` | #ef4444 |
 | `--tblr-warning` | `$email-warning` | #f59e0b |

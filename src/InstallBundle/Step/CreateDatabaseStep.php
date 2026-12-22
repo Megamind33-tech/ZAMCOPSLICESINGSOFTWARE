@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\InstallBundle\Step;
 
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\Persistence\ManagerRegistry;
 use Generator;
 use InvalidArgumentException;
@@ -21,6 +22,7 @@ use SolidInvoice\InstallBundle\DTO\Installation;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use function array_map;
 use function in_array;
 use function str_replace;
 
@@ -73,7 +75,9 @@ final readonly class CreateDatabaseStep implements InstallationStepInterface
             $tmpConnection->close();
         } else {
             $schemaManager = $tmpConnection->createSchemaManager();
-            if (! in_array($dbName, $schemaManager->introspectDatabaseNames(), true)) {
+            $existing = array_map(static fn (UnqualifiedName $name): string => $name->getIdentifier()->getValue(), $schemaManager->introspectDatabaseNames());
+
+            if (! in_array($dbName, $existing, true)) {
                 $schemaManager->createDatabase($dbName);
             }
         }

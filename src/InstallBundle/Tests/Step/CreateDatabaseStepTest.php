@@ -14,12 +14,14 @@ declare(strict_types=1);
 namespace SolidInvoice\InstallBundle\Tests\Step;
 
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
+use SolidInvoice\InstallBundle\DTO\Installation;
 use SolidInvoice\InstallBundle\Step\CreateDatabaseStep;
 use SolidInvoice\InstallBundle\Step\InstallationStepInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use function iterator_to_array;
 
 #[CoversClass(CreateDatabaseStep::class)]
-final class CreateDatabaseStepTest extends TestCase
+final class CreateDatabaseStepTest extends KernelTestCase
 {
     public function testPriority(): void
     {
@@ -34,5 +36,24 @@ final class CreateDatabaseStepTest extends TestCase
     public function testStepImplementsInstallationStepInterface(): void
     {
         self::assertTrue(is_a(CreateDatabaseStep::class, InstallationStepInterface::class, true));
+    }
+
+    /**
+     * Hosted databases exist before the installation. Creating one again is an error on PostgreSQL and MySQL.
+     */
+    public function testAnExistingDatabaseIsKept(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+
+        $step = new CreateDatabaseStep(
+            $container->get('doctrine'),
+            (string) $container->getParameter('kernel.project_dir'),
+            $container->get('translator'),
+        );
+
+        $log = iterator_to_array($step->execute(new Installation(), static fn (string $line): array => [$line]), false);
+
+        self::assertCount(1, $log);
     }
 }

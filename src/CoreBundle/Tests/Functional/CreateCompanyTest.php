@@ -15,6 +15,8 @@ namespace SolidInvoice\CoreBundle\Tests\Functional;
 
 use PHPUnit\Framework\Attributes\Group;
 use SolidInvoice\CoreBundle\Entity\Company;
+use SolidInvoice\CoreBundle\Entity\CompanyUser;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Test\Factory\CompanyFactory;
 use SolidInvoice\CoreBundle\Test\Traits\DoctrineTestTrait;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
@@ -60,6 +62,14 @@ final class CreateCompanyTest extends WebTestCase
         self::assertInstanceOf(Company::class, $company);
         self::assertSame('NL', $company->getCountry());
         self::assertSame($user->getId()->toString(), $company->getOwner()?->getId()->toString());
+
+        // Otherwise nobody could give out the staff roles
+        $roles = $this->em->getConnection()->fetchOne(
+            'SELECT staff_roles FROM ' . CompanyUser::TABLE_NAME . ' WHERE company_id = :company',
+            ['company' => $company->getId()],
+            ['company' => UlidType::NAME],
+        );
+        self::assertSame([StaffRole::Administrator->value], json_decode((string) $roles, true));
 
         // Read past the company filter, which is still scoped to the installer's company.
         $taxes = $this->em->getConnection()->createQueryBuilder()

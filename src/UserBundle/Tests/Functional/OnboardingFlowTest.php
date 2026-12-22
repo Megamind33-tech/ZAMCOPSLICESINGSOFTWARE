@@ -54,7 +54,7 @@ final class OnboardingFlowTest extends WebTestCase
             ->selectFieldOption('company[country]', 'DE')
             ->selectFieldOption('company[currency]', 'EUR')
             ->interceptRedirects()
-            ->click('Continue to your first invoice')
+            ->click('Continue')
             ->assertRedirectedTo('/invoices/create')
             ->assertOn('/invoices/create')
             // A company with no clients gets the editor in new-client mode.
@@ -83,7 +83,7 @@ final class OnboardingFlowTest extends WebTestCase
             ->actingAs($user)
             ->visit('/tenant/onboarding')
             ->fillField('company[name]', '')
-            ->click('Continue to your first invoice')
+            ->click('Continue')
             ->assertOn('/tenant/onboarding')
             ->assertStatus(422)
         ;
@@ -100,7 +100,7 @@ final class OnboardingFlowTest extends WebTestCase
             ->visit('/tenant/onboarding')
             ->fillField('company[name]', 'Acme Corporation')
             ->selectFieldOption('company[currency]', 'EUR')
-            ->click('Continue to your first invoice')
+            ->click('Continue')
             ->assertStatus(422)
             ->assertElementCount('.invalid-feedback', 1)
             ->assertElementCount('#company_country_error1', 1)

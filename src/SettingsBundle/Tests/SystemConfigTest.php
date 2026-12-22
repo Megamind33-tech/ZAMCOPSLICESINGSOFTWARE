@@ -16,6 +16,7 @@ namespace SolidInvoice\SettingsBundle\Tests;
 use const DATE_ATOM;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Money\Currency;
+use SolidInvoice\CoreBundle\Branding\BrandImage;
 use SolidInvoice\CoreBundle\Test\Traits\DoctrineTestTrait;
 use SolidInvoice\SettingsBundle\Entity\Setting;
 use SolidInvoice\SettingsBundle\SystemConfig;
@@ -31,7 +32,7 @@ final class SystemConfigTest extends KernelTestCase
     {
         $config = new SystemConfig(date(DATE_ATOM), $this->em->getRepository(Setting::class));
 
-        self::assertSame('SolidInvoice', $config->get('email/from_name'));
+        self::assertSame('ZAMCOPS', $config->get('email/from_name'));
     }
 
     public function testGetCurrency(): void
@@ -48,8 +49,8 @@ final class SystemConfigTest extends KernelTestCase
 
         self::assertSame([
             'design/template' => 'default',
-            'email/from_address' => 'no-reply@solidinvoice.co',
-            'email/from_name' => 'SolidInvoice',
+            'email/from_address' => 'no-reply@zamcops.org',
+            'email/from_name' => 'ZAMCOPS',
             'email/sending_options/provider' => null,
             'invoice/bcc_address' => null,
             'invoice/email_subject' => 'New Invoice - #{id}',
@@ -68,12 +69,12 @@ final class SystemConfigTest extends KernelTestCase
             'quote/id_generation/id_suffix' => '',
             'quote/id_generation/strategy' => 'auto_increment',
             'quote/watermark' => '1',
-            'system/company/company_name' => 'SolidInvoice',
+            'system/company/company_name' => 'ZAMCOPS',
             'system/company/contact_details/address' => null,
             'system/company/contact_details/email' => null,
             'system/company/contact_details/phone_number' => null,
             'system/company/currency' => 'USD',
-            'system/company/logo' => null,
+            'system/company/logo' => 'png|' . BrandImage::Logo->base64(),
         ], $config->getAll());
     }
 

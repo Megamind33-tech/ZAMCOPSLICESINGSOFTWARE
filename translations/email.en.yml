@@ -138,9 +138,6 @@ invoice:
     view:
         online: 'View this online at %url%'
     withholding: Withholding
-layout:
-    powered_by: 'Powered by'
-    powered_by_cta: 'Send your own invoices free'
 notification:
     preferences: 'Notification Preferences'
     sent_for: 'You are receiving this notification for %company%.'

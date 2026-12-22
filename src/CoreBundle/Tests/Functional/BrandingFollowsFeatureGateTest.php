@@ -17,6 +17,7 @@ use Brick\Math\BigInteger;
 use Carbon\CarbonImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\ClientBundle\Test\Factory\ContactFactory;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
@@ -35,20 +36,17 @@ final class BrandingFollowsFeatureGateTest extends KernelTestCase
 {
     use EnsureApplicationInstalled;
 
-    public function testPoweredByIsHiddenWhenCustomBrandingIsEnabled(): void
+    /**
+     * Upstream's advert is gone from this fork, whatever the licence or plan says.
+     */
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testUpstreamIsNeverAdvertised(bool $customBranding): void
     {
-        [$pdf, $email] = $this->render(true);
-
-        self::assertStringNotContainsString('Powered by', $pdf);
-        self::assertStringNotContainsString('g02-powered-by', $email);
-    }
-
-    public function testPoweredByIsShownWhenCustomBrandingIsDisabled(): void
-    {
-        [$pdf, $email] = $this->render(false);
-
-        self::assertStringContainsString('Powered by', $pdf);
-        self::assertStringContainsString('g02-powered-by', $email);
+        foreach ($this->render($customBranding) as $html) {
+            self::assertStringNotContainsStringIgnoringCase('Powered by', $html);
+            self::assertStringNotContainsStringIgnoringCase('solidinvoice.co', $html);
+        }
     }
 
     public function testNoTemplateReadsHidePoweredBy(): void

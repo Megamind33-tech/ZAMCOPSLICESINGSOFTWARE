@@ -125,6 +125,15 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
 upstream's delete would otherwise cascade through payments. See `CompanyRepository::deleteCompany`.
 
+## Branding
+- The logo came from the owner's older portal repository. It lives in `src/CoreBundle/Resources/branding/` and is handed
+  out by `BrandImage`. Every new company gets it as its company logo; the documents use it unless the template sets
+  `logo_url`. The words in it are black, so keep it on a light background (that is why the sidebar is white).
+- The logo's own orange (`#ff6600`) is too light for white text; the interface uses `#b84600`. See `DESIGN.md`.
+- The organisation is the "Zambia Music Copyright Protection Society", as in the portal's Deed of Assignment. The old
+  templates had another name. The logo says "Zambian"; the owner still has to confirm which one is registered.
+- The encryption key file is named after `APP_NAME`. Do not change that constant on a live system.
+
 ## Next work, in priority order
 1. **Lenco integration** (not started). Webhook endpoint with signature verification, idempotent handling
    (replayed notification must not create a second payment), and a rule that a Lenco confirmation creates a
@@ -139,7 +148,8 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
    flow. There is also no screen to allocate a payment that was not recorded against an invoice.
 4. Enter the real licence types (owner must supply names, fees, validity, units) at Licensing > Licence types.
 5. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
-6. Docker Compose/Nginx/Messenger production setup, migration of legacy `zlicensing` data (needs owner input on cutover).
+6. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
+   account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
 
 ## Known gaps
 - Rector (`bin/rector process --dry-run`, needs the dev cache warmed) still proposes style-only rewrites in the
@@ -147,7 +157,7 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 - A refused licensing or finance operation rolls back the database but not the objects in memory. Do not flush the
   same EntityManager after a failure part-way through; the workflow checks its rules before changing state.
 - Upstream's own Payments > Receipts page still makes a "receipt" for any recorded payment, confirmed or not. Only
-  `ZAM-RCT` receipts under Licensing > Issued documents are official. Owner to decide whether to hide the other.
+  `ZAM-RCT` receipts under Licensing > Issued documents are official. The owner decided to keep that page visible.
 - Roles cover the licensing screens only. Upstream's own pages (invoices, payments, clients, inviting users) are still
   open to every member. `issue()` refuses an invoice lowered below the assessed fee, but editing it is not blocked.
 - Payment verification has no separation of duties yet (the payment recorder is not tracked).

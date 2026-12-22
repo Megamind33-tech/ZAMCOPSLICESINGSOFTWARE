@@ -81,7 +81,7 @@ final class ReadToolFlowTest extends KernelTestCase
         $result = $tool->getCompanyInfo();
 
         self::assertSame($this->company->getId()->toBase58(), $result->id);
-        self::assertSame('SolidInvoice', $result->name);
+        self::assertSame('ZAMCOPS', $result->name);
     }
 
     public function testGetInvoiceAcceptsBase58AndRfc4122Ids(): void

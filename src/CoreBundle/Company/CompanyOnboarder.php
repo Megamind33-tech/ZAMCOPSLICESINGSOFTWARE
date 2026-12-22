@@ -13,8 +13,11 @@ declare(strict_types=1);
 
 namespace SolidInvoice\CoreBundle\Company;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Override;
 use SolidInvoice\CoreBundle\Entity\Company;
+use SolidInvoice\CoreBundle\Entity\CompanyUser;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Onboarding\Manager\OnboardingManager;
 use SolidWorx\Platform\PlatformBundle\Model\TenantInterface;
@@ -31,7 +34,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Creates a company from the platform's onboarding page, the user's first or another one.
  *
  * The platform persists the company and the membership, puts the company in scope and
- * remembers it for the session. This adds the owner, and finishes a new user's onboarding: their
+ * remembers it for the session. This adds the owner, makes them administrator, and finishes a new user's onboarding: their
  * first company opens the invoice editor, so the first thing they do is send a real invoice.
  *
  * @see \SolidInvoice\CoreBundle\Tests\Functional\CreateCompanyTest
@@ -47,6 +50,7 @@ final readonly class CompanyOnboarder implements TenantOnboarder
         private TenantSessionStorage $sessionStorage,
         private UrlGeneratorInterface $urlGenerator,
         private RequestStack $requestStack,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -63,6 +67,13 @@ final readonly class CompanyOnboarder implements TenantOnboarder
         $tenant->setOwner($user);
 
         $this->inner->onboard($tenant, $user);
+
+        // The platform makes the membership itself, past User::addCompany(). Without an administrator
+        // nobody could ever give out the staff roles.
+        $this->entityManager->getRepository(CompanyUser::class)
+            ->findOneBy(['user' => $user, 'tenant' => $tenant])
+            ?->setStaffRoles([StaffRole::Administrator]);
+        $this->entityManager->flush();
 
         if (! $firstCompany) {
             return;

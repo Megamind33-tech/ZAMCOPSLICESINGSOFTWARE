@@ -36,7 +36,13 @@ use Twig\Extension\AbstractExtension;
 use Twig\Extension\GlobalsInterface;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
+use function base64_decode;
+use function getimagesizefromstring;
 use function implode;
+use function is_array;
+use function is_numeric;
+use function min;
+use function round;
 
 /**
  * @see \SolidInvoice\CoreBundle\Tests\Twig\Extension\GlobalExtensionTest
@@ -166,6 +172,11 @@ class GlobalExtension extends AbstractExtension implements GlobalsInterface
         }
 
         [$type, $logo] = explode('|', $logo);
+
+        // Callers pass a width that suits a square logo. A wide one gets more, up to three times as much.
+        if (is_numeric($width) && is_array($size = @getimagesizefromstring((string) base64_decode($logo, true))) && $size[0] > $size[1]) {
+            $width = (string) round((float) $width * min(3, $size[0] / $size[1]));
+        }
 
         return sprintf(
             '<img src="data:image/%s;base64,%s" class="navbar-brand-image m-2" width="%s" alt="%s"/>',

@@ -14,6 +14,15 @@ fi
 cd /app
 console() { php bin/console --no-interaction "$@"; }
 
+# A command that fails is logged with everything it was given, passwords included
+without_passwords() {
+    local line
+    while IFS= read -r line; do
+        line="${line//"$DB_PASSWORD"/***}"
+        printf '%s\n' "${line//"$ADMIN_PASSWORD"/***}"
+    done
+}
+
 # `docker compose exec app zamcops-entrypoint console <command>`
 if [ "${1:-}" = console ]; then
     shift
@@ -29,6 +38,10 @@ for attempt in $(seq 60); do
     sleep 2
 done
 
+# Also right when the password is changed later: this wins over what the installation saved
+SOLIDINVOICE_DATABASE_URL="$(php -r 'printf("postgresql://%s:%s@%s:%s/%s?serverVersion=%s", rawurlencode(getenv("DB_USER")), rawurlencode(getenv("DB_PASSWORD")), getenv("DB_HOST"), getenv("DB_PORT") ?: "5432", rawurlencode(getenv("DB_NAME")), getenv("DB_VERSION") ?: "16");')"
+export SOLIDINVOICE_DATABASE_URL
+
 console cache:clear
 console platform:kms:generate-key --if-missing
 
@@ -40,7 +53,7 @@ else
         --database-driver=pdo_pgsql --database-host="$DB_HOST" --database-port="${DB_PORT:-5432}" \
         --database-name="$DB_NAME" --database-user="$DB_USER" --database-password="$DB_PASSWORD" \
         --admin-email="$ADMIN_EMAIL" --admin-password="$ADMIN_PASSWORD" \
-        --application-url="$SOLIDINVOICE_APPLICATION_URL" --locale=en --disable-telemetry
+        --application-url="$SOLIDINVOICE_APPLICATION_URL" --locale=en --disable-telemetry 2>&1 | without_passwords
     touch "$CONFIG_DIR/.zamcops-installed"
     console cache:clear
 fi
