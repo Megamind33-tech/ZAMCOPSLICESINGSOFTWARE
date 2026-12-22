@@ -12,6 +12,7 @@ declare(strict_types=1);
  */
 
 use SolidInvoice\CoreBundle\Action\UnlockTemplateAction;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatureGate;
 use SolidInvoice\CoreBundle\Feature\UnlicensedBrandingFeatureGate;
 use SolidInvoice\CoreBundle\Licensing\CompanySubjectResolver;
 use SolidInvoice\CoreBundle\Menu\AddonsMenu;
@@ -40,5 +41,12 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services
         ->set(UnlicensedBrandingFeatureGate::class)
         ->decorate(FeatureGate::class, priority: 10)
+        ->arg('$inner', service('.inner'));
+
+    // Products, quotes and recurring invoices are off in a single office.
+    $services
+        ->set(OfficeFeatureGate::class)
+        ->autowire()
+        ->decorate(FeatureGate::class, priority: 20)
         ->arg('$inner', service('.inner'));
 };

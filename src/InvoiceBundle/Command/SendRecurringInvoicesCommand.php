@@ -17,11 +17,13 @@ use Carbon\CarbonInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\InvoiceBundle\Entity\RecurringInvoice;
 use SolidInvoice\InvoiceBundle\Enum\RecurringInvoiceStatus;
 use SolidInvoice\InvoiceBundle\Message\CreateInvoiceFromRecurring;
 use SolidInvoice\InvoiceBundle\Recurring\RecurringSchedule;
 use SolidInvoice\InvoiceBundle\Repository\RecurringInvoiceRepository;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidWorx\Platform\PlatformBundle\Console\Command;
 use SolidWorx\Platform\PlatformBundle\Doctrine\Filter\TenantFilter;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -48,12 +50,17 @@ final class SendRecurringInvoicesCommand extends Command
         private readonly RecurringSchedule $recurringSchedule,
         private readonly MessageBusInterface $bus,
         private readonly LoggerInterface $logger,
+        private readonly OfficeFeatures $officeFeatures,
     ) {
         parent::__construct();
     }
 
     protected function handle(): int
     {
+        if (! $this->officeFeatures->uses(Feature::RecurringInvoices)) {
+            return 0;
+        }
+
         $entityManager = $this->registry->getManagerForClass(RecurringInvoice::class);
         assert($entityManager instanceof EntityManagerInterface);
 

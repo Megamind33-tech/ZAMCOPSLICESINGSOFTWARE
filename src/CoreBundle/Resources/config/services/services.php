@@ -79,6 +79,7 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
             // Self-hosted only: registered from config/packages/selfhosted/licensing.php.
             dirname(__DIR__, 3) . '/Menu/AddonsMenu.php',
             dirname(__DIR__, 3) . '/Feature/UnlicensedBrandingFeatureGate.php',
+            dirname(__DIR__, 3) . '/Feature/OfficeFeatureGate.php',
             dirname(__DIR__, 3) . '/Licensing/CompanySubjectResolver.php',
             dirname(__DIR__, 3) . '/Action/UnlockTemplateAction.php',
         ]);

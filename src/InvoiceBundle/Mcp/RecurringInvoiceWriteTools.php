@@ -38,6 +38,7 @@ use SolidInvoice\McpBundle\Mcp\Tool\EntityNormalizer;
 use SolidInvoice\McpBundle\Mcp\Tool\LineItemBuilder;
 use SolidInvoice\McpBundle\Mcp\Tool\UlidParser;
 use SolidInvoice\McpBundle\Security\McpScope;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidInvoice\SettingsBundle\SystemConfig;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -99,6 +100,7 @@ final readonly class RecurringInvoiceWriteTools
         bool $activate = false,
         ?string $payment_terms = null,
     ): RecurringInvoiceOutput {
+        $this->scopeGuard->requireFeature(Feature::RecurringInvoices);
         $this->scopeGuard->requireBilling();
 
         $client = $this->clientRepository->find(UlidParser::parse($client_id, 'client_id'));

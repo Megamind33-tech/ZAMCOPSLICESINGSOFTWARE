@@ -15,6 +15,7 @@ namespace SolidInvoice\QuoteBundle\Menu;
 
 use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\CoreBundle\Feature\UpgradePromptProvider;
 use SolidInvoice\CoreBundle\Icon;
 use SolidInvoice\SaasBundle\Feature\Feature;
@@ -26,12 +27,17 @@ final readonly class QuoteMenu
     public function __construct(
         private FeatureGate $featureGate,
         private UpgradePromptProvider $upgradePromptProvider,
+        private OfficeFeatures $officeFeatures,
     ) {
     }
 
     #[MenuBuilder(name: 'sidebar', priority: MenuPriority::PRIORITY_QUOTE->value)]
     public function sidebar(ItemInterface $menu): void
     {
+        if (! $this->officeFeatures->uses(Feature::Quotes)) {
+            return;
+        }
+
         $extras = ['icon' => Icon::QUOTE];
 
         if (! $this->featureGate->isEnabled(Feature::Quotes->value)) {

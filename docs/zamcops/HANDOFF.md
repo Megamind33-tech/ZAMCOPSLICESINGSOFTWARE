@@ -153,6 +153,12 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   `GraphQlBillingProcessor` the mutations; `McpScopeGuard::requireBilling()` the MCP tools; the lists leave out the actions
   (`ChecksBilling`). **A new way to change an invoice or payment has to be added there**, and to `BillingAccessTest`.
 
+### Products, quotes and recurring invoices are off
+- `OfficeFeatures` names what the office does not use (with `SOLIDINVOICE_SINGLE_OFFICE`). `UnusedFeatureListener` answers
+  404 on their pages, live forms and REST endpoints; `OfficeFeatureGate`, `GraphQlBillingProcessor` and
+  `McpScopeGuard::requireFeature()` cover the rest; templates ask `office_uses('quotes')`. The code and tables stay, as
+  upstream code depends on them. `UnusedFeaturesTest` also reads the pages for the words.
+
 ### Correcting payments (migration `VersionZamcops1_7`)
 - `ReversalDesk`: Finance asks on the payment page, with a reason; another person with the role Approver approves or refuses. A confirmed
   payment gets a numbered `Reversal`; one nobody confirmed is only cancelled (`ManualPaymentManager::void`, which refuses
@@ -224,7 +230,7 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
   same EntityManager after a failure part-way through; the workflow checks its rules before changing state.
 - The Payments > Receipts page lists every recorded payment; for an unconfirmed one it leads to the confirmation page.
 - Settings and payment methods need the administrator role. Changing invoices and payments needs Finance. Adding and editing
-  clients, writing quotes and inviting users are still open to every member.
+  clients and inviting users are still open to every member.
 - Payment verification has no separation of duties yet (the payment recorder is not tracked).
 - Creating the first receipt/reversal sequence row for a company has a small race.
 - Payment to Invoice FK is still upstream's CASCADE; the subscriber and triggers guard it.

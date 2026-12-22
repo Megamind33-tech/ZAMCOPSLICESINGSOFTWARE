@@ -15,6 +15,7 @@ namespace SolidInvoice\CoreBundle\Tests\Functional;
 
 use ReflectionProperty;
 use SolidInvoice\CoreBundle\Company\CompanySubscriberResolver;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatureGate;
 use SolidInvoice\CoreBundle\Feature\UnlicensedBrandingFeatureGate;
 use SolidWorx\Platform\LicensingBundle\Feature\LicensedFeatureGate;
 use SolidWorx\Platform\PlatformBundle\Feature\FeatureGate;
@@ -47,7 +48,9 @@ final class FeatureGateWiringTest extends KernelTestCase
         self::assertInstanceOf(LicensedFeatureGate::class, $gate);
         $branding = new ReflectionProperty(LicensedFeatureGate::class, 'inner')->getValue($gate);
         self::assertInstanceOf(UnlicensedBrandingFeatureGate::class, $branding);
-        self::assertInstanceOf(NoopFeatureGate::class, new ReflectionProperty(UnlicensedBrandingFeatureGate::class, 'inner')->getValue($branding));
+        $office = new ReflectionProperty(UnlicensedBrandingFeatureGate::class, 'inner')->getValue($branding);
+        self::assertInstanceOf(OfficeFeatureGate::class, $office);
+        self::assertInstanceOf(NoopFeatureGate::class, new ReflectionProperty(OfficeFeatureGate::class, 'inner')->getValue($office));
     }
 
     public function testSubscriberResolverAliasResolvesToCompanyResolver(): void

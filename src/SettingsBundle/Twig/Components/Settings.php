@@ -15,7 +15,9 @@ namespace SolidInvoice\SettingsBundle\Twig\Components;
 
 use Generator;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\CoreBundle\Response\FlashResponse;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidInvoice\SaasBundle\Service\SubscriptionService;
 use SolidInvoice\SettingsBundle\Entity\Setting;
 use SolidInvoice\SettingsBundle\Form\Type\SettingsType;
@@ -67,6 +69,7 @@ final class Settings extends AbstractController
     public function __construct(
         private readonly SettingsRepository $settingsRepository,
         private readonly PropertyAccessorInterface $propertyAccessor,
+        private readonly OfficeFeatures $officeFeatures,
         private readonly ?SubscriptionService $subscriptionService = null,
         private readonly string $customDomainDnsRecord = '',
     ) {
@@ -112,6 +115,10 @@ final class Settings extends AbstractController
                 $path,
                 $useObject ? $setting : $value
             );
+        }
+
+        if (! $this->officeFeatures->uses(Feature::Quotes)) {
+            unset($settings['quote']);
         }
 
         return $settings;

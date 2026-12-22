@@ -19,6 +19,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use Override;
 use SolidInvoice\ClientBundle\Entity\Client;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\CoreBundle\Security\BillingAccessListener;
 use SolidInvoice\CoreBundle\Security\BillingVoter;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -44,12 +45,17 @@ final readonly class GraphQlBillingProcessor implements ProcessorInterface
         #[AutowireDecorated]
         private ProcessorInterface $inner,
         private Security $security,
+        private OfficeFeatures $officeFeatures,
     ) {
     }
 
     #[Override]
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
     {
+        if ($operation instanceof Mutation && ! $this->officeFeatures->usesResource($operation->getClass())) {
+            throw new AccessDeniedException('This office does not use this feature.');
+        }
+
         if ($operation instanceof Mutation
             && (in_array($operation->getClass(), BillingAccessListener::RESOURCES, true) || (Client::class === $operation->getClass() && $operation instanceof DeleteOperationInterface))
             && ! $this->security->isGranted(BillingVoter::MANAGE)

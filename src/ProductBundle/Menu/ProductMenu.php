@@ -15,6 +15,7 @@ namespace SolidInvoice\ProductBundle\Menu;
 
 use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\CoreBundle\Feature\UpgradePromptProvider;
 use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidWorx\Platform\PlatformBundle\Attributes\Menu\MenuBuilder;
@@ -25,12 +26,17 @@ final readonly class ProductMenu
     public function __construct(
         private FeatureGate $featureGate,
         private UpgradePromptProvider $upgradePromptProvider,
+        private OfficeFeatures $officeFeatures,
     ) {
     }
 
     #[MenuBuilder(name: 'sidebar', priority: MenuPriority::PRIORITY_PRODUCT->value)]
     public function sidebar(ItemInterface $menu): void
     {
+        if (! $this->officeFeatures->uses(Feature::Products)) {
+            return;
+        }
+
         $extras = ['icon' => 'package'];
 
         if (! $this->featureGate->isEnabled(Feature::Products->value)) {

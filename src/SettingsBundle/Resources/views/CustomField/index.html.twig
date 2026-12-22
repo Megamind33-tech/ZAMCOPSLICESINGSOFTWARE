@@ -49,6 +49,7 @@
                 <span>{{ 'custom_field.tab.invoice'|trans }}</span>
             </a>
         </li>
+        {% if office_uses('quotes') %}
         <li class="nav-item">
             <a class="nav-link" data-bs-toggle="tab" href="#tab-quote" role="tab" aria-controls="tab-quote">
                 <span class="nav-link-icon d-none d-sm-inline-block">
@@ -57,6 +58,7 @@
                 <span>{{ 'custom_field.tab.quote'|trans }}</span>
             </a>
         </li>
+        {% endif %}
     </ul>
 
     <div class="card mt-3">

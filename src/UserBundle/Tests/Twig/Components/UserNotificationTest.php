@@ -15,6 +15,7 @@ namespace SolidInvoice\UserBundle\Tests\Twig\Components;
 
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\NotificationBundle\Attribute\AsNotification;
 use SolidInvoice\NotificationBundle\Enum\NotificationCategory;
@@ -84,6 +85,7 @@ final class UserNotificationTest extends KernelTestCase
             $this->transportSettingRepository,
             $notificationLocator,
             $this->createStub(ManagerRegistry::class),
+            new OfficeFeatures(false),
         );
     }
 
@@ -119,6 +121,7 @@ final class UserNotificationTest extends KernelTestCase
             $this->transportSettingRepository,
             $locator,
             $this->createStub(ManagerRegistry::class),
+            new OfficeFeatures(false),
         );
 
         self::assertSame('Unknown Event', $component->getEventTitle('unknown_event'));
@@ -140,6 +143,7 @@ final class UserNotificationTest extends KernelTestCase
             $this->transportSettingRepository,
             $locator,
             $this->createStub(ManagerRegistry::class),
+            new OfficeFeatures(false),
         );
 
         self::assertSame('', $component->getEventDescription('unknown_event'));
@@ -161,6 +165,7 @@ final class UserNotificationTest extends KernelTestCase
             $this->transportSettingRepository,
             $locator,
             $this->createStub(ManagerRegistry::class),
+            new OfficeFeatures(false),
         );
 
         self::assertSame('tabler:bell', $component->getEventIcon('unknown_event'));

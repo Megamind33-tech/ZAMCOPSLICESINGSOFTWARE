@@ -52,10 +52,12 @@
 
             {# Quick Actions #}
             <div class="d-flex flex-wrap gap-2">
+                {% if office_uses('quotes') %}
                 <a href="{{ path('_quotes_create', {'client': client.id}) }}" class="btn btn-outline-primary">
                     {{ ux_icon('tabler:file-text', {width: 18, height: 18}) }}
                     {{ 'client.view.actions.create_quote'|trans }}
                 </a>
+                {% endif %}
                 {% if is_granted('MANAGE_BILLING') %}
                 <a href="{{ path('_invoices_create', {'client': client.id}) }}" class="btn btn-primary">
                     {{ ux_icon('tabler:file-invoice', {width: 18, height: 18}) }}
@@ -124,6 +126,7 @@
             </twig:Ui:Card>
         </div>
 
+        {% if office_uses('quotes') %}
         {# Quotes Count #}
         <div class="col-sm-6 col-lg-3">
             <twig:Ui:Card>
@@ -131,6 +134,7 @@
                 <div class="client-stat-value">{{ client.quotes|length }}</div>
             </twig:Ui:Card>
         </div>
+        {% endif %}
     </div>
 
     {# ========================================================================
@@ -164,6 +168,7 @@
                         <span>{{ 'client.view.tabs.info'|trans }}</span>
                     </button>
                 </li>
+                {% if office_uses('quotes') %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="quotes-tab" data-bs-toggle="tab" data-bs-target="#quotes" type="button" role="tab" aria-controls="quotes" aria-selected="false">
                         {{ ux_icon('tabler:file-text', {width: 16, height: 16}) }}
@@ -171,6 +176,7 @@
                         <span class="status-chip status-chip--neutral">{{ client.quotes|length }}</span>
                     </button>
                 </li>
+                {% endif %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="invoices-tab" data-bs-toggle="tab" data-bs-target="#invoices" type="button" role="tab" aria-controls="invoices" aria-selected="false">
                         {{ ux_icon('tabler:file-invoice', {width: 16, height: 16}) }}
@@ -209,10 +215,12 @@
                     <twig:AddressCollection :client="client" count="{{ client.addresses|length }}" />
                 </div>
 
+                {% if office_uses('quotes') %}
                 {# Quotes Tab #}
                 <div class="tab-pane fade" id="quotes" role="tabpanel" aria-labelledby="quotes-tab">
                     {% include "@SolidInvoiceClient/quote_list.html.twig" %}
                 </div>
+                {% endif %}
 
                 {# Invoices Tab #}
                 <div class="tab-pane fade" id="invoices" role="tabpanel" aria-labelledby="invoices-tab">

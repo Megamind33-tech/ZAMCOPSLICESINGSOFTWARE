@@ -30,6 +30,7 @@ use SolidInvoice\McpBundle\Security\McpScope;
 use SolidInvoice\QuoteBundle\Entity\Quote;
 use SolidInvoice\QuoteBundle\Enum\QuoteStatus;
 use SolidInvoice\QuoteBundle\Repository\QuoteRepository;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use SortDirection;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 
@@ -54,6 +55,7 @@ final readonly class QuoteReadTools
     #[McpOutput(QuoteOutput::class)]
     public function getQuote(string $id): QuoteOutput
     {
+        $this->scopeGuard->requireFeature(Feature::Quotes);
         $this->scopeGuard->require(McpScope::Read);
 
         $quote = $this->quoteRepository->find(UlidParser::parse($id));
@@ -78,6 +80,7 @@ final readonly class QuoteReadTools
     #[McpOutput(QuoteOutput::class, list: true)]
     public function listQuotes(?string $status = null, ?string $client_id = null, int $page = 1, int $items_per_page = 25): ListOutput
     {
+        $this->scopeGuard->requireFeature(Feature::Quotes);
         $this->scopeGuard->require(McpScope::Read);
 
         $qb = $this->quoteRepository->createQueryBuilder('q')->orderBy('q.created', SortDirection::Descending);

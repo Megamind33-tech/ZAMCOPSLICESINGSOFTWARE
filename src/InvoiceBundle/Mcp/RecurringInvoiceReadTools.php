@@ -30,6 +30,7 @@ use SolidInvoice\McpBundle\Mcp\Tool\EntityNormalizer;
 use SolidInvoice\McpBundle\Mcp\Tool\Paginator;
 use SolidInvoice\McpBundle\Mcp\Tool\UlidParser;
 use SolidInvoice\McpBundle\Security\McpScope;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use SortDirection;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 
@@ -54,6 +55,7 @@ final readonly class RecurringInvoiceReadTools
     #[McpOutput(RecurringInvoiceOutput::class)]
     public function getRecurringInvoice(string $id): RecurringInvoiceOutput
     {
+        $this->scopeGuard->requireFeature(Feature::RecurringInvoices);
         $this->scopeGuard->require(McpScope::Read);
 
         $invoice = $this->recurringInvoiceRepository->find(UlidParser::parse($id));
@@ -78,6 +80,7 @@ final readonly class RecurringInvoiceReadTools
     #[McpOutput(RecurringInvoiceOutput::class, list: true)]
     public function listRecurringInvoices(?string $status = null, ?string $client_id = null, int $page = 1, int $items_per_page = 25): ListOutput
     {
+        $this->scopeGuard->requireFeature(Feature::RecurringInvoices);
         $this->scopeGuard->require(McpScope::Read);
 
         $qb = $this->recurringInvoiceRepository->createQueryBuilder('r')->orderBy('r.created', SortDirection::Descending);

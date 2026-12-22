@@ -104,7 +104,7 @@
                         <tr>
                             <td><code>in:</code></td>
                             <td>{{ 'search.limit_section'|trans }}</td>
-                            <td class="text-muted"><small>invoices · quotes · payments · clients · contacts · recurring_invoices</small></td>
+                            <td class="text-muted"><small>invoices{% if office_uses('quotes') %} · quotes{% endif %} · payments · clients · contacts{% if office_uses('recurring_invoices') %} · recurring_invoices{% endif %}</small></td>
                         </tr>
                         <tr>
                             <td><code>status:</code></td>
@@ -189,10 +189,12 @@
                             <code>in:payments sort:amount_desc</code>
                             <span>{{ 'search.example_payments'|trans }}</span>
                         </div>
-                        <div class="search-help-example">
-                            <code>created:&gt;2024-01-01 in:quotes</code>
-                            <span>{{ 'search.example_quotes'|trans }}</span>
-                        </div>
+                        {% if office_uses('quotes') %}
+                            <div class="search-help-example">
+                                <code>created:&gt;2024-01-01 in:quotes</code>
+                                <span>{{ 'search.example_quotes'|trans }}</span>
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

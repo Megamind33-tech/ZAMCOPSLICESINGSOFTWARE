@@ -17,7 +17,9 @@ use SolidInvoice\CoreBundle\Entity\CustomField\CustomField;
 use SolidInvoice\CoreBundle\Enum\CustomFieldTarget;
 use SolidInvoice\CoreBundle\Enum\CustomFieldType as CFType;
 use SolidInvoice\CoreBundle\Enum\CustomFieldVisibility;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\CoreBundle\Service\CustomField\CustomFieldTypeResolver;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -45,6 +47,7 @@ final class CustomFieldDefinitionType extends AbstractType
     public function __construct(
         private readonly CustomFieldTypeResolver $resolver,
         private readonly SluggerInterface $slugger,
+        private readonly OfficeFeatures $officeFeatures,
     ) {
     }
 
@@ -62,6 +65,7 @@ final class CustomFieldDefinitionType extends AbstractType
             ->add('target', EnumType::class, [
                 'class' => CustomFieldTarget::class,
                 'choice_label' => static fn (CustomFieldTarget $t): string => $t->label(),
+                'choice_filter' => fn (?CustomFieldTarget $t): bool => $t !== CustomFieldTarget::QUOTE || $this->officeFeatures->uses(Feature::Quotes),
                 'expanded' => true,
                 'multiple' => false,
                 'label' => 'custom_field.form.target.label',

@@ -41,6 +41,7 @@ use SolidInvoice\QuoteBundle\Entity\Quote;
 use SolidInvoice\QuoteBundle\Enum\QuoteStatus;
 use SolidInvoice\QuoteBundle\Model\Graph as QuoteGraph;
 use SolidInvoice\QuoteBundle\Repository\QuoteRepository;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Workflow\WorkflowInterface;
 
@@ -99,6 +100,7 @@ final readonly class QuoteWriteTools
         ?string $quote_id = null,
         array $invoice_taxes = [],
     ): QuoteOutput {
+        $this->scopeGuard->requireFeature(Feature::Quotes);
         $this->scopeGuard->require(McpScope::Write);
 
         $client = $this->clientRepository->find(UlidParser::parse($client_id, 'client_id'));
@@ -187,10 +189,12 @@ final readonly class QuoteWriteTools
     #[McpOutput(QuoteOutput::class)]
     public function applyQuoteTransition(string $quote_id, string $transition): QuoteOutput
     {
+        $this->scopeGuard->requireFeature(Feature::Quotes);
         $this->scopeGuard->require(McpScope::Write);
 
         // Accepting a quote raises an invoice.
         if ('accept' === $transition) {
+            $this->scopeGuard->requireFeature(Feature::Quotes);
             $this->scopeGuard->requireBilling();
         }
 
@@ -224,6 +228,7 @@ final readonly class QuoteWriteTools
     #[McpOutput(QuoteOutput::class)]
     public function cloneQuote(string $quote_id): QuoteOutput
     {
+        $this->scopeGuard->requireFeature(Feature::Quotes);
         $this->scopeGuard->require(McpScope::Write);
 
         $quote = $this->quoteRepository->find(UlidParser::parse($quote_id, 'quote_id'));
@@ -253,6 +258,7 @@ final readonly class QuoteWriteTools
     #[McpOutput(InvoiceOutput::class)]
     public function convertQuoteToInvoice(string $quote_id): InvoiceOutput
     {
+        $this->scopeGuard->requireFeature(Feature::Quotes);
         $this->scopeGuard->requireBilling();
 
         $quote = $this->quoteRepository->find(UlidParser::parse($quote_id, 'quote_id'));

@@ -14,8 +14,10 @@ declare(strict_types=1);
 namespace SolidInvoice\McpBundle\Mcp;
 
 use Mcp\Exception\ToolCallException;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\CoreBundle\Security\BillingVoter;
 use SolidInvoice\McpBundle\Security\McpScope;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -27,6 +29,7 @@ final readonly class McpScopeGuard
     public function __construct(
         private McpSecurityContext $context,
         private AuthorizationCheckerInterface $authorization,
+        private OfficeFeatures $officeFeatures,
     ) {
     }
 
@@ -39,6 +42,16 @@ final readonly class McpScopeGuard
 
         if (! $this->authorization->isGranted(BillingVoter::MANAGE)) {
             throw new ToolCallException('Only staff with the Finance role can change invoices and payments.');
+        }
+    }
+
+    /**
+     * @throws ToolCallException if the office does not use this feature
+     */
+    public function requireFeature(Feature $feature): void
+    {
+        if (! $this->officeFeatures->uses($feature)) {
+            throw new ToolCallException('This office does not use this feature.');
         }
     }
 

@@ -93,7 +93,7 @@ final class BillingAccessTest extends WebTestCase
     public function testThePagesThatChangeInvoicesAreForFinance(): void
     {
         $id = $this->invoice->getId()?->toBase58();
-        $pages = ['/invoices/create', '/invoices/recurring/create', '/invoices/edit/' . $id, '/invoices/clone/' . $id, '/invoices/action/cancel/' . $id, '/payments/create/' . $this->invoice->getUuid()];
+        $pages = ['/invoices/create', '/invoices/edit/' . $id, '/invoices/clone/' . $id, '/invoices/action/cancel/' . $id, '/payments/create/' . $this->invoice->getUuid()];
 
         $this->browser->loginUser($this->officer);
 
@@ -106,10 +106,10 @@ final class BillingAccessTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
 
         // They still see the invoice, without what they may not do.
-        foreach (['/invoices/view/' . $id, '/invoices/', '/invoices/recurring', '/payments/', '/dashboard', '/clients/view/' . $this->client->getId()?->toBase58()] as $page) {
+        foreach (['/invoices/view/' . $id, '/invoices/', '/payments/', '/dashboard', '/clients/view/' . $this->client->getId()?->toBase58()] as $page) {
             $crawler = $this->browser->request(Request::METHOD_GET, $page);
             self::assertResponseIsSuccessful($page);
-            self::assertSame([], $crawler->filter('a[href*="/invoices/create"], a[href*="/invoices/recurring/create"], a[href*="/invoices/edit"], a[href*="/invoices/clone"], a[href*="/invoices/action"], a[href*="/payments/create"], a[data-bs-target="#delete-client-modal"]')->extract(['href']), $page);
+            self::assertSame([], $crawler->filter('a[href*="/invoices/create"], a[href*="/invoices/edit"], a[href*="/invoices/clone"], a[href*="/invoices/action"], a[href*="/payments/create"], a[data-bs-target="#delete-client-modal"]')->extract(['href']), $page);
         }
 
         $this->browser->loginUser($this->finance);

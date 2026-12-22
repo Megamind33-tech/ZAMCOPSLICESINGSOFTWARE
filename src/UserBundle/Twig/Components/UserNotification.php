@@ -16,6 +16,7 @@ namespace SolidInvoice\UserBundle\Twig\Components;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use ReflectionClass;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\NotificationBundle\Attribute\AsNotification;
 use SolidInvoice\NotificationBundle\Entity\TransportSetting;
 use SolidInvoice\NotificationBundle\Entity\UserNotification as UserNotificationEntity;
@@ -23,6 +24,7 @@ use SolidInvoice\NotificationBundle\Enum\NotificationCategory;
 use SolidInvoice\NotificationBundle\Notification\NotificationMessage;
 use SolidInvoice\NotificationBundle\Repository\TransportSettingRepository;
 use SolidInvoice\NotificationBundle\Repository\UserNotificationRepository;
+use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Form\Type\NotificationSettingType;
 use SolidInvoice\UserBundle\Form\Type\NotificationType;
@@ -66,6 +68,7 @@ final class UserNotification extends AbstractController
         #[AutowireLocator('solid_invoice_notification.notification', 'name')]
         private readonly ServiceLocator $notificationLocator,
         private readonly ManagerRegistry $registry,
+        private readonly OfficeFeatures $officeFeatures,
     ) {
         $this->notificationList = array_keys($notificationLocator->getProvidedServices());
     }
@@ -125,6 +128,12 @@ final class UserNotification extends AbstractController
         foreach ($this->notificationList as $event) {
             $attribute = $this->getNotificationAttribute($event);
             if (! $attribute instanceof AsNotification) {
+                continue;
+            }
+
+            if (($attribute->category === NotificationCategory::QUOTE && ! $this->officeFeatures->uses(Feature::Quotes))
+                || ($event === 'recurring_invoice_created' && ! $this->officeFeatures->uses(Feature::RecurringInvoices))
+            ) {
                 continue;
             }
 

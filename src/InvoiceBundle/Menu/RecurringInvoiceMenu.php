@@ -15,6 +15,7 @@ namespace SolidInvoice\InvoiceBundle\Menu;
 
 use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
+use SolidInvoice\CoreBundle\Feature\OfficeFeatures;
 use SolidInvoice\CoreBundle\Feature\UpgradePromptProvider;
 use SolidInvoice\CoreBundle\Icon;
 use SolidInvoice\CoreBundle\Security\BillingVoter;
@@ -27,12 +28,17 @@ final readonly class RecurringInvoiceMenu
     public function __construct(
         private FeatureGate $featureGate,
         private UpgradePromptProvider $upgradePromptProvider,
+        private OfficeFeatures $officeFeatures,
     ) {
     }
 
     #[MenuBuilder(name: 'sidebar', priority: MenuPriority::PRIORITY_RECURRING_INVOICE->value)]
     public function sidebar(ItemInterface $menu): void
     {
+        if (! $this->officeFeatures->uses(Feature::RecurringInvoices)) {
+            return;
+        }
+
         $extras = ['icon' => Icon::RECURRING_INVOICE];
 
         if (! $this->featureGate->isEnabled(Feature::RecurringInvoices->value)) {

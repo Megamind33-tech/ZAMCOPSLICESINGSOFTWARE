@@ -106,7 +106,7 @@ client:
             placeholder: Doe
     contacts:
         empty:
-            description: 'Add contacts to send invoices and quotes to this client.'
+            description: 'Add contacts to send invoices to this client.'
             title: 'No contacts yet'
         info:
             list: 'Select contacts to send %type% to'
@@ -115,7 +115,7 @@ client:
     custom_fields: 'Custom fields'
     delete:
         confirm:
-            message: 'This will permanently delete this client and all associated data including invoices, quotes, and payments. This action cannot be undone.'
+            message: 'This will permanently delete this client and all associated data including invoices and payments. This action cannot be undone.'
             title: 'Delete %name%?'
     delete_invalid_csrf: 'Invalid CSRF token'
     delete_success: 'The client was deleted successfully'
@@ -138,8 +138,8 @@ client:
             help: 'Sets the due date on new invoices for this client.'
             label: 'Payment terms'
             placeholder: 'Company default (%terms%)'
-        subtitle: 'Add a new client to start creating invoices and quotes'
-        tax_identifiers_description: "The client's tax registration numbers (VAT, GSTIN, TIN, ABN, etc.). These appear on invoices and quotes issued to this client."
+        subtitle: 'Add a new client to start creating invoices'
+        tax_identifiers_description: "The client's tax registration numbers (VAT, GSTIN, TIN, ABN, etc.). These appear on invoices issued to this client."
         title:
             add: 'Add Client'
             edit: 'Edit Client - %client%'
@@ -228,7 +228,7 @@ company:
         create_button: 'Create Company'
         currency_help: 'All invoices and payments will use this currency'
         free_title: 'Free forever. No credit card.'
-        name_help: 'This will be displayed on your invoices and quotes'
+        name_help: 'This will be displayed on your invoices'
         name_placeholder: 'e.g., Acme Corporation'
         need_help: 'Need assistance?'
         payment_after_create: 'Creating this company will require payment.'
@@ -383,7 +383,7 @@ dashboard:
             description: 'Your business details are saved'
             name: 'Create Your Company'
         customize_settings:
-            description: 'Address, phone number and email for invoices and quotes'
+            description: 'Address, phone number and email for invoices'
             name: 'Check the office details'
         dismiss: 'Hide checklist'
         dismiss_confirm: 'This hides the checklist permanently, so it will not come back. The setup pages stay in your settings if you want them later.'
@@ -403,7 +403,7 @@ dashboard:
         success_title: "You're all set"
         title: 'Get Started with ZAMCOPS'
         upload_logo:
-            description: 'Add your logo to invoices and quotes'
+            description: 'Add your logo to invoices'
             name: 'Check the logo'
         view_checklist: 'View setup checklist'
         view_progress: 'View onboarding progress'
@@ -1884,7 +1884,7 @@ licence:
 licensing:
     product:
         remove_branding:
-            description: 'Remove the ZAMCOPS branding from your invoices, quotes, emails and client portal.'
+            description: 'Remove the ZAMCOPS branding from your invoices, emails and client portal.'
             label: 'Remove Branding'
         template:
             description: 'Unlocks one design template for one company, forever.'
@@ -1907,8 +1907,8 @@ mcp:
         revoke_hint: 'You can revoke this app at any time from your'
         revoke_hint_link: 'connected apps'
         scope:
-            read: 'Read your invoices, quotes, clients, payments, taxes, products and analytics'
-            write: 'Create and modify invoices, quotes, clients, payments, taxes and products'
+            read: 'Read your invoices, clients, payments, taxes and analytics'
+            write: 'Create and modify invoices, clients, payments and taxes'
         title: 'Authorize application'
     error:
         title: 'Authorization error'
@@ -3073,7 +3073,7 @@ settings:
         help: 'Receive a blind carbon copy of every %type% email sent.'
     description:
         design:
-            template: 'Design template used for invoices and quotes everywhere clients see them: PDF downloads, emails and the client portal.'
+            template: 'Design template used for invoices everywhere clients see them: PDF downloads, emails and the client portal.'
         invoice:
             bcc_address: 'Send BCC copy of invoice to this address'
             email_subject: 'To include the id of the invoice in the subject, add the placeholder {id} where you want the id'
@@ -3125,9 +3125,9 @@ settings:
             contact_details: 'Contact Details'
             contact_email: 'Contact Email'
             contact_email_placeholder: contact@yourcompany.com
-            contact_help: 'This information will appear on your invoices and quotes.'
+            contact_help: 'This information will appear on your invoices.'
             currency: 'Default Currency'
-            currency_help: 'The default currency used for new invoices and quotes. Invoices and quotes you have already issued keep the currency they were issued in.'
+            currency_help: 'The default currency used for new invoices. Invoices you have already issued keep the currency they were issued in.'
             logo: 'Company Logo'
             name: 'Company Name'
             name_placeholder: 'Your company name'
@@ -3143,7 +3143,7 @@ settings:
                 input_placeholder: 'Enter company name to confirm'
                 title: 'Confirm Company Deletion'
                 warning: Warning!
-                warning_help: 'This action will permanently delete your company and all associated data including invoices, quotes, clients, and payments. This cannot be undone.'
+                warning_help: 'This action will permanently delete your company and all associated data including invoices, clients, and payments. This cannot be undone.'
             title: 'Danger Zone'
         design:
             template:
@@ -3153,8 +3153,8 @@ settings:
                 more_help: 'Each template is a one-time purchase for this company. Unlock one to use it.'
                 preview_full: 'Open full preview'
                 preview_title: 'Template preview'
-                subtitle: 'Choose the design used for your invoices and quotes everywhere clients see them — PDF downloads, emails and the client portal.'
-                title: 'Invoice & Quote Template'
+                subtitle: 'Choose the design used for your invoices everywhere clients see them — PDF downloads, emails and the client portal.'
+                title: 'Invoice Template'
                 unlock: Unlock
                 unlock_continue: 'Continue to checkout'
                 unlock_price: '%price%, one-time.'
@@ -3285,7 +3285,7 @@ tax:
         zero_rated: Zero-Rated
     company_identifiers:
         add: 'Add tax identifier'
-        description: 'Add the tax identifiers (VAT, GST, TIN, ABN, etc.) for your own business — these will appear on the invoices and quotes you issue.'
+        description: 'Add the tax identifiers (VAT, GST, TIN, ABN, etc.) for your own business — these will appear on the invoices you issue.'
         empty: 'No tax identifiers configured. Add one to display it on your invoices.'
         label: Type
         other: Other
@@ -3305,7 +3305,7 @@ tax:
     flat_rate: 'Flat Rate'
     grid:
         category: Category
-        delete_confirm: "Are you sure you want to delete the selected tax rates?\n\nNote, deleting a tax rate will remove it from all invoices and quotes that are using it and affect the totals."
+        delete_confirm: "Are you sure you want to delete the selected tax rates?\n\nNote, deleting a tax rate will remove it from all invoices that are using it and affect the totals."
         rate: Rate
         type: Type
     inclusive: Inclusive
@@ -3327,7 +3327,7 @@ tax:
             saved: 'Tax rate successfully saved'
         form:
             description: 'Set up the tax rate details and calculation method'
-            subtitle: 'Configure tax rates for invoices and quotes'
+            subtitle: 'Configure tax rates for invoices'
         title: 'Tax Rates'
         type:
             select: Select
