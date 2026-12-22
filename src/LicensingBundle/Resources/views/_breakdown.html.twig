@@ -1,0 +1,20 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+<table class="table table-sm table-borderless mb-0 mt-2">
+    {% for line in lines %}
+        <tr>
+            <td class="ps-0">
+                {{ line.label }}
+                {% if line.detail %}<div class="text-secondary small">{{ line.detail }}</div>{% endif %}
+            </td>
+            <td class="pe-0 text-end text-nowrap">{{ line.amount|formatCurrency(currency) }}</td>
+        </tr>
+    {% endfor %}
+</table>

@@ -33,7 +33,7 @@
     border: 1px solid var(--tblr-border-light);
     border-radius: var(--tblr-radius-lg);
     box-shadow: var(--tblr-shadow-sm);
-    padding: var(--tblr-space-6);
+    padding: var(--tblr-space-6) var(--tblr-space-4);
 
     // No hover treatment: the tile is an inert div with no link and no handler.
     // Nothing here transitions, so there is nothing for reduced-motion to undo.
@@ -71,6 +71,9 @@
 
 .stat-card-content {
     display: flex;
+
+    // An amount too wide to stand beside the icon goes under it instead of being cut off.
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--tblr-space-4);
 }
@@ -130,6 +133,7 @@
     font-weight: var(--tblr-font-semibold);
     color: var(--tblr-text-primary);
     line-height: 1.2;
+    white-space: nowrap;
     letter-spacing: var(--tblr-tracking-tight);
     font-variant-numeric: tabular-nums;
 

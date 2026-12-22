@@ -20,6 +20,7 @@ use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Form\Type\ApplicationType;
+use SolidInvoice\LicensingBundle\Repository\AssessmentRepository;
 use SolidInvoice\LicensingBundle\Repository\LicenceRepository;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
 use SolidInvoice\LicensingBundle\Service\LicensingWorkflow;
@@ -27,6 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Uid\Ulid;
+use function array_diff_key;
 
 /**
  * Records an application and sends it for assessment. With `?renews=` it renews that licence.
@@ -38,6 +40,7 @@ final class NewApplication extends AbstractController
     public function __construct(
         private readonly LicensingWorkflow $workflow,
         private readonly LicenceRepository $licences,
+        private readonly AssessmentRepository $assessments,
         private readonly ClientRepository $clients,
         private readonly CurrentActor $actor,
     ) {
@@ -46,11 +49,11 @@ final class NewApplication extends AbstractController
     public function __invoke(Request $request): Response
     {
         $renews = $this->renews($request);
-        $form = $this->createForm(ApplicationType::class, ['units' => $renews?->getUnits() ?? 1], ['renewal' => $renews instanceof Licence]);
+        $form = $this->createForm(ApplicationType::class, ['units' => $renews?->getUnits() ?? 1, 'answers' => $this->lastAnswers($renews)], ['licence_type' => $renews?->getLicenceType()]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var array{client?: Client, type?: LicenceType, units: int} $data */
+            /** @var array{client?: Client, type?: LicenceType, units?: int, answers?: array<string, mixed>} $data */
             $data = $form->getData();
             $client = $renews?->getClient() ?? $data['client'] ?? null;
             $type = $renews?->getLicenceType() ?? $data['type'] ?? null;
@@ -58,7 +61,7 @@ final class NewApplication extends AbstractController
             $application = null;
 
             if ($this->attempt(function () use (&$application, $client, $type, $data, $renews): void {
-                $application = $this->workflow->apply($client, $type, $data['units'], $this->actor->get(), $renews);
+                $application = $this->workflow->apply($client, $type, $data['units'] ?? 1, $this->actor->get(), $renews, $data['answers'] ?? []);
                 $this->workflow->submit($application, $this->actor->get());
             }, 'licence.flash.applied') && $application instanceof LicenceApplication) {
                 return $this->redirectToRoute('_licensing_application_view', ['id' => $application->getId()?->toBase58()]);
@@ -66,6 +69,19 @@ final class NewApplication extends AbstractController
         }
 
         return $this->render('@SolidInvoiceLicensing/application_new.html.twig', ['form' => $form, 'renews' => $renews]);
+    }
+
+    /**
+     * What was last confirmed about the premises, to start a renewal from.
+     *
+     * @return array<string, bool|int|string>
+     */
+    private function lastAnswers(?Licence $licence): array
+    {
+        $assessment = $licence instanceof Licence ? $this->assessments->findOneBy(['application' => $licence->getApplication()]) : null;
+
+        // Whether music is used without a licence has to be asked again.
+        return array_diff_key($assessment?->getAnswers() ?? [], ['music_started' => true, 'new_registration' => true]);
     }
 
     private function renews(Request $request): ?Licence

@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 use SolidInvoice\DashboardBundle\Checklist\ChecklistItemInterface;
 use SolidInvoice\DashboardBundle\Checklist\ChecklistManager;
+use SolidInvoice\DashboardBundle\Checklist\Items\AddProductItem;
+use SolidInvoice\DashboardBundle\Checklist\Items\CreateCompanyItem;
+use SolidInvoice\DashboardBundle\Checklist\Items\SendInvoiceItem;
 use SolidInvoice\DashboardBundle\SolidInvoiceDashboardBundle;
 use SolidInvoice\DashboardBundle\Widgets\AffiliateProgramWidget;
 use SolidInvoice\DashboardBundle\Widgets\AttentionRequiredWidget;
@@ -51,7 +54,12 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     // Configure ChecklistManager with tagged items
     $services
         ->set(ChecklistManager::class)
-        ->arg('$items', tagged_iterator('dashboard.checklist_item'));
+        ->arg('$items', tagged_iterator('dashboard.checklist_item', exclude: [
+            // About starting an invoicing business, not about licensing
+            AddProductItem::class,
+            CreateCompanyItem::class,
+            SendInvoiceItem::class,
+        ]));
 
     // Top row - Onboarding Checklist (highest priority)
     $services

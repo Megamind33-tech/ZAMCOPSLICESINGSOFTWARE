@@ -19,6 +19,7 @@ use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
 use SolidInvoice\LicensingBundle\Action\RevokeLicence;
+use SolidInvoice\LicensingBundle\Action\SetPriceIndex;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
@@ -101,6 +102,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_licensing_type_add', '/licensing/types/new')
         ->controller(EditLicenceType::class)
         ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_price_index', '/licensing/types/price-index')
+        ->controller(SetPriceIndex::class)
+        ->methods([Request::METHOD_POST]);
 
     $routingConfigurator
         ->add('_licensing_type_edit', '/licensing/types/{id}')

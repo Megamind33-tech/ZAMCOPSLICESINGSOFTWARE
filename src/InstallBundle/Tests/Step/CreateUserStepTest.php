@@ -14,12 +14,16 @@ declare(strict_types=1);
 namespace SolidInvoice\InstallBundle\Tests\Step;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\Persistence\ManagerRegistry;
 use Generator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use SolidInvoice\InstallBundle\DTO\Installation;
 use SolidInvoice\InstallBundle\DTO\UserAccount;
 use SolidInvoice\InstallBundle\Step\CreateUserStep;
+use SolidInvoice\LicensingBundle\Service\OfficeCreator;
+use SolidInvoice\LicensingBundle\Service\TariffInstaller;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Repository\UserRepository;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
@@ -70,7 +74,7 @@ final class CreateUserStepTest extends TestCase
                 return true;
             }));
 
-        $step = new CreateUserStep($userRepository, $hasherFactory, $this->translator());
+        $step = new CreateUserStep($userRepository, $hasherFactory, $this->translator(), new OfficeCreator($this->createStub(ManagerRegistry::class), new ReflectionClass(TariffInstaller::class)->newInstanceWithoutConstructor(), false));
 
         $installation = new Installation(
             userAccount: new UserAccount(
@@ -114,7 +118,7 @@ final class CreateUserStepTest extends TestCase
             ->method('save')
             ->willThrowException($exception);
 
-        $step = new CreateUserStep($userRepository, $hasherFactory, $this->translator());
+        $step = new CreateUserStep($userRepository, $hasherFactory, $this->translator(), new OfficeCreator($this->createStub(ManagerRegistry::class), new ReflectionClass(TariffInstaller::class)->newInstanceWithoutConstructor(), false));
 
         $installation = new Installation(
             userAccount: new UserAccount(
@@ -155,7 +159,7 @@ final class CreateUserStepTest extends TestCase
             ->expects(self::once())
             ->method('save');
 
-        $step = new CreateUserStep($userRepository, $hasherFactory, $this->translator());
+        $step = new CreateUserStep($userRepository, $hasherFactory, $this->translator(), new OfficeCreator($this->createStub(ManagerRegistry::class), new ReflectionClass(TariffInstaller::class)->newInstanceWithoutConstructor(), false));
 
         $installation = new Installation(
             userAccount: new UserAccount(

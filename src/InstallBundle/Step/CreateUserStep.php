@@ -16,6 +16,7 @@ namespace SolidInvoice\InstallBundle\Step;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Generator;
 use SolidInvoice\InstallBundle\DTO\Installation;
+use SolidInvoice\LicensingBundle\Service\OfficeCreator;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Repository\UserRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
@@ -32,6 +33,7 @@ final readonly class CreateUserStep implements InstallationStepInterface
         private UserRepository $userRepository,
         private PasswordHasherFactoryInterface $passwordHasherFactory,
         private TranslatorInterface $translator,
+        private OfficeCreator $officeCreator,
     ) {
     }
 
@@ -57,6 +59,7 @@ final readonly class CreateUserStep implements InstallationStepInterface
 
         try {
             $this->userRepository->save($user);
+            $this->officeCreator->createFor($user);
 
             if ($callback !== null) {
                 yield from $callback($this->translator->trans('installation.progress_log.admin_user_created'));

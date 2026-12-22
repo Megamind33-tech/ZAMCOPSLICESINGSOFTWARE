@@ -22,14 +22,12 @@
             {% if renews %}
                 <p>{{ 'licence.renew.intro'|trans({'%client%': renews.client.name, '%type%': renews.licenceType.name, '%date%': renews.validUntil|format_date('long')}) }}</p>
             {% endif %}
-            {{ form_start(form) }}
-            {{ form_errors(form) }}
-            {{ form_rest(form) }}
-            <div class="d-flex justify-content-end gap-2 mt-4">
-                <a href="{{ renews ? path('_licensing_licence_view', {id: renews.id}) : path('_licensing_applications') }}" class="btn btn-ghost">{{ 'action.cancel'|trans }}</a>
-                <button type="submit" class="btn btn-primary">{{ (renews ? 'licence.renew.submit' : 'licence.application.submit')|trans }}</button>
-            </div>
-            {{ form_end(form) }}
+            <twig:FeeForm
+                :form="form"
+                :type="renews ? renews.licenceType : null"
+                cancel="{{ renews ? path('_licensing_licence_view', {id: renews.id}) : path('_licensing_applications') }}"
+                submit="{{ (renews ? 'licence.renew.submit' : 'licence.application.submit')|trans }}"
+            />
         </twig:Ui:Card>
     </div>
 </div>

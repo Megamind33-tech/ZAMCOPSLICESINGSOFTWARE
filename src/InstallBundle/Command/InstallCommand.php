@@ -37,6 +37,7 @@ use SolidInvoice\InstallBundle\DTO\Installation;
 use SolidInvoice\InstallBundle\Exception\ApplicationInstalledException;
 use SolidInvoice\InstallBundle\Step\CreateUserStep;
 use SolidInvoice\InstallBundle\Step\InstallationStepInterface;
+use SolidInvoice\LicensingBundle\Service\OfficeCreator;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Repository\UserRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -82,6 +83,7 @@ class InstallCommand extends Command
         private readonly ServiceLocator $installationSteps,
         private readonly KernelInterface $kernel,
         private readonly Telemetry $telemetry,
+        private readonly OfficeCreator $officeCreator,
         #[Autowire(env: 'SOLIDINVOICE_CONFIG_DIR')]
         private readonly string $configDir,
         private readonly ?string $installed
@@ -261,6 +263,8 @@ class InstallCommand extends Command
 
         $em->persist($user);
         $em->flush();
+
+        $this->officeCreator->createFor($user);
     }
 
     /**

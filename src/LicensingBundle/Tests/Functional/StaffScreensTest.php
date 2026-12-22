@@ -34,6 +34,7 @@ use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
+use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
 use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
@@ -359,6 +360,64 @@ final class StaffScreensTest extends WebTestCase
         self::assertFalse($this->reload($type)->isActive());
     }
 
+    public function testTheFeeComesFromTheTariffAndTheAssessorsAnswersOnly(): void
+    {
+        $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'ZMW', 'archived' => null]);
+        $type = LicenceType::forTariff(Tariff::Restaurants, 'ZMW');
+        $this->em->persist($type);
+        $this->em->flush();
+
+        // Leaving a question open brings the form back, now with the questions of the tariff.
+        $this->postApplication($type, ['answers' => ['restaurant' => 'restaurant_1', 'music_started' => '0']]);
+        self::assertSelectorTextContains('body', 'Please answer this');
+        self::assertInputValueSame('application[answers][seats]', '');
+
+        // An amount sent along is not looked at.
+        $this->postApplication($type, ['total' => '1', 'answers' => ['restaurant' => 'restaurant_1', 'seats' => '40', 'music_started' => '0', 'total' => '1']]);
+        self::assertResponseRedirects();
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('body', 'Type 1: exclusive or upmarket');
+        self::assertSelectorTextContains('body', '1,500.00');
+        $application = $this->em->getRepository(LicenceApplication::class)->findOneBy([]);
+        self::assertInstanceOf(LicenceApplication::class, $application);
+
+        $this->browser->submitForm('Save assessment', ['assessment[answers][seats]' => '120', 'assessment[recommended]' => '1', 'assessment[notes]' => 'Counted']);
+        $this->browser->followRedirect();
+        // 50 × 25 + 25 × 18 + 25 × 16 + 20 × 11.
+        self::assertSelectorTextContains('body', '2,320.00');
+        self::assertSelectorTextContains('body', 'Exclusive restaurant: seats above 100, each');
+        self::assertSelectorTextContains('body', '20 × ');
+    }
+
+    public function testATariffsRatesAndThePriceIndexAreSetByAnAdministrator(): void
+    {
+        $type = LicenceType::forTariff(Tariff::Nightclubs, 'ZMW');
+        $this->em->persist($type);
+        $this->em->flush();
+
+        $this->open('/licensing/types/' . $type->getId()?->toBase58());
+        self::assertInputValueSame('licence_type[rate_disco_50]', '3000.00');
+        $this->browser->submitForm('Save', ['licence_type[rate_disco_50]' => '3250.50', 'licence_type[rate_revenue_percent]' => '1.75']);
+        self::assertResponseRedirects('/licensing/types');
+        $rates = $this->reload($type)->getRates();
+        self::assertSame(325050, $rates['disco_50']);
+        self::assertSame(175, $rates['revenue_percent']);
+        self::assertSame(250000, $rates['disco_30']);
+
+        $crawler = $this->open('/licensing/types');
+        self::assertSelectorTextContains('body', 'Size, or a share of revenue');
+        $form = $crawler->filter('form[action$="/price-index"]')->form(['index' => '104.5']);
+        $this->browser->submit($form);
+        self::assertSame(10450, $this->reload($type)->getPriceIndex());
+        self::assertNotNull($this->em->getRepository(AuditEvent::class)->findOneBy(['action' => 'tariffs.price_index']));
+
+        $this->give($this->clerk, StaffRole::Assessor);
+        $this->browser->request(Request::METHOD_POST, '/licensing/types/price-index', $form->getPhpValues());
+        self::assertResponseStatusCodeSame(403);
+        $this->open('/licensing/types');
+        self::assertSelectorNotExists('form[action$="/price-index"]');
+    }
+
     public function testAClientBilledInAnotherCurrencyIsRefused(): void
     {
         $this->client->setCurrencyCode('ZMW');
@@ -446,14 +505,22 @@ final class StaffScreensTest extends WebTestCase
 
     private function submitApplication(LicenceType $type, int $units): void
     {
-        $form = $this->open('/licensing/applications/new')->selectButton('Send for assessment')->form();
-        $form->disableValidation();
-        $form->setValues([
-            'application[client]' => (string) $this->client->getId(),
-            'application[type]' => (string) $type->getId(),
-            'application[units]' => (string) $units,
-        ]);
-        $this->browser->submit($form);
+        $this->postApplication($type, ['units' => (string) $units]);
+    }
+
+    /**
+     * What follows from the chosen type is added to the page by the browser, so it is posted here as it would be there.
+     *
+     * @param array<string, mixed> $values
+     */
+    private function postApplication(LicenceType $type, array $values): void
+    {
+        $token = $this->open('/licensing/applications/new')->filter('input[name="application[_token]"]')->attr('value');
+        $this->browser->request(Request::METHOD_POST, '/licensing/applications/new', ['application' => [
+            'client' => (string) $this->client->getId(),
+            'type' => (string) $type->getId(),
+            '_token' => $token,
+        ] + $values]);
     }
 
     private function apply(LicenceType $type, int $units): LicenceApplication

@@ -514,8 +514,8 @@
         </div>
     {% endif %}
 
-    {# Danger Zone - Only for System Section #}
-    {% if section is same as('system') %}
+    {# Danger Zone - Only for System Section, and never for the only office #}
+    {% if section is same as('system') and is_granted('TENANT_CREATE') %}
         <div class="settings-danger-zone mt-4" role="region" aria-labelledby="danger-zone-heading"
              {{ stimulus_controller('delete-company', {'company-name': company_name()}) }}>
             <div class="card border-danger">

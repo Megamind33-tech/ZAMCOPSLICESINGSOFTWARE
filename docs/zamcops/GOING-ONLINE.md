@@ -25,8 +25,8 @@ one runs PostgreSQL, and one makes a daily backup.
    docker compose logs -f app
    ```
    The database, the first user and the HTTPS certificate are made automatically.
-4. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, name the office **ZAMCOPS**, choose Zambia and ZMW. That person is
-   the administrator and gives out the other roles under Licensing > Staff roles.
+4. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The office (ZAMCOPS, Zambia, ZMW) and its 27
+   tariffs are already there. That person is the administrator and gives out the other roles under Licensing > Staff roles.
 5. Change that password, then empty `ADMIN_PASSWORD` in `.env`.
 
 ### Updating
@@ -73,5 +73,5 @@ docker compose up -d
 ## Before the first real licence
 - Open a test licence's QR code on a phone: it must show the verification page at the final address.
 - Send an invitation to check that mail arrives.
-- Enter the real licence types and fees, and check the bank details on the documents.
+- Check every rate under Licensing > Tariffs against the current ZAMCOPS tariff, set the price index, and check the bank details on the documents.
 - Do one restore, to know that it works.

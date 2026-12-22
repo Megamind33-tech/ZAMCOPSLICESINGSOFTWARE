@@ -1,0 +1,36 @@
+{#
+ # This file is part of SolidInvoice project.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+<div class="col-12 mb-4">
+    <twig:Ui:Card>
+        <twig:block name="header">
+            <h3 class="card-title mb-0">{{ 'licence.work.title'|trans }}</h3>
+        </twig:block>
+
+        <div class="row g-3">
+            {% for item in [
+                {label: 'licence.work.assess'|trans, count: assess, icon: 'file-text', route: '_licensing_applications'},
+                {label: 'licence.work.approve'|trans, count: approve, icon: 'checkbox', route: '_licensing_applications'},
+                {label: 'licence.work.payments'|trans, count: payments, icon: 'cash', route: '_licensing_payments'},
+                {label: 'licence.work.issue'|trans, count: issue, icon: 'shield-check', route: '_licensing_applications'},
+                {label: 'licence.work.ending'|trans, count: ending, icon: 'calendar', route: '_licensing_licences'},
+            ] %}
+                <div class="col-6 col-md-4 col-xl">
+                    <a href="{{ path(item.route) }}" class="d-flex align-items-center gap-3 text-reset text-decoration-none">
+                        <span class="avatar flex-shrink-0 bg-primary-lt">{{ ux_icon('tabler:' ~ item.icon, {width: 24, height: 24}) }}</span>
+                        <span>
+                            <span class="d-block h2 mb-0">{{ item.count }}</span>
+                            <span class="d-block text-secondary">{{ item.label }}</span>
+                        </span>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    </twig:Ui:Card>
+</div>

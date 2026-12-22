@@ -14,18 +14,18 @@
         </twig:block>
 
         <div class="quick-actions-grid">
-            <a href="{{ path('_invoices_create') }}" class="quick-action-btn quick-action-btn--primary">
+            <a href="{{ path('_licensing_application_new') }}" class="quick-action-btn quick-action-btn--primary">
                 <span class="quick-action-icon">
-                    {{ ux_icon('tabler:file-plus', {width: 24, height: 24}) }}
+                    {{ ux_icon('tabler:shield-check', {width: 24, height: 24}) }}
                 </span>
-                <span class="quick-action-label">{{ 'dashboard.actions.create_invoice'|trans }}</span>
+                <span class="quick-action-label">{{ 'dashboard.actions.new_application'|trans }}</span>
             </a>
 
-            <a href="{{ path('_quotes_create') }}" class="quick-action-btn quick-action-btn--secondary">
+            <a href="{{ path('_licensing_payments') }}" class="quick-action-btn quick-action-btn--success">
                 <span class="quick-action-icon">
-                    {{ ux_icon('tabler:file-description', {width: 24, height: 24}) }}
+                    {{ ux_icon('tabler:cash', {width: 24, height: 24}) }}
                 </span>
-                <span class="quick-action-label">{{ 'dashboard.actions.create_quote'|trans }}</span>
+                <span class="quick-action-label">{{ 'dashboard.actions.confirm_payments'|trans }}</span>
             </a>
 
             <a href="{{ path('_clients_add') }}" class="quick-action-btn quick-action-btn--info">
@@ -35,11 +35,11 @@
                 <span class="quick-action-label">{{ 'dashboard.actions.add_client'|trans }}</span>
             </a>
 
-            <a href="{{ path('_payments_index') }}" class="quick-action-btn quick-action-btn--success">
+            <a href="{{ path('_invoices_create') }}" class="quick-action-btn quick-action-btn--secondary">
                 <span class="quick-action-icon">
-                    {{ ux_icon('tabler:cash', {width: 24, height: 24}) }}
+                    {{ ux_icon('tabler:file-plus', {width: 24, height: 24}) }}
                 </span>
-                <span class="quick-action-label">{{ 'dashboard.actions.view_payments'|trans }}</span>
+                <span class="quick-action-label">{{ 'dashboard.actions.create_invoice'|trans }}</span>
             </a>
         </div>
     </twig:Ui:Card>

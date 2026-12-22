@@ -13,11 +13,14 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Form\Type;
 
+use SolidInvoice\LicensingBundle\Entity\LicenceType;
+use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -27,12 +30,20 @@ final class AssessmentType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('verified_units', IntegerType::class, [
+        /** @var LicenceType $type */
+        $type = $options['licence_type'];
+
+        if ($type->getTariff() instanceof Tariff) {
+            $builder->add('answers', TariffAnswersType::class, ['licence_type' => $type]);
+        } else {
+            $builder->add('verified_units', IntegerType::class, [
             'label' => 'licence.field.verified_units',
             'help' => 'licence.assessment.units_help',
             'attr' => ['min' => 1],
             'constraints' => [new Assert\NotNull(), new Assert\Range(min: 1, max: 1_000_000)],
         ]);
+
+        }
 
         $builder->add('recommended', ChoiceType::class, [
             'label' => 'licence.field.recommendation',
@@ -45,5 +56,11 @@ final class AssessmentType extends AbstractType
             'label' => 'licence.field.notes',
             'constraints' => new Assert\NotBlank(),
         ]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setRequired('licence_type');
+        $resolver->setAllowedTypes('licence_type', LicenceType::class);
     }
 }

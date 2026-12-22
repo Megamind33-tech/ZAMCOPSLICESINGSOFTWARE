@@ -78,7 +78,27 @@ class Assessment implements ImmutableRecord, TenantAwareInterface
     #[ORM\Column(name: 'assessed_at', type: Types::DATETIME_IMMUTABLE)]
     private DateTimeImmutable $assessedAt;
 
-    public function __construct(LicenceApplication $application, string $assessorId, string $assessorLabel, int $verifiedUnits, bool $recommended, string $notes, BigInteger $baseFee, BigInteger $unitFee, BigInteger $totalFee, string $currency, DateTimeImmutable $assessedAt)
+    /**
+     * What the assessor confirmed, for a type with a tariff.
+     *
+     * @var array<string, bool|int|string>|null
+     */
+    #[ORM\Column(name: 'answers', type: Types::JSON, nullable: true)]
+    private ?array $answers;
+
+    /**
+     * How the fee was reached, line by line. The amounts are in minor units and add up to the total.
+     *
+     * @var list<array{label: string, detail: string, amount: string}>|null
+     */
+    #[ORM\Column(name: 'breakdown', type: Types::JSON, nullable: true)]
+    private ?array $breakdown;
+
+    /**
+     * @param array<string, bool|int|string>|null                             $answers
+     * @param list<array{label: string, detail: string, amount: string}>|null $breakdown
+     */
+    public function __construct(LicenceApplication $application, string $assessorId, string $assessorLabel, int $verifiedUnits, bool $recommended, string $notes, BigInteger $baseFee, BigInteger $unitFee, BigInteger $totalFee, string $currency, DateTimeImmutable $assessedAt, ?array $answers = null, ?array $breakdown = null)
     {
         $this->application = $application;
         $this->assessorId = $assessorId;
@@ -91,6 +111,8 @@ class Assessment implements ImmutableRecord, TenantAwareInterface
         $this->totalFee = $totalFee;
         $this->currency = $currency;
         $this->assessedAt = $assessedAt;
+        $this->answers = $answers;
+        $this->breakdown = $breakdown;
     }
 
     public function getApplication(): LicenceApplication
@@ -106,6 +128,22 @@ class Assessment implements ImmutableRecord, TenantAwareInterface
     public function getAssessorLabel(): string
     {
         return $this->assessorLabel;
+    }
+
+    /**
+     * @return array<string, bool|int|string>
+     */
+    public function getAnswers(): array
+    {
+        return $this->answers ?? [];
+    }
+
+    /**
+     * @return list<array{label: string, detail: string, amount: string}>
+     */
+    public function getBreakdown(): array
+    {
+        return $this->breakdown ?? [];
     }
 
     public function getNotes(): string

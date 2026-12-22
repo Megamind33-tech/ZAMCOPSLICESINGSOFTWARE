@@ -19,6 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
 use SolidInvoice\LicensingBundle\Repository\LicenceTypeRepository;
+use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -61,6 +62,22 @@ class LicenceType implements TenantAwareInterface
     #[ORM\Column(name: 'unit_label', type: Types::STRING, length: 40)]
     private string $unitLabel = 'unit';
 
+    /**
+     * The ZAMCOPS tariff the fee is worked out with, or null for a base fee plus a fee per unit.
+     */
+    #[ORM\Column(name: 'tariff', type: Types::STRING, length: 20, nullable: true, enumType: Tariff::class)]
+    private ?Tariff $tariff = null;
+
+    /**
+     * @var array<string, int>|null as in {@see Tariff::getDefaultRates()}
+     */
+    #[ORM\Column(name: 'rates', type: Types::JSON, nullable: true)]
+    private ?array $rates = null;
+
+    /** In hundredths of a percent: 10000 charges the rates as they are. */
+    #[ORM\Column(name: 'price_index', type: Types::INTEGER, options: ['default' => 10_000])]
+    private int $priceIndex = 10_000;
+
     #[ORM\Column(name: 'validity_months', type: Types::INTEGER)]
     private int $validityMonths = 12;
 
@@ -80,6 +97,15 @@ class LicenceType implements TenantAwareInterface
         $this->validityMonths = $validityMonths;
         $this->unitLabel = $unitLabel;
         $this->paymentRequiredBeforeIssue = $paymentRequiredBeforeIssue;
+    }
+
+    public static function forTariff(Tariff $tariff, string $currency): self
+    {
+        $type = new self($tariff->value, $tariff->getName(), $currency, BigInteger::zero(), BigInteger::zero(), 12, $tariff->getUnitLabel());
+        $type->tariff = $tariff;
+        $type->rates = $tariff->getDefaultRates();
+
+        return $type;
     }
 
     public function getId(): ?Ulid
@@ -110,6 +136,38 @@ class LicenceType implements TenantAwareInterface
     public function getUnitFee(): BigInteger
     {
         return $this->unitFee;
+    }
+
+    public function getTariff(): ?Tariff
+    {
+        return $this->tariff;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function getRates(): array
+    {
+        return ($this->rates ?? []) + ($this->tariff?->getDefaultRates() ?? []);
+    }
+
+    /**
+     * @param array<string, int> $rates
+     */
+    public function setRates(array $rates): void
+    {
+        // Existing applications keep the fee they were quoted, as with reprice().
+        $this->rates = $rates;
+    }
+
+    public function getPriceIndex(): int
+    {
+        return $this->priceIndex;
+    }
+
+    public function setPriceIndex(int $priceIndex): void
+    {
+        $this->priceIndex = $priceIndex;
     }
 
     public function getUnitLabel(): string

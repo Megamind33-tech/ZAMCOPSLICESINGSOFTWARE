@@ -72,32 +72,34 @@
                                 {% endfor %}
                             </div>
 
-                            {# Divider #}
-                            <hr class="my-4">
+                            {% if is_granted('TENANT_CREATE') %}
+                                {# Divider #}
+                                <hr class="my-4">
 
-                            {# Create New Company CTA #}
-                            <div class="card card-create-company">
-                                <div class="card-body p-4">
-                                    <div class="row align-items-center g-3">
-                                        <div class="col-auto">
-                                            <div class="avatar avatar-lg rounded-circle bg-success-lt">
-                                                {{ ux_icon('tabler:plus', {width: 32, height: 32, class: 'text-success'}) }}
+                                {# Create New Company CTA #}
+                                <div class="card card-create-company">
+                                    <div class="card-body p-4">
+                                        <div class="row align-items-center g-3">
+                                            <div class="col-auto">
+                                                <div class="avatar avatar-lg rounded-circle bg-success-lt">
+                                                    {{ ux_icon('tabler:plus', {width: 32, height: 32, class: 'text-success'}) }}
+                                                </div>
                                             </div>
-                                        </div>
-                                        <div class="col">
-                                            <h4 class="h5 mb-1">{{ 'company.select.create_new'|trans }}</h4>
-                                            <p class="text-secondary mb-0 small">
-                                                {{ 'company.select.create_new_help'|trans }}
-                                            </p>
-                                        </div>
-                                        <div class="col-12 col-md-auto">
-                                            <a href="{{ path('solidworx_platform_tenant_onboarding') }}" class="btn btn-primary w-100">
-                                                {{ ux_icon('tabler:building-plus') }} {{ 'company.select.create_button'|trans }}
-                                            </a>
+                                            <div class="col">
+                                                <h4 class="h5 mb-1">{{ 'company.select.create_new'|trans }}</h4>
+                                                <p class="text-secondary mb-0 small">
+                                                    {{ 'company.select.create_new_help'|trans }}
+                                                </p>
+                                            </div>
+                                            <div class="col-12 col-md-auto">
+                                                <a href="{{ path('solidworx_platform_tenant_onboarding') }}" class="btn btn-primary w-100">
+                                                    {{ ux_icon('tabler:building-plus') }} {{ 'company.select.create_button'|trans }}
+                                                </a>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

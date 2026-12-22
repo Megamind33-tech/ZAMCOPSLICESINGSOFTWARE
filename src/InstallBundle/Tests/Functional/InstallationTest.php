@@ -182,8 +182,8 @@ final class InstallationTest extends PantherTestCase
             ->waitUntilSeeIn('h1', 'Installation Complete!')
             ->assertSee('Installation Complete!')
             ->click('button[name="installation[navigator][finish]"]')
-            ->waitUntilSeeIn('h2', 'Set up your office')
-            ->assertOn('/tenant/onboarding');
+            ->waitUntilSeeIn('h1', 'Dashboard')
+            ->assertOn('/dashboard');
     }
 
     public function testStartPageDisplaysWelcomeInformation(): void

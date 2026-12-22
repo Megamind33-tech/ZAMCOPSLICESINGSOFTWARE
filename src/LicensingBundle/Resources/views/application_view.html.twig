@@ -42,10 +42,19 @@
                         <div class="datagrid-title">{{ 'licence.field.type'|trans }}</div>
                         <div class="datagrid-content">{{ type.name }}</div>
                     </div>
-                    <div class="datagrid-item">
-                        <div class="datagrid-title">{{ 'licence.field.declared_units'|trans }}</div>
-                        <div class="datagrid-content">{{ 'licence.units'|trans({'%count%': application.units, '%label%': type.unitLabel}) }}</div>
-                    </div>
+                    {% if type.tariff %}
+                        {% for question, answer in tariff_answers(type, application.answers) %}
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">{{ question }}</div>
+                                <div class="datagrid-content">{{ answer }}</div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="datagrid-item">
+                            <div class="datagrid-title">{{ 'licence.field.declared_units'|trans }}</div>
+                            <div class="datagrid-content">{{ 'licence.units'|trans({'%count%': application.units, '%label%': type.unitLabel}) }}</div>
+                        </div>
+                    {% endif %}
                     <div class="datagrid-item">
                         <div class="datagrid-title">{{ 'licence.field.submitted_at'|trans }}</div>
                         <div class="datagrid-content">{{ application.submittedAt ? application.submittedAt|format_date('medium') : '-' }}</div>
@@ -62,10 +71,19 @@
             {% if assessment %}
                 <twig:Ui:Card title="{{ 'licence.assessment.title'|trans }}" class="card mb-3">
                     <div class="datagrid">
-                    <div class="datagrid-item">
-                        <div class="datagrid-title">{{ 'licence.field.verified_units'|trans }}</div>
-                        <div class="datagrid-content">{{ 'licence.units'|trans({'%count%': assessment.verifiedUnits, '%label%': type.unitLabel}) }}</div>
-                    </div>
+                    {% if type.tariff %}
+                        {% for question, answer in tariff_answers(type, assessment.answers) %}
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">{{ question }}</div>
+                                <div class="datagrid-content">{{ answer }}</div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="datagrid-item">
+                            <div class="datagrid-title">{{ 'licence.field.verified_units'|trans }}</div>
+                            <div class="datagrid-content">{{ 'licence.units'|trans({'%count%': assessment.verifiedUnits, '%label%': type.unitLabel}) }}</div>
+                        </div>
+                    {% endif %}
                     <div class="datagrid-item">
                         <div class="datagrid-title">{{ 'licence.field.recommendation'|trans }}</div>
                         <div class="datagrid-content">{{ (assessment.recommended ? 'licence.assessment.recommend' : 'licence.assessment.not_recommend')|trans }}</div>
@@ -83,6 +101,10 @@
                         <div class="datagrid-content">{{ assessment.notes|nl2br }}</div>
                     </div>
                     </div>
+                    {% if assessment.breakdown %}
+                        <h3 class="mt-4 mb-0">{{ 'licence.fee.how'|trans }}</h3>
+                        {{ include('@SolidInvoiceLicensing/_breakdown.html.twig', {lines: assessment.breakdown, currency: assessment.currency}, with_context = false) }}
+                    {% endif %}
                 </twig:Ui:Card>
             {% endif %}
 
@@ -147,11 +169,13 @@
                     <p class="mb-0">{{ 'licence.next.closed'|trans }}</p>
                 {% endif %}
 
-                {% if form %}
+                {% if form and stage == 'submitted' %}
+                    <twig:FeeForm :form="form" :assessing="application" submit="{{ 'licence.action.assess'|trans }}" />
+                {% elseif form %}
                     {{ form_start(form) }}
                     {{ form_errors(form) }}
                     {{ form_rest(form) }}
-                    <button type="submit" class="btn btn-primary">{{ (stage == 'submitted' ? 'licence.action.assess' : 'licence.action.decide')|trans }}</button>
+                    <button type="submit" class="btn btn-primary">{{ 'licence.action.decide'|trans }}</button>
                     {{ form_end(form) }}
                 {% endif %}
             </twig:Ui:Card>

@@ -56,6 +56,8 @@ invoice:
     users:
         min: 'Choose who gets this invoice. If the client has no contacts yet, add one with an email address.'
 licence:
+    answer:
+        required: 'Please answer this.'
     fee:
         negative: 'A fee cannot be negative.'
 notification:

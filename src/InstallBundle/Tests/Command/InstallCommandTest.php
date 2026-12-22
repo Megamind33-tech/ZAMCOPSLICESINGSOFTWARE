@@ -20,6 +20,7 @@ use Generator;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery as M;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use ReflectionMethod;
 use SolidInvoice\CoreBundle\ConfigWriter;
 use SolidInvoice\CoreBundle\Entity\Version;
@@ -28,6 +29,8 @@ use SolidInvoice\CoreBundle\Telemetry\Telemetry;
 use SolidInvoice\InstallBundle\Command\InstallCommand;
 use SolidInvoice\InstallBundle\DTO\Installation;
 use SolidInvoice\InstallBundle\Step\InstallationStepInterface;
+use SolidInvoice\LicensingBundle\Service\OfficeCreator;
+use SolidInvoice\LicensingBundle\Service\TariffInstaller;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Secrets\AbstractVault;
@@ -362,6 +365,7 @@ final class InstallCommandTest extends TestCase
             $steps ?? new ServiceLocator([]),
             $this->createStub(KernelInterface::class),
             $telemetry,
+            new OfficeCreator($registry, new ReflectionClass(TariffInstaller::class)->newInstanceWithoutConstructor(), false),
             $configDir,
             null
         );

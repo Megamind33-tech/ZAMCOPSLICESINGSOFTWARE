@@ -27,6 +27,19 @@
 
 {% block content %}
     <p class="text-secondary">{{ intro|trans }}</p>
+    {% if grid == 'licensing_types_grid' and tariff_price_index() is not null and is_granted('STAFF_ADMINISTRATOR') %}
+        <twig:Ui:Card class="card mb-3">
+            <form method="post" action="{{ path('_licensing_price_index') }}" class="d-flex flex-wrap align-items-end gap-3">
+                <input type="hidden" name="_token" value="{{ csrf_token('licence_price_index') }}">
+                <div>
+                    <label class="form-label" for="price-index">{{ 'licence.price_index.label'|trans }}</label>
+                    <input class="form-control" type="number" id="price-index" name="index" min="1" max="1000" step="0.01" required value="{{ tariff_price_index() }}" aria-describedby="price-index-help">
+                </div>
+                <button type="submit" class="btn btn-outline-primary">{{ 'action.save'|trans }}</button>
+                <div class="text-secondary w-100" id="price-index-help">{{ 'licence.price_index.help'|trans }}</div>
+            </form>
+        </twig:Ui:Card>
+    {% endif %}
     <twig:Ui:Card>
         <twig:DataGrid name="{{ grid }}" />
     </twig:Ui:Card>

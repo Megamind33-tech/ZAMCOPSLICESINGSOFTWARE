@@ -18,6 +18,8 @@ use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
+use SolidInvoice\LicensingBundle\Tariff\Tariff;
+use function json_encode;
 
 /**
  * Saves a tariff together with a record of who set it.
@@ -31,6 +33,23 @@ final readonly class LicenceTypeEditor
     ) {
     }
 
+    /**
+     * Raises or lowers every tariff at once, for instance to follow the consumer price index.
+     */
+    public function setPriceIndex(int $index, Actor $by): void
+    {
+        $this->transaction->run(function () use ($index, $by): void {
+            foreach ($this->entityManager->getRepository(LicenceType::class)->findAll() as $type) {
+                if ($type->getTariff() instanceof Tariff) {
+                    $type->setPriceIndex($index);
+                }
+            }
+
+            $this->entityManager->flush();
+            $this->audit->record('tariffs.price_index', 'LicenceType', 'all', $by, ['price_index' => $index]);
+        });
+    }
+
     public function save(LicenceType $type, Actor $by): void
     {
         $this->transaction->run(function () use ($type, $by): void {
@@ -42,6 +61,8 @@ final readonly class LicenceTypeEditor
                 'currency' => $type->getCurrency(),
                 'base_fee' => (string) $type->getBaseFee(),
                 'unit_fee' => (string) $type->getUnitFee(),
+                'rates' => json_encode($type->getRates(), JSON_THROW_ON_ERROR),
+                'price_index' => $type->getPriceIndex(),
                 'validity_months' => $type->getValidityMonths(),
                 'payment_first' => $type->isPaymentRequiredBeforeIssue(),
                 'active' => $type->isActive(),

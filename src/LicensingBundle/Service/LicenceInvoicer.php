@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Service;
 
 use DateTimeImmutable;
+use Money\Currency;
+use Money\Money;
 use Psr\Clock\ClockInterface;
 use SolidInvoice\CoreBundle\Generator\BillingIdGenerator;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
@@ -22,12 +24,15 @@ use SolidInvoice\InvoiceBundle\Manager\InvoiceManager;
 use SolidInvoice\InvoiceBundle\Model\Graph;
 use SolidInvoice\LicensingBundle\Entity\Assessment;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
+use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
+use function array_map;
+use function implode;
 use function sprintf;
 
 /**
- * Turns an assessed fee into an upstream invoice: one line for the base fee and, if the tariff
- * has one, one line for the verified units.
+ * Turns an assessed fee into an upstream invoice: one line that explains how the tariff made the
+ * fee or, without a tariff, one for the base fee and one for the verified units.
  */
 final readonly class LicenceInvoicer
 {
@@ -36,7 +41,21 @@ final readonly class LicenceInvoicer
         private BillingIdGenerator $billingIdGenerator,
         private WorkflowInterface $invoiceStateMachine,
         private ClockInterface $clock,
+        private MoneyFormatterInterface $moneyFormatter,
     ) {
+    }
+
+    /**
+     * How the tariff made the fee, so the client can check it.
+     *
+     * @return list<string>
+     */
+    private function explain(Assessment $assessment): array
+    {
+        return array_map(
+            fn (array $line): string => sprintf('%s%s: %s', $line['label'], '' === $line['detail'] ? '' : ' (' . $line['detail'] . ')', $this->moneyFormatter->format(new Money($line['amount'], new Currency($assessment->getCurrency())))),
+            $assessment->getBreakdown(),
+        );
     }
 
     public function raise(LicenceApplication $application, Assessment $assessment): Invoice
@@ -51,7 +70,8 @@ final readonly class LicenceInvoicer
 
         $invoice->addLine(
             new Line()
-                ->setDescription(sprintf('%s: licence fee (%s)', $type->getName(), $application->getNumber()))
+                ->setName(sprintf('%s: licence fee (%s)', $type->getName(), $application->getNumber()))
+                ->setDescription(implode("\n", $this->explain($assessment)) ?: null)
                 ->setQty(1)
                 ->setPrice($assessment->getBaseFee()),
         );

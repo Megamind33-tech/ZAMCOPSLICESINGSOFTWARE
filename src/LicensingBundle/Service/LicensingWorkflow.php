@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Service;
 
+use Brick\Math\BigInteger;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
@@ -34,6 +35,9 @@ use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
+use SolidInvoice\LicensingBundle\Tariff\FeeCalculation;
+use SolidInvoice\LicensingBundle\Tariff\Tariff;
+use SolidInvoice\LicensingBundle\Tariff\TariffCalculator;
 use function bin2hex;
 use function random_bytes;
 use function sprintf;
@@ -58,10 +62,14 @@ final readonly class LicensingWorkflow
         private DocumentIssuer $documents,
         private PaymentVerificationRepository $verifications,
         private ClockInterface $clock,
+        private TariffCalculator $tariffs,
     ) {
     }
 
-    public function apply(Client $client, LicenceType $type, int $units, Actor $by, ?Licence $renews = null): LicenceApplication
+    /**
+     * @param array<array-key, mixed> $given what the applicant says, for a type with a tariff, which then decides the units too
+     */
+    public function apply(Client $client, LicenceType $type, int $units, Actor $by, ?Licence $renews = null, array $given = []): LicenceApplication
     {
         if (! $type->isActive()) {
             throw LicensingException::because('This licence type is no longer offered.');
@@ -80,9 +88,17 @@ final readonly class LicensingWorkflow
             throw LicensingException::because('Only an active or expired licence can be renewed.');
         }
 
-        return $this->transaction->run(function () use ($client, $type, $units, $by, $renews): LicenceApplication {
+        $answers = null;
+
+        if ($type->getTariff() instanceof Tariff) {
+            $calculation = $this->tariffs->calculate($type, $given);
+            $units = $calculation->units;
+            $answers = $calculation->answers;
+        }
+
+        return $this->transaction->run(function () use ($client, $type, $units, $by, $renews, $answers): LicenceApplication {
             $number = sprintf('ZAM-APP-%06d', $this->sequences->next('application'));
-            $application = new LicenceApplication($number, $client, $type, $units, $renews);
+            $application = new LicenceApplication($number, $client, $type, $units, $renews, $answers);
             $this->entityManager->persist($application);
             $this->entityManager->flush();
             $this->audit->record('application.created', 'LicenceApplication', $number, $by, ['units' => $units, 'type' => $type->getCode()]);
@@ -112,10 +128,12 @@ final readonly class LicensingWorkflow
     }
 
     /**
-     * Records the assessor's finding and quotes the fee from the verified units. The fee is a
+     * Records the assessor's finding and works out the fee from what they verified. The fee is a
      * snapshot: later tariff changes do not alter an application already assessed.
+     *
+     * @param array<array-key, mixed> $answers for a type with a tariff, which then decides the units too
      */
-    public function assess(LicenceApplication $application, int $verifiedUnits, bool $recommended, string $notes, Actor $assessor): Assessment
+    public function assess(LicenceApplication $application, int $verifiedUnits, bool $recommended, string $notes, Actor $assessor, array $answers = []): Assessment
     {
         if ($verifiedUnits < 1) {
             throw LicensingException::because('Verified units must be at least one.');
@@ -125,14 +143,19 @@ final readonly class LicensingWorkflow
             throw LicensingException::because('Assessment notes are required.');
         }
 
-        return $this->transaction->run(function () use ($application, $verifiedUnits, $recommended, $notes, $assessor): Assessment {
+        $calculation = $application->getLicenceType()->getTariff() instanceof Tariff ? $this->tariffs->calculate($application->getLicenceType(), $answers) : null;
+
+        return $this->transaction->run(function () use ($application, $verifiedUnits, $recommended, $notes, $assessor, $calculation): Assessment {
             $this->lock($application);
             $application->transition(ApplicationStatus::Assessed, [ApplicationStatus::Submitted]);
 
             $type = $application->getLicenceType();
-            $total = $type->getBaseFee()->plus($type->getUnitFee()->multipliedBy($verifiedUnits));
+            $verifiedUnits = $calculation->units ?? $verifiedUnits;
+            $base = $calculation->total ?? $type->getBaseFee();
+            $perUnit = $calculation instanceof FeeCalculation ? BigInteger::zero() : $type->getUnitFee();
+            $total = $base->plus($perUnit->multipliedBy($verifiedUnits));
 
-            $assessment = new Assessment($application, $assessor->id, $assessor->label, $verifiedUnits, $recommended, $notes, $type->getBaseFee(), $type->getUnitFee(), $total, $type->getCurrency(), $this->now());
+            $assessment = new Assessment($application, $assessor->id, $assessor->label, $verifiedUnits, $recommended, $notes, $base, $perUnit, $total, $type->getCurrency(), $this->now(), $calculation?->answers, $calculation?->lines);
             $this->entityManager->persist($assessment);
             $this->entityManager->flush();
             $this->audit->record('application.assessed', 'LicenceApplication', $application->getNumber(), $assessor, ['verified_units' => $verifiedUnits, 'recommended' => $recommended, 'fee' => (string) $total]);
@@ -241,10 +264,21 @@ final readonly class LicensingWorkflow
                 $from = $renews->getValidUntil()->add(new DateInterval('P1D'));
             }
 
-            $until = $from->add(new DateInterval('P' . $application->getLicenceType()->getValidityMonths() . 'M'))->sub(new DateInterval('P1D'));
+            $assessment = $this->assessmentOf($application);
+            $answers = $assessment->getAnswers();
+
+            if (isset($answers['first_day'])) {
+                // A stand at a show is licensed for the days it is there, not for a year.
+                $from = new DateTimeImmutable((string) $answers['first_day']);
+                $until = $from->add(new DateInterval('P' . ($assessment->getVerifiedUnits() - 1) . 'D'));
+            } else {
+                $months = 'quarterly' === ($answers['billing'] ?? null) ? 3 : $application->getLicenceType()->getValidityMonths();
+                $until = $from->add(new DateInterval('P' . $months . 'M'))->sub(new DateInterval('P1D'));
+            }
+
             $number = sprintf('ZAM-LIC-%06d', $this->sequences->next('licence'));
 
-            $licence = new Licence($number, bin2hex(random_bytes(16)), $application, $this->assessmentOf($application)->getVerifiedUnits(), $from, $until, $issuer->id, $issuer->label, $this->now());
+            $licence = new Licence($number, bin2hex(random_bytes(16)), $application, $assessment->getVerifiedUnits(), $from, $until, $issuer->id, $issuer->label, $this->now());
             $application->transition(ApplicationStatus::Issued, [ApplicationStatus::Approved]);
 
             if ($renews instanceof Licence) {

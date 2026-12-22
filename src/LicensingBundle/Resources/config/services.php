@@ -11,7 +11,9 @@ declare(strict_types=1);
  * with this source code in the file LICENSE.
  */
 
+use SolidInvoice\DashboardBundle\Checklist\ChecklistItemInterface;
 use SolidInvoice\LicensingBundle\SolidInvoiceLicensingBundle;
+use SolidInvoice\LicensingBundle\Widget\LicensingWorkWidget;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -28,6 +30,15 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->bind('$cacheDir', param('kernel.cache_dir'));
 
     $services
+        ->instanceof(ChecklistItemInterface::class)
+        ->tag('dashboard.checklist_item');
+
+    $services
         ->load(SolidInvoiceLicensingBundle::NAMESPACE . '\\', dirname(__DIR__, 2))
-        ->exclude(dirname(__DIR__, 2) . '/{Action/Concerns,DependencyInjection,Entity,Enum,Exception,Model,Resources,Tests}');
+        ->exclude(dirname(__DIR__, 2) . '/{Action/Concerns,DependencyInjection,Entity,Enum,Exception,Model,Resources,Tariff/{FeeCalculation,FeeSheet,Question,QuestionKind,Tariff}.php,Tests}');
+
+    // Above the invoice figures, below the setup checklist
+    $services
+        ->set(LicensingWorkWidget::class)
+        ->tag('dashboard.widget', ['priority' => 250, 'location' => 'top']);
 };

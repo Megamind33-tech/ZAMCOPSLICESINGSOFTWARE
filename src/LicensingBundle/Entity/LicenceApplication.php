@@ -57,6 +57,14 @@ class LicenceApplication implements TenantAwareInterface
     #[ORM\Column(name: 'units', type: Types::INTEGER)]
     private int $units;
 
+    /**
+     * What the applicant said, for a type with a tariff.
+     *
+     * @var array<string, bool|int|string>|null
+     */
+    #[ORM\Column(name: 'answers', type: Types::JSON, nullable: true)]
+    private ?array $answers;
+
     #[ORM\Column(name: 'status', type: Types::STRING, length: 20, enumType: ApplicationStatus::class)]
     private ApplicationStatus $status = ApplicationStatus::Draft;
 
@@ -71,7 +79,10 @@ class LicenceApplication implements TenantAwareInterface
     #[ORM\Column(name: 'submitted_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?DateTimeImmutable $submittedAt = null;
 
-    public function __construct(string $number, Client $client, LicenceType $licenceType, int $units, ?Licence $renews = null)
+    /**
+     * @param array<string, bool|int|string>|null $answers
+     */
+    public function __construct(string $number, Client $client, LicenceType $licenceType, int $units, ?Licence $renews = null, ?array $answers = null)
     {
         if ($units < 1) {
             throw LicensingException::because('An application must cover at least one ' . $licenceType->getUnitLabel() . '.');
@@ -82,6 +93,7 @@ class LicenceApplication implements TenantAwareInterface
         $this->licenceType = $licenceType;
         $this->units = $units;
         $this->renews = $renews;
+        $this->answers = $answers;
     }
 
     public function getId(): ?Ulid
@@ -107,6 +119,14 @@ class LicenceApplication implements TenantAwareInterface
     public function getUnits(): int
     {
         return $this->units;
+    }
+
+    /**
+     * @return array<string, bool|int|string>
+     */
+    public function getAnswers(): array
+    {
+        return $this->answers ?? [];
     }
 
     public function getStatus(): ApplicationStatus

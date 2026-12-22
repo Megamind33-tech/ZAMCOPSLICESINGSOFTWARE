@@ -13,23 +13,21 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\DataGrid;
 
-use Brick\Math\BigNumber;
 use Doctrine\ORM\EntityManagerInterface;
-use Money\Currency;
-use Money\Money;
 use Override;
 use SolidInvoice\DataGridBundle\Attributes\AsDataGrid;
 use SolidInvoice\DataGridBundle\Grid;
 use SolidInvoice\DataGridBundle\GridBuilder\Action\Action;
 use SolidInvoice\DataGridBundle\GridBuilder\Action\EditAction;
 use SolidInvoice\DataGridBundle\GridBuilder\Column\Column;
-use SolidInvoice\DataGridBundle\GridBuilder\Column\MoneyColumn;
 use SolidInvoice\DataGridBundle\GridBuilder\Column\StringColumn;
 use SolidInvoice\DataGridBundle\GridBuilder\Query;
 use SolidInvoice\DataGridBundle\Source\ORMSource;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
+use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use SortDirection;
 use Symfony\Component\Translation\TranslatableMessage;
+use function strtolower;
 
 #[AsDataGrid(name: 'licensing_types_grid', title: 'Licence types')]
 final class LicenceTypesGrid extends Grid
@@ -51,16 +49,11 @@ final class LicenceTypesGrid extends Grid
             StringColumn::new('name')
                 ->label('label.name')
                 ->linkToRoute('_licensing_type_edit', ['id' => 'id']),
-            MoneyColumn::new('baseFee')
-                ->label('licence.type.base_fee')
+            StringColumn::new('tariff')
+                ->label('licence.type.basis')
                 ->searchable(false)
-                ->formatValue(static fn (BigNumber $fee, LicenceType $type): Money => new Money((string) $fee, new Currency($type->getCurrency()))),
-            MoneyColumn::new('unitFee')
-                ->label('licence.type.unit_fee')
-                ->searchable(false)
-                ->formatValue(static fn (BigNumber $fee, LicenceType $type): Money => new Money((string) $fee, new Currency($type->getCurrency()))),
-            StringColumn::new('unitLabel')
-                ->label('licence.type.unit_label'),
+                ->sortable(false)
+                ->formatValue(static fn (?Tariff $tariff, LicenceType $type): TranslatableMessage => new TranslatableMessage('licence.basis.' . strtolower($tariff->value ?? 'plain'), ['%unit%' => $type->getUnitLabel()])),
             StringColumn::new('validityMonths')
                 ->label('licence.type.validity_months')
                 ->searchable(false),

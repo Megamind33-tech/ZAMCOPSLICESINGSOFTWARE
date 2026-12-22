@@ -59,11 +59,11 @@ final class ViewApplication extends AbstractController
         $form?->handleRequest($request);
 
         if ($form instanceof FormInterface && $form->isSubmitted() && $form->isValid()) {
-            /** @var array{verified_units: int, recommended: bool, notes: string}|array{approve: bool, reason: string} $data */
+            /** @var array{verified_units?: int, answers?: array<string, mixed>, recommended: bool, notes: string}|array{approve: bool, reason: string} $data */
             $data = $form->getData();
 
             if (isset($data['notes'])) {
-                $this->attempt(fn () => $this->workflow->assess($application, $data['verified_units'], $data['recommended'], $data['notes'], $this->actor->get()), 'licence.flash.assessed');
+                $this->attempt(fn () => $this->workflow->assess($application, $data['verified_units'] ?? 1, $data['recommended'], $data['notes'], $this->actor->get(), $data['answers'] ?? []), 'licence.flash.assessed');
             } else {
                 $this->attempt(fn () => $this->workflow->decide($application, $data['approve'], $data['reason'], $this->actor->get()), $data['approve'] ? 'licence.flash.approved' : 'licence.flash.rejected');
             }
@@ -93,7 +93,7 @@ final class ViewApplication extends AbstractController
     private function stepForm(LicenceApplication $application, ?Assessment $assessment, bool $assessedByMe): ?FormInterface
     {
         if (ApplicationStatus::Submitted === $application->getStatus() && $this->isGranted(StaffRole::Assessor->value)) {
-            return $this->createForm(AssessmentType::class, ['verified_units' => $application->getUnits()]);
+            return $this->createForm(AssessmentType::class, ['verified_units' => $application->getUnits(), 'answers' => $application->getAnswers()], ['licence_type' => $application->getLicenceType()]);
         }
 
         if (ApplicationStatus::Assessed === $application->getStatus() && $assessment instanceof Assessment && ! $assessedByMe && $this->isGranted(StaffRole::Approver->value)) {

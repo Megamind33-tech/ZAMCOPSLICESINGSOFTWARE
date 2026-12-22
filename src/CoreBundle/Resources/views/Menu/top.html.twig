@@ -6,13 +6,13 @@
  # This source file is subject to the MIT license that is bundled
  # with this source code in the file LICENSE.
  #}
-{% if not is_custom_domain() %}
+{% set availableCompanies = app.user.companies|filter(v => not v.id.equals(company_id())) %}
+{% if not is_custom_domain() and (availableCompanies|length > 0 or is_granted('TENANT_CREATE')) %}
     <div class="nav-item dropdown">
         <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-label="{{ 'layout.aria.open_user_menu'|trans }}">
             {{ company_name() }}
         </button>
         <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-            {% set availableCompanies = app.user.companies|filter(v => not v.id.equals(company_id())) %}
             {% for company in availableCompanies %}
                 {{ include('@SolidInvoiceCore/Company/_switch_form.html.twig', {company: company, label: company.name, class: 'dropdown-item', form_class: 'm-0'}) }}
             {% endfor %}
@@ -22,10 +22,12 @@
                 </div>
             {% endif %}
 
-            <a href="{{ path('solidworx_platform_tenant_onboarding') }}" class="dropdown-item">
-                {{ ux_icon('tabler:plus', {width: 16, height: 16}) }}
-                {{ 'layout.add_company'|trans }}
-            </a>
+            {% if is_granted('TENANT_CREATE') %}
+                <a href="{{ path('solidworx_platform_tenant_onboarding') }}" class="dropdown-item">
+                    {{ ux_icon('tabler:plus', {width: 16, height: 16}) }}
+                    {{ 'layout.add_company'|trans }}
+                </a>
+            {% endif %}
         </div>
     </div>
 {% endif %}
@@ -36,6 +38,10 @@
         {{ 'action.create'|trans }}
     </button>
     <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+        <a href="{{ path('_licensing_application_new') }}" class="dropdown-item">
+            {{ ux_icon('tabler:shield-check', {width: 16, height: 16}) }}
+            {{ 'dashboard.create.application'|trans }}
+        </a>
         <a href="{{ path('_clients_add') }}" class="dropdown-item">
             {{ ux_icon('tabler:user-plus', {width: 16, height: 16}) }}
             {{ 'dashboard.create.client'|trans }}

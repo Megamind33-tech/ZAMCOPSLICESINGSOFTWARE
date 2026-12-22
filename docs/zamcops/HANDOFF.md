@@ -41,8 +41,17 @@ Both bundles follow the upstream bundle conventions and are registered in `confi
   `TotalCalculator` overwrites balances).
 
 ### `src/LicensingBundle` (migration `VersionZamcops1_2`)
-- Entities: `LicenceType` (tariff: base fee + per-unit fee, validity months, `paymentRequiredBeforeIssue`),
+- Entities: `LicenceType` (one of the ZAMCOPS tariffs with its rates, or a plain base fee + per-unit fee; validity months, `paymentRequiredBeforeIssue`),
   `LicenceApplication`, `Assessment` and `Decision` (immutable), `Licence`, `DocumentTemplate` (versioned).
+- **Fees are never typed.** `Tariff/Tariff` holds the 27 tariffs of the previous system (questions and default rates),
+  `TariffCalculator` turns the answers into a total and the lines that explain it: base with its minimum, then the price
+  index, then doubled when music was already used without a licence (not for a new registration). Every question must be
+  answered; nothing is guessed. Rates are stored per office (`LicenceType::$rates`, ngwee or hundredths of a percent) and
+  edited under Licensing > Tariffs, administrators only, with an audit event. `Tests/Fixtures/old_calculator.json` holds
+  fees worked out by the previous system; the two agree. Its hand-chosen 5% discount was left out.
+- The assessor confirms or corrects the applicant's answers; the assessment keeps the answers and the breakdown.
+- `zamcops:tariffs:install` adds missing tariffs and never changes existing rates (migration `VersionZamcops1_5`).
+- Quarterly public transport licences run 3 months, exhibition licences the days that were paid for.
 - `LicensingWorkflow`: apply, submit, assess (fee snapshot), invoice (real upstream invoice, accepted so it can
   take payments), decide (approver != assessor; non-recommended cannot be approved), issue (`ZAM-LIC-%06d`,
   32-char verification code), renew (continues from old end date, old licence becomes Renewed), revoke, `expireDue()`.
@@ -97,7 +106,7 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 - Licences cover the *verified* units, and licence invoices get a number from the normal invoice sequence.
 
 ### Staff screens (sidebar: Licensing)
-- Applications, Licences, Payments to confirm, Issued documents, Licence types. Lists share one action
+- Applications, Licences, Payments to confirm, Issued documents, Tariffs. Lists share one action
   (`ListRecords`); the grid, title and create button come from the route defaults.
 - `ViewApplication` shows the history and only the next allowed step; `AdvanceApplication` handles the one-click steps.
   The rules live in `LicensingWorkflow`, never only in the page.
@@ -120,6 +129,10 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   or else the longest-standing member. The last administrator cannot be removed. Every change is audited.
 - Roles are checked in the actions, not in `LicensingWorkflow`: any new entry point (API, MCP) must check them too.
 - `user_company` is not covered by the tenant filter. Always name the company, as `StaffRoles` does.
+
+### One office
+`SOLIDINVOICE_SINGLE_OFFICE` (on; off in the upstream tests): the installation creates the office and its tariffs
+(`OfficeCreator`), `SingleOfficeVoter` refuses a second one, and the company switchers are hidden.
 
 ### Company deletion
 Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
@@ -146,7 +159,8 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
    proposed and not yet explicitly answered.
 3. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
    flow. There is also no screen to allocate a payment that was not recorded against an invoice.
-4. Enter the real licence types (owner must supply names, fees, validity, units) at Licensing > Licence types.
+4. Have the owner check the rates (they are those of the previous system) and give the fee for a lodge or guest house
+   without bar or restaurant: the previous system had both nothing and K1,000, so it is refused until a rate is set.
 5. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
 6. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
@@ -163,11 +177,10 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 - Payment verification has no separation of duties yet (the payment recorder is not tracked).
 - Creating the first receipt/reversal sequence row for a company has a small race.
 - Payment to Invoice FK is still upstream's CASCADE; the subscriber and triggers guard it.
-- No sample/seed licence types. Tariffs are per-unit only (no tiers).
 
 ## Open questions for the owner
 Which Lenco flows; legacy data migration and cutover; whether this repository should be private (it is public);
-the real licence types and fees; whether receipts and licences should show a QR code (they currently do).
+whether the tariff rates are current and the 5% discount is still wanted; whether receipts and licences should show a QR code (they currently do).
 
 ## Working agreement
 Commit trailers: `Co-Authored-By` and `Claude-Session` lines as given by the session. Open PRs as drafts.

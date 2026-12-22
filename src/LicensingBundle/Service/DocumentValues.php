@@ -66,7 +66,7 @@ final readonly class DocumentValues
             'number' => $licence->getNumber(),
             'licence_type' => $licence->getLicenceType()->getName(),
             'units' => (string) $licence->getUnits(),
-            'unit_label' => $licence->getLicenceType()->getUnitLabel(),
+            'unit_label' => self::unitLabel($licence),
             'valid_from' => $licence->getValidFrom()->format(self::DATE),
             'valid_until' => $licence->getValidUntil()->format(self::DATE),
             'issued_on' => $licence->getIssuedAt()->format(self::DATE),
@@ -190,5 +190,16 @@ final readonly class DocumentValues
     private function positive(BigInteger $amount): BigInteger
     {
         return $amount->isNegative() ? BigInteger::zero() : $amount;
+    }
+
+    private static function unitLabel(Licence $licence): string
+    {
+        $label = $licence->getLicenceType()->getUnitLabel();
+
+        return match (true) {
+            $licence->getUnits() === 1, $label === 'aircraft' => $label,
+            $label === 'person' => 'people',
+            default => $label . 's',
+        };
     }
 }

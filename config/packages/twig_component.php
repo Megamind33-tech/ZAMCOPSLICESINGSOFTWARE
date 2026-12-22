@@ -22,6 +22,7 @@ return App::config([
             'SolidInvoice\\DataGridBundle\\Twig\\Components\\' => '@SolidInvoiceDataGrid/Components',
             'SolidInvoice\\InstallBundle\\Twig\\Components\\' => '@SolidInvoiceInstall/Components',
             'SolidInvoice\\InvoiceBundle\\Twig\\Components\\' => '@SolidInvoiceInvoice/Components',
+            'SolidInvoice\\LicensingBundle\\Twig\\Components\\' => '@SolidInvoiceLicensing/Components',
             'SolidInvoice\\NotificationBundle\\Twig\\Components\\' => '@SolidInvoiceNotification/Components',
             'SolidInvoice\\QuoteBundle\\Twig\\Components\\' => '@SolidInvoiceQuote/Components',
             'SolidInvoice\\SettingsBundle\\Twig\\Components\\' => '@SolidInvoiceSettings/Components',
