@@ -1,0 +1,16 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+{{ ('issued_document.intro.' ~ document.kind.value)|trans({'%client%': document.facts.client|default('')}, 'email') }}
+
+{{ 'issued_document.number'|trans({}, 'email') }}: {{ document.number }}
+{% for fact in ['amount', 'licence_type', 'valid_from', 'valid_until']|filter(name => document.facts[name] is defined) %}
+{{ ('issued_document.' ~ fact)|trans({}, 'email') }}: {{ document.facts[fact] }}
+{% endfor %}
+
+{{ 'issued_document.check'|trans({}, 'email') }}: {{ url('_document_verify', {code: document.verificationCode}) }}

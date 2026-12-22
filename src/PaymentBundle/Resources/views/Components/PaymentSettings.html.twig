@@ -46,6 +46,10 @@
                             <p class="mb-0 mt-1">{{ gatewayInfo.comparison|trans }}</p>
                         </details>
                     {% endif %}
+                    {%- if gatewayInfo.name == 'lenco' %}
+                        <p class="mt-2 mb-1">{{ 'payment.gateway.lenco.webhook'|trans }}</p>
+                        <code class="user-select-all">{{ url('_lenco_webhook') }}</code><br>
+                    {%- endif %}
                     {% if gatewayInfo.setupUrl %}
                         <a href="{{ gatewayInfo.setupUrl }}"
                            class="btn btn-sm btn-outline-primary mt-3"

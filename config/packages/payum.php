@@ -21,6 +21,7 @@ use SolidInvoice\PaymentBundle\Form\Methods\Be2billDirect;
 use SolidInvoice\PaymentBundle\Form\Methods\Be2billOffsite;
 use SolidInvoice\PaymentBundle\Form\Methods\KlarnaCheckout;
 use SolidInvoice\PaymentBundle\Form\Methods\KlarnaInvoice;
+use SolidInvoice\PaymentBundle\Form\Methods\Lenco;
 use SolidInvoice\PaymentBundle\Form\Methods\Payex;
 use SolidInvoice\PaymentBundle\Form\Methods\PaypalExpressCheckout;
 use SolidInvoice\PaymentBundle\Form\Methods\PaypalProCheckout;
@@ -64,6 +65,7 @@ return App::config([
             ['name' => 'bank_transfer', 'factory' => 'offline'],
             ['name' => 'cheque', 'factory' => 'offline'],
             ['name' => 'card_terminal', 'factory' => 'offline'],
+            ['name' => 'lenco', 'factory' => 'lenco', 'form' => Lenco::class],
             ['name' => 'paypal_express_checkout', 'factory' => 'paypal_express_checkout', 'form' => PaypalExpressCheckout::class],
             ['name' => 'paypal_pro_checkout', 'factory' => 'paypal_pro_checkout', 'form' => PaypalProCheckout::class],
             ['name' => 'stripe_checkout', 'factory' => 'stripe_checkout', 'form' => StripeCheckout::class],

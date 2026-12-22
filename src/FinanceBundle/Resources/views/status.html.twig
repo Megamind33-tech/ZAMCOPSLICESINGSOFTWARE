@@ -1,0 +1,44 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# @var payment \SolidInvoice\PaymentBundle\Entity\Payment #}
+{# @var invoice \SolidInvoice\InvoiceBundle\Entity\Invoice|null #}
+
+{% extends '@SolidInvoiceFinance/layout.html.twig' %}
+
+{% block pay %}
+    <twig:Ui:Card title="{{ 'mobile_money.title'|trans }}">
+        {% if payment.status.value == 'captured' %}
+            <twig:Ui:Alert type="success" icon="tabler:circle-check" title="{{ 'mobile_money.received.title'|trans({'%amount%': payment.totalAmount|formatCurrency(payment.currencyCode)}) }}">
+                {{ (invoice ? 'mobile_money.received.text' : 'mobile_money.received.credit')|trans }}
+            </twig:Ui:Alert>
+        {% elseif payment.status.value == 'pending' %}
+            <div class="text-center py-3" role="status">
+                <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+                <h2 class="h3">{{ 'mobile_money.waiting.title'|trans }}</h2>
+                <p class="mb-1">{{ 'mobile_money.waiting.text'|trans({'%phone%': payment.details.phone|default(''), '%amount%': payment.totalAmount|formatCurrency(payment.currencyCode)}) }}</p>
+                <p class="text-secondary mb-0">{{ 'mobile_money.waiting.stay'|trans }}</p>
+            </div>
+        {% elseif payment.status.value == 'cancelled' and payment.details.sandbox|default(false) %}
+            <twig:Ui:Alert type="info" icon="tabler:info-circle" title="{{ 'mobile_money.test_done.title'|trans }}">{{ 'mobile_money.test_done.text'|trans }}</twig:Ui:Alert>
+        {% else %}
+            <twig:Ui:Alert type="danger" icon="tabler:alert-triangle" title="{{ 'mobile_money.failed.title'|trans }}">
+                {{ payment.message ? 'mobile_money.failed.reason'|trans({'%reason%': payment.message}) : 'mobile_money.failed.text'|trans }}
+            </twig:Ui:Alert>
+        {% endif %}
+
+        <p class="text-secondary small">{{ 'mobile_money.reference'|trans({'%reference%': payment.reference}) }}</p>
+
+        {% if invoice and payment.status.value in ['failed', 'cancelled'] %}
+            <a class="btn btn-primary w-100" href="{{ path('_mobile_money_pay', {uuid: invoice.uuid}) }}">{{ 'mobile_money.try_again'|trans }}</a>
+        {% elseif invoice %}
+            <a class="btn btn-outline-primary w-100" href="{{ path('_view_invoice_external', {uuid: invoice.uuid}) }}">{{ 'mobile_money.view_invoice'|trans }}</a>
+        {% endif %}
+    </twig:Ui:Card>
+{% endblock pay %}

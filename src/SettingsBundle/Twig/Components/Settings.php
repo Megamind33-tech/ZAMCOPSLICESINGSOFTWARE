@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\SettingsBundle\Twig\Components;
 
 use Generator;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Response\FlashResponse;
 use SolidInvoice\SaasBundle\Service\SubscriptionService;
 use SolidInvoice\SettingsBundle\Entity\Setting;
@@ -25,6 +26,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -39,6 +41,7 @@ use function str_replace;
 /**
  * @see \SolidInvoice\SettingsBundle\Tests\Twig\Components\SettingsTest
  */
+#[IsGranted(StaffRole::Administrator->value)]
 #[AsLiveComponent]
 final class Settings extends AbstractController
 {

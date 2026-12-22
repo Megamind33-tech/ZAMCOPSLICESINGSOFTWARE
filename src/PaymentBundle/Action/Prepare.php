@@ -54,6 +54,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 use function array_key_exists;
 use function array_map;
+use function count;
 use function filter_var;
 use function in_array;
 
@@ -64,6 +65,8 @@ use function in_array;
 final class Prepare
 {
     use SaveableTrait;
+
+    private const string MOBILE_MONEY = 'lenco';
 
     /**
      * @param Payum $payum
@@ -135,6 +138,15 @@ final class Prepare
             };
         }
 
+        // Nothing to choose from: a client who follows the payment link goes straight to mobile money.
+        if (! $isAuthenticated && $request->isMethod(Request::METHOD_GET)) {
+            $methods = $this->paymentMethodRepository->getAvailablePaymentMethods(false);
+
+            if (1 === count($methods) && self::MOBILE_MONEY === $methods[0]->getFactoryName()) {
+                return new RedirectResponse($this->router->generate('_mobile_money_pay', ['uuid' => $uuid]));
+            }
+        }
+
         $preferredChoices = $this->paymentMethodRepository->findBy(['gatewayName' => 'credit']);
 
         $offlinePaymentGateways = array_map(
@@ -196,6 +208,11 @@ final class Prepare
                 }
             }
 
+            // Paid on the client's phone, on a page of its own that also makes the payment record.
+            if (self::MOBILE_MONEY === $paymentMethod->getFactoryName() && filter_var($data['capture_online'] ?? true, FILTER_VALIDATE_BOOLEAN)) {
+                return new RedirectResponse($this->router->generate('_mobile_money_pay', ['uuid' => $uuid, 'amount' => (string) $amount->toBigDecimal()->toScale(0, RoundingMode::HalfEven)]));
+            }
+
             $data['capture_online'] ??= ! in_array($paymentName, $offlinePaymentGateways, true);
 
             $payment = new Payment();
@@ -209,7 +226,7 @@ final class Prepare
             $payment->setDescription('');
             $payment->setClient($invoice->getClient());
             $payment->setNumber($invoice->getId()?->toString());
-            $payment->setClientEmail($invoice->getClient()->getContacts()->first()->getEmail());
+            $payment->setClientEmail(($invoice->getClient()->getContacts()->first() ?: null)?->getEmail());
             $payment->setReference($data['reference'] ?? null);
             $payment->setNotes($data['notes'] ?? null);
             $invoice->addPayment($payment);

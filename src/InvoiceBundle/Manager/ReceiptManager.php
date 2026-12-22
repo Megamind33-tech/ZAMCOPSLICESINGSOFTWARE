@@ -15,6 +15,7 @@ namespace SolidInvoice\InvoiceBundle\Manager;
 
 use Carbon\CarbonImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use LogicException;
 use Mpdf\MpdfException;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
 use SolidInvoice\CoreBundle\Pdf\Generator;
@@ -41,6 +42,7 @@ final readonly class ReceiptManager
         private MailerInterface $mailer,
         private ClientRepository $clientRepository,
         private EntityManagerInterface $entityManager,
+        private OfficialReceiptsInterface $official,
     ) {
     }
 
@@ -49,11 +51,27 @@ final readonly class ReceiptManager
         return $this->generator->canPrintPdf();
     }
 
+    /** Whether receipts are issued officially, so that this class makes none itself. */
+    public function isOfficial(): bool
+    {
+        return $this->official->areUsed();
+    }
+
+    /** The number of the official receipt, or null when there is none (yet). */
+    public function officialNumber(Payment $payment): ?string
+    {
+        return $this->official->number($payment);
+    }
+
     /**
      * @throws MpdfException|LoaderError|RuntimeError|SyntaxError
      */
     public function pdf(Payment $payment): string
     {
+        if ($this->official->areUsed()) {
+            return $this->official->pdf($payment) ?? throw new LogicException('This payment has no receipt yet.');
+        }
+
         return $this->generator->generate($this->html($payment));
     }
 
@@ -82,6 +100,10 @@ final readonly class ReceiptManager
      */
     public function send(Payment $payment): bool
     {
+        if ($this->official->areUsed()) {
+            return $this->official->send($payment);
+        }
+
         $invoice = $payment->getInvoice();
 
         if (! $payment->hasReceipt() || ! $invoice instanceof Invoice || $invoice->getUsers()->isEmpty()) {

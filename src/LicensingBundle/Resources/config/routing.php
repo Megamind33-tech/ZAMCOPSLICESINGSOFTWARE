@@ -16,6 +16,7 @@ use SolidInvoice\LicensingBundle\Action\ConfirmPayment;
 use SolidInvoice\LicensingBundle\Action\DownloadDocument;
 use SolidInvoice\LicensingBundle\Action\EditLicenceType;
 use SolidInvoice\LicensingBundle\Action\EditTemplate;
+use SolidInvoice\LicensingBundle\Action\EmailClient;
 use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
@@ -26,6 +27,7 @@ use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
+use SolidInvoice\LicensingBundle\Message\SendToClient;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Symfony\Component\Routing\Requirement\EnumRequirement;
@@ -41,6 +43,12 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_document_download', '/licensing/documents/{id}')
         ->controller(DownloadDocument::class)
         ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_email_client', '/licensing/email/{kind}/{id}')
+        ->controller(EmailClient::class)
+        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT])
+        ->methods([Request::METHOD_POST]);
 
     $routingConfigurator
         ->add('_licensing_applications', '/licensing/applications')

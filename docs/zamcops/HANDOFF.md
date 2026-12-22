@@ -152,6 +152,28 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 `SingleOfficeVoter` closes the company creation page, `OpenOffice` makes a missing office when the first user signs in,
 and upstream's setup checklist is off the dashboard. A user who is not a member sees "No access yet".
 
+### Emails to clients
+- `ClientMail` queues an invoice when it is raised, and a receipt or licence when it is issued (`SendToClient`, on the
+  database queue: sent only if the transaction commits, retried by the worker). Documents go out as the stored PDF.
+- How each attempt went is an audit event (`client.emailed`, `client.email_failed`), shown with an "Email again" button on
+  the application, payment and licence pages. Recipients are all contacts of the client with an email address.
+- `MailConnection` tells whether a mail account is connected. Without one the transport is `null://`, which "succeeds" and
+  sends nothing, so never report an email as sent without asking it. Settings > Email has a test button.
+- With `SOLIDINVOICE_SINGLE_OFFICE`, upstream's receipts for unconfirmed payments are off: `ReceiptManager` hands over to
+  `OfficialReceipts`. The setting `payment/receipt/auto_send` decides whether receipts are emailed by themselves.
+
+### Mobile money (Lenco, migration `VersionZamcops1_6`)
+- The link in the invoice (`_payments_create`) leads to `/pay/{uuid}` when Lenco is the only public payment method. The
+  client enters a number and approves on the phone; `/pay/status/{reference}` asks Lenco until it is settled.
+- `MobileMoney` holds the rules. The payment is saved *before* Lenco is asked. A notification, the status page and
+  `zamcops:mobile-money:check` (every 10 minutes) all do the same thing: ask Lenco, and count the money only if reference,
+  amount and currency match. The content of a notification is never trusted. Then `PaymentVerifier`
+  (`GatewayConfirmed`, evidence is Lenco's reference) and the receipt follow in one transaction.
+- Money for an invoice that was settled meanwhile becomes client credit. A payment in Lenco's test system settles nothing.
+- The API token is in the encrypted column `payment_methods.api_token`, readable only inside an office's tenant context.
+- Notifications arrive at `/lenco/webhook` (`/webhook/...` belongs to Symfony). Only mobile money is built: no cards or
+  bank transfer through Lenco. Tested against a stand-in only; try it with Lenco's test system before going live.
+
 ### Company deletion
 Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
 upstream's delete would otherwise cascade through payments. See `CompanyRepository::deleteCompany`.
@@ -166,17 +188,12 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 - The encryption key file is named after `APP_NAME`. Do not change that constant on a live system.
 
 ## Next work, in priority order
-1. **Lenco integration** (not started). Webhook endpoint with signature verification, idempotent handling
-   (replayed notification must not create a second payment), and a rule that a Lenco confirmation creates a
-   Captured payment that still goes through `PaymentVerifier` (method `GatewayConfirmed`). Never mark anything
-   verified without evidence from Lenco. Ask the owner which flows (mobile money, card, bank transfer) and
-   for Lenco's webhook docs and test credentials.
-2. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
+1. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
    flow. There is also no screen to allocate a payment that was not recorded against an invoice.
-3. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
+2. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
    rates for a lodge without bar and restaurant.
-4. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
-5. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
+3. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
+4. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
 
 ## Known gaps
@@ -184,16 +201,15 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
   ZAMCOPS files, mostly constructor promotion and imports. Not applied.
 - A refused licensing or finance operation rolls back the database but not the objects in memory. Do not flush the
   same EntityManager after a failure part-way through; the workflow checks its rules before changing state.
-- Upstream's own Payments > Receipts page still makes a "receipt" for any recorded payment, confirmed or not. Only
-  `ZAM-RCT` receipts under Licensing > Issued documents are official. The owner decided to keep that page visible.
-- Roles cover the licensing screens only. Upstream's own pages (invoices, payments, clients, inviting users) are still
+- The Payments > Receipts page lists every recorded payment; for an unconfirmed one it leads to the confirmation page.
+- Settings and payment methods need the administrator role. Upstream's other pages (invoices, payments, clients, inviting users) are still
   open to every member. `issue()` refuses an invoice lowered below the assessed fee, but editing it is not blocked.
 - Payment verification has no separation of duties yet (the payment recorder is not tracked).
 - Creating the first receipt/reversal sequence row for a company has a small race.
 - Payment to Invoice FK is still upstream's CASCADE; the subscriber and triggers guard it.
 
 ## Open questions for the owner
-Which Lenco flows; legacy data migration and cutover; whether this repository should be private (it is public);
+Whether clients or ZAMCOPS bear Lenco's fee (now ZAMCOPS); legacy data migration and cutover; whether this repository should be private (it is public);
 whether the tariff rates are current; whether receipts and licences should show a QR code (they currently do).
 
 ## Working agreement

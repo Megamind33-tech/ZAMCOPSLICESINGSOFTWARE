@@ -40,6 +40,9 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator->import('@SolidInvoiceProductBundle/Resources/config/routing.php')
         ->prefix('/products');
 
+    $routingConfigurator->import('@SolidInvoiceFinanceBundle/Resources/config/routing.php')
+        ->prefix('/');
+
     $routingConfigurator->import('@SolidInvoiceLicensingBundle/Resources/config/routing.php')
         ->prefix('/');
 

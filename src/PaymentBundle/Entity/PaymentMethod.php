@@ -34,6 +34,7 @@ use Stringable;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\KeyManagement\Bridge\DoctrineOrm\Attribute\Encrypted;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
@@ -99,6 +100,15 @@ class PaymentMethod implements GatewayConfigInterface, Stringable, CryptedInterf
      */
     private array $decryptedConfig = [];
 
+    /**
+     * The "api_token" of the configuration, kept out of the readable column.
+     */
+    #[ORM\Column(name: 'api_token', type: Types::TEXT, nullable: true)]
+    #[Encrypted]
+    #[ExportIgnore]
+    #[Ignore]
+    private ?string $apiToken = null;
+
     #[ORM\Column(name: 'internal', type: Types::BOOLEAN, nullable: true)]
     #[Groups(['payment_method_api:read'])]
     private bool $internal = false;
@@ -153,10 +163,16 @@ class PaymentMethod implements GatewayConfigInterface, Stringable, CryptedInterf
     }
 
     /**
-     * @param array<string, string> $config
+     * @param array<string, string|bool|null> $config a switch, such as the test mode of a gateway, is a boolean
      */
     public function setConfig(array $config): self
     {
+        if (array_key_exists('api_token', $config)) {
+            // As below: an empty field means "keep what is there"
+            $this->apiToken = (string) $config['api_token'] !== '' ? $config['api_token'] : $this->apiToken;
+            unset($config['api_token']);
+        }
+
         // Preserve existing password values if new values are empty
         foreach ($config as $key => $value) {
             if ($value === '' && isset($this->decryptedConfig[$key]) && $this->decryptedConfig[$key] !== '') {
@@ -172,9 +188,19 @@ class PaymentMethod implements GatewayConfigInterface, Stringable, CryptedInterf
     }
 
     /**
-     * @return ?array<string, string|null>
+     * @return ?array<string, string|bool|null>
      */
     public function getConfig(): ?array
+    {
+        $config = $this->readableConfig();
+
+        return $this->apiToken === null ? $config : ['api_token' => $this->apiToken] + $config;
+    }
+
+    /**
+     * @return array<string, string|bool|null>
+     */
+    private function readableConfig(): array
     {
         $config = $this->config;
 

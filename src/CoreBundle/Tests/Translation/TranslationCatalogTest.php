@@ -102,6 +102,7 @@ final class TranslationCatalogTest extends TestCase
         ],
         'email' => [
             'invoice.reminder.subject.',
+            'issued_document.',
             'onboarding.',
         ],
     ];

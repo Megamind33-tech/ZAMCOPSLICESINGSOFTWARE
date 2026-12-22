@@ -19,6 +19,7 @@ use Money\Currency;
 use Override;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\MoneyType;
@@ -40,6 +41,8 @@ class PaymentType extends AbstractType
     public function __construct(
         private readonly ManagerRegistry $registry,
         private readonly StimulusHelper $stimulusHelper,
+        #[Autowire(env: 'bool:SOLIDINVOICE_SINGLE_OFFICE')]
+        private readonly bool $singleOffice = false,
     ) {
     }
 
@@ -89,7 +92,12 @@ class PaymentType extends AbstractType
             $attributes->addTarget(self::STIMULUS_CONTROLLER, 'captureOnline');
 
             $builder->add('capture_online', CheckboxType::class, ['data' => true, 'row_attr' => $attributes->toArray()]);
-            $builder->add('send_receipt', CheckboxType::class, ['required' => false, 'label' => 'payment.receipt.form.send.label']);
+
+            // The office's official receipt is sent once Finance has confirmed the payment, not now.
+            if (! $this->singleOffice) {
+                $builder->add('send_receipt', CheckboxType::class, ['required' => false, 'label' => 'payment.receipt.form.send.label']);
+            }
+
             $builder->add('reference', null, ['required' => false]);
             $builder->add('notes', TextareaType::class, ['required' => false]);
         }

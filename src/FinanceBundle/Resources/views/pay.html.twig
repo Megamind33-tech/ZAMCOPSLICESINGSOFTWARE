@@ -1,0 +1,40 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# @var invoice \SolidInvoice\InvoiceBundle\Entity\Invoice #}
+{# @var form \Symfony\Component\Form\FormView #}
+{# @var sandbox bool #}
+
+{% extends '@SolidInvoiceFinance/layout.html.twig' %}
+
+{% block pay %}
+    <twig:Ui:Card title="{{ 'mobile_money.title'|trans }}">
+        {% if sandbox %}
+            <twig:Ui:Alert type="warning" icon="tabler:alert-triangle">{{ 'mobile_money.test_mode'|trans }}</twig:Ui:Alert>
+        {% endif %}
+
+        <dl class="row mb-4">
+            <dt class="col-5">{{ 'label.invoice'|trans }}</dt>
+            <dd class="col-7"><a href="{{ path('_view_invoice_external', {uuid: invoice.uuid}) }}">{{ invoice.invoiceId }}</a></dd>
+            <dt class="col-5">{{ 'label.client'|trans }}</dt>
+            <dd class="col-7">{{ invoice.client.name }}</dd>
+            <dt class="col-5">{{ 'mobile_money.to_pay'|trans }}</dt>
+            <dd class="col-7 fw-bold">{{ invoice.balance|formatCurrency(invoice.currency) }}</dd>
+        </dl>
+
+        {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_rest(form) }}
+        <button type="submit" class="btn btn-primary w-100">
+            {{ ux_icon('tabler:device-mobile', {width: 18, height: 18}) }}
+            {{ 'mobile_money.submit'|trans }}
+        </button>
+        {{ form_end(form) }}
+    </twig:Ui:Card>
+{% endblock pay %}

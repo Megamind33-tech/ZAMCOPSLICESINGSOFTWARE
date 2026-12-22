@@ -15,6 +15,7 @@ namespace SolidInvoice\PaymentBundle\Menu;
 
 use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Feature\UpgradePromptProvider;
 use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidWorx\Platform\PlatformBundle\Attributes\Menu\MenuBuilder;
@@ -73,6 +74,7 @@ final readonly class PaymentMenu
                 'route' => '_payment_settings_index',
                 'extras' => [
                     'icon' => 'receipt',
+                    'role' => StaffRole::Administrator->value,
                 ],
             ],
         );

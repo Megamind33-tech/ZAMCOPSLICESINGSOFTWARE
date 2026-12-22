@@ -45,7 +45,8 @@ final readonly class SendReceiptListener
     {
         $payment = $event->getPayment();
 
-        if (! $payment->hasReceipt() || $this->emailVerificationGate->isGated()) {
+        // An official receipt is sent when it is issued, which is after the payment is confirmed.
+        if ($this->receiptManager->isOfficial() || ! $payment->hasReceipt() || $this->emailVerificationGate->isGated()) {
             return;
         }
 

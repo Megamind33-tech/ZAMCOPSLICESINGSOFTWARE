@@ -201,6 +201,14 @@ class Payment extends BasePayment implements TenantAwareInterface
         return $this;
     }
 
+    /** For money that arrived after the invoice was settled: it stays with the client. */
+    public function detachFromInvoice(): self
+    {
+        $this->invoice = null;
+
+        return $this;
+    }
+
     public function getMethod(): ?PaymentMethod
     {
         return $this->method;

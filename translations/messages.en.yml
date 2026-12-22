@@ -210,6 +210,12 @@ client:
             payments: Payments
             quotes: Quotes
             receipts: Receipts
+client_mail:
+    failed: 'Not emailed to the client: %reason%'
+    queued: 'The email is on its way. This page shows it as sent within a minute.'
+    send: 'Email to the client'
+    send_again: 'Email it again'
+    sent: 'Emailed to %address% on %date%'
 company:
     country:
         help: 'Where your business is based.'
@@ -1872,6 +1878,34 @@ menu:
         system: System
         tax: 'Tax Rates'
         users: Users
+mobile_money:
+    amount: 'Amount to pay now'
+    amount_help: 'You can pay part of it now and the rest later with the same link.'
+    failed:
+        reason: 'The network said: %reason%. No payment was recorded.'
+        text: 'The request was turned down or ran out of time. No payment was recorded.'
+        title: 'The payment did not go through'
+    network: 'Mobile money network'
+    phone: 'Phone number'
+    phone_help: 'The number with the mobile money account that pays.'
+    received:
+        credit: 'The invoice had already been paid, so ZAMCOPS keeps this money as your credit. Contact us if you want it back.'
+        text: 'Thank you. ZAMCOPS will send your official receipt by email.'
+        title: 'We have received %amount%'
+    reference: 'Payment reference: %reference%'
+    submit: 'Pay now'
+    test_done:
+        text: 'It worked, but no money moved, so the invoice has not been paid.'
+        title: 'This was a test payment'
+    test_mode: 'Test mode: no money moves and invoices stay unpaid. Use only the test phone numbers of Lenco.'
+    title: 'Pay with mobile money'
+    to_pay: 'Still to be paid'
+    try_again: 'Try again'
+    view_invoice: 'View the invoice'
+    waiting:
+        stay: 'Keep this page open. It changes by itself when the payment is through.'
+        text: 'We sent a request for %amount% to %phone%. Enter your PIN on the phone to approve it.'
+        title: 'Check your phone'
 notification:
     flash:
         added: 'Integration added'
@@ -2094,6 +2128,13 @@ payment:
             enabled:
                 help: 'Turn this on to make the payment method available. Leave it off while you finish setting it up.'
                 label: Enabled
+            lenco:
+                api_token:
+                    help: 'The secret API token from the Lenco Pay section of your Lenco dashboard. It is stored encrypted.'
+                    label: 'API token'
+                sandbox:
+                    help: 'For trying it out with a token of the Lenco test system. No money moves and invoices stay unpaid.'
+                    label: 'Test mode'
             name:
                 help: 'A label to help you recognise this method inside ZAMCOPS - only you see it, not your clients. For example "Stripe - main account".'
                 label: 'Display name'
@@ -2130,6 +2171,12 @@ payment:
         klarna_invoice:
             display_name: 'Klarna Invoice'
             tagline: 'Legacy Klarna invoice integration.'
+        lenco:
+            display_name: 'Lenco mobile money'
+            overview: 'Your clients follow the payment link in their invoice, enter their phone number and approve the payment on the phone, with Airtel, MTN or Zamtel. The invoice is then marked as paid and the official receipt is sent by itself.'
+            setup_label: 'How to get the API token'
+            tagline: 'Airtel, MTN and Zamtel mobile money.'
+            webhook: 'In your Lenco dashboard, under Lenco Pay, set this as the webhook address:'
         marketplace:
             subtitle: 'Choose how you want to accept payments from your clients, or record payments you receive offline.'
         offline:
@@ -2250,6 +2297,7 @@ payment:
     receipt:
         action:
             download: 'Download receipt'
+            official: 'Official receipt'
             send: 'Send receipt'
             view: 'View receipt'
         amount_paid: 'Amount paid'
@@ -3004,6 +3052,12 @@ settings:
         placeholder: 'New %type% - #{id}'
     logo:
         help: 'Recommended: Square image, at least 200x200px. PNG or JPG format.'
+    mail_test:
+        button: 'Send me a test email'
+        failed: 'The test email could not be sent: %reason%'
+        intro: 'Save your changes first, then check that they work.'
+        not_connected: 'No mail account is connected, so no email leaves the system. Choose a provider above and save.'
+        sent: 'The mail server accepted the test email to %address%. Check that it arrives, also in the spam folder.'
     mail_transport:
         provider:
             label: 'Mail Provider'

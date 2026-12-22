@@ -138,6 +138,21 @@ invoice:
     view:
         online: 'View this online at %url%'
     withholding: Withholding
+issued_document:
+    amount: 'Amount'
+    check: 'Check this document'
+    intro:
+        licence: 'Dear %client%, your ZAMCOPS licence has been issued. It is attached to this email. Please display it where it can be seen.'
+        partial_receipt: 'Dear %client%, thank you for your payment. Your receipt for this part payment is attached to this email.'
+        receipt: 'Dear %client%, thank you for your payment. Your official receipt is attached to this email.'
+    licence_type: 'Licence'
+    number: 'Number'
+    subject:
+        licence: 'Your ZAMCOPS licence %number%'
+        partial_receipt: 'Your ZAMCOPS receipt %number% (part payment)'
+        receipt: 'Your ZAMCOPS receipt %number%'
+    valid_from: 'Valid from'
+    valid_until: 'Valid until'
 notification:
     preferences: 'Notification Preferences'
     sent_for: 'You are receiving this notification for %company%.'
@@ -337,6 +352,9 @@ reset_password:
     message_html: "A password reset was requested for user <strong>%username%</strong>.\n\nIf you did not request your password to be reset, you can safely ignore this message.\n\nTo reset your password, please follow the link below\n"
     security: "If you didn't request a password reset, you can safely ignore this email. Your password won't be changed."
     subject: 'Reset your password for %username%'
+test_email:
+    body: 'This is a test email from the ZAMCOPS licensing system. If you can read it, invoices, receipts and licences can be sent to clients.'
+    subject: 'Test email from ZAMCOPS'
 trial_downgraded:
     closing: "Questions about what Free includes? Reply to this email and we'll help."
     cta: 'Compare paid plans'

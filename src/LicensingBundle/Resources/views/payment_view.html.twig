@@ -87,6 +87,7 @@
                             {{ ux_icon('tabler:download', {width: 18, height: 18}) }}
                             {{ 'licence.payment.download_receipt'|trans({'%number%': document.number}) }}
                         </a>
+                        {{ include('@SolidInvoiceLicensing/_client_mail.html.twig', {kind: 'document', subject: document}, with_context = false) }}
                     {% endfor %}
                 </twig:Ui:Card>
             {% elseif form %}

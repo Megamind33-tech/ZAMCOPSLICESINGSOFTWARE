@@ -38,7 +38,14 @@
             </div>
         </div>
 
-        {% if payment.hasReceipt %}
+        {% if payment.hasReceipt and official %}
+            <div class="doc-view-header-actions">
+                <a href="{{ path('_licensing_payment_view', {id: payment.id}) }}" class="btn btn-primary">
+                    {{ ux_icon('tabler:receipt-2', {width: 18, height: 18}) }}
+                    {{ 'payment.receipt.action.official'|trans }}
+                </a>
+            </div>
+        {% elseif payment.hasReceipt %}
             <div class="doc-view-header-actions">
                 {% if can_print_pdf() %}
                     <a href="{{ path('_invoices_receipt_view', {'id': payment.id}) }}" target="_blank" class="btn btn-ghost">
@@ -71,7 +78,7 @@
         <div class="col-lg-6">
             <twig:Ui:Card title="{{ 'payment.details'|trans }}">
                 <div class="datagrid">
-                    {% if payment.hasReceipt %}
+                    {% if payment.hasReceipt and not official %}
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'payment.receipt.number'|trans }}</div>
                             <div class="datagrid-content">{{ payment.receiptNumber }}</div>
@@ -156,7 +163,7 @@
     </div>
 </div>
 
-{% if payment.hasReceipt and not gated %}
+{% if payment.hasReceipt and not official and not gated %}
     <twig:Ui:Modal id="send-receipt-modal" title="{{ 'payment.receipt.action.send'|trans }}" :centered="true">
         {% if invoice.users|length > 0 %}
             <p>{{ 'payment.receipt.modal.recipients'|trans }}</p>

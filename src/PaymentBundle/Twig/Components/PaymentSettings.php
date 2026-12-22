@@ -15,6 +15,7 @@ namespace SolidInvoice\PaymentBundle\Twig\Components;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Response\FlashResponse;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use SolidInvoice\PaymentBundle\Exception\InvalidGatewayException;
@@ -28,6 +29,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Uid\Ulid;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -41,6 +43,7 @@ use function assert;
 /**
  * @see \SolidInvoice\PaymentBundle\Tests\Twig\Components\PaymentSettingsTest
  */
+#[IsGranted(StaffRole::Administrator->value)]
 #[AsLiveComponent]
 final class PaymentSettings extends AbstractController
 {

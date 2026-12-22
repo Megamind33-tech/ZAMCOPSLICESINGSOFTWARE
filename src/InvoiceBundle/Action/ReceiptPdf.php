@@ -17,8 +17,11 @@ use Mpdf\MpdfException;
 use SolidInvoice\CoreBundle\Response\PdfResponse;
 use SolidInvoice\InvoiceBundle\Manager\ReceiptManager;
 use SolidInvoice\PaymentBundle\Entity\Payment;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\RouterInterface;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
@@ -30,6 +33,7 @@ final readonly class ReceiptPdf
 {
     public function __construct(
         private ReceiptManager $receiptManager,
+        private RouterInterface $router,
     ) {
     }
 
@@ -38,8 +42,17 @@ final readonly class ReceiptPdf
      *
      * @throws MpdfException|LoaderError|RuntimeError|SyntaxError
      */
-    public function __invoke(Payment $payment, string $disposition): PdfResponse
+    public function __invoke(Payment $payment, string $disposition): Response
     {
+        if ($this->receiptManager->isOfficial()) {
+            $number = $this->receiptManager->officialNumber($payment);
+
+            // Not confirmed yet: show where that is done.
+            return null === $number
+                ? new RedirectResponse($this->router->generate('_licensing_payment_view', ['id' => $payment->getId()?->toBase58()]))
+                : new PdfResponse($this->receiptManager->pdf($payment), $number . '.pdf', $disposition);
+        }
+
         if (! $payment->hasReceipt() || ! $this->receiptManager->canPrintPdf()) {
             throw new NotFoundHttpException();
         }

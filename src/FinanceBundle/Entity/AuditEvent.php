@@ -181,6 +181,11 @@ class AuditEvent implements ImmutableRecord, TenantAwareInterface
         return $this->payload;
     }
 
+    public function getOccurredAt(): DateTimeImmutable
+    {
+        return $this->occurredAt;
+    }
+
     public function getPreviousHash(): string
     {
         return $this->previousHash;

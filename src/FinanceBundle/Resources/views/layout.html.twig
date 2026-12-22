@@ -1,0 +1,29 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# Seen by clients who follow the payment link, so no application navigation. #}
+
+{% extends '@Ui/Layout/clean.html.twig' %}
+
+{% block head_title %}{{ 'mobile_money.title'|trans }} · {{ company_name() }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {{ encore_entry_link_tags('app') }}
+{% endblock stylesheets %}
+
+{% block body %}
+<main class="container-tight py-4">
+    <div class="text-center mb-4">
+        <h1 class="brand-logo mb-2">{{ app_logo(showDefault: true) }}</h1>
+        <p class="text-secondary mb-0">{{ company_name() }}</p>
+    </div>
+    {% block pay %}{% endblock %}
+</main>
+{% endblock body %}

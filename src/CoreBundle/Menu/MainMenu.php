@@ -15,6 +15,7 @@ namespace SolidInvoice\CoreBundle\Menu;
 
 use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Feature\UpgradePromptProvider;
 use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidInvoice\UserBundle\Entity\User;
@@ -115,7 +116,7 @@ class MainMenu
             'menu.top.settings',
             [
                 'route' => '_settings',
-                'extras' => ['icon' => 'settings'],
+                'extras' => ['icon' => 'settings', 'role' => StaffRole::Administrator->value],
             ],
         );
     }

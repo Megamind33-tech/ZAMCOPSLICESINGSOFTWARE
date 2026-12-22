@@ -8,8 +8,9 @@ one runs PostgreSQL, and one makes a daily backup.
   receipt, so it must not change once real documents are issued.
 - **A server**: any Linux machine with 2 CPUs, 4 GB of memory and 40 GB of disk, with Docker and ports 80 and 443 open.
   Or a Railway account (see below).
-- **A mail account** (SMTP address, user and password) for invitations, invoices and reminders. Without it nothing is
-  sent, including password resets.
+- **A mail account** (SMTP address, user and password) for invoices, receipts, licences, reminders and invitations.
+  Without it nothing is sent, including password resets.
+- **A Lenco account** for mobile money, with its API token.
 
 ## On a server
 1. Point the web address to the server's IP address (a DNS "A" record).
@@ -70,9 +71,18 @@ docker compose up -d
 4. Keep one replica. Switch on backups for **both** the database and the volume; the backup container above is not part of
    a Railway setup.
 
+## Connecting mobile money
+1. Sign in as administrator and open Payments > Payment methods > Lenco mobile money.
+2. Give it a name such as "Mobile money", enter the API token from Lenco, switch the method on and save. Tick "Test mode" to try it with a token of Lenco's test
+   system: nothing is marked as paid then.
+3. Copy the webhook address shown on that page into the Lenco dashboard. It only works at the final web address.
+4. Switch off the other online methods, so that the link in an invoice goes straight to mobile money.
+5. Pay one small real invoice from start to end before telling clients.
+
 ## Before the first real licence
 - Open a test licence's QR code on a phone: it must show the verification page at the final address.
-- Send an invitation to check that mail arrives.
+- Settings > Email > "Send me a test email", and check that it arrives. The mail account can also be entered there. Set the
+  sender to an address of that account, or the emails end up as spam.
 - Give somebody the role Chief Licensing Officer: only they can add tariffs and set fees.
 - Have them check every rate under Licensing > Tariffs against the current ZAMCOPS tariff, set the price index, and check the bank details on the documents.
 - Do one restore, to know that it works.

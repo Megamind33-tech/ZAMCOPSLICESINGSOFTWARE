@@ -77,6 +77,10 @@
                 </div>
     </twig:Ui:Card>
 
+    {% if document %}
+        <div class="mb-3">{{ include('@SolidInvoiceLicensing/_client_mail.html.twig', {kind: 'document', subject: document}, with_context = false) }}</div>
+    {% endif %}
+
     {% if revocable %}
         <button type="button" class="btn btn-ghost-danger" data-bs-toggle="modal" data-bs-target="#revoke-modal">{{ 'licence.action.revoke'|trans }}</button>
     {% endif %}

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\InvoiceBundle\Action;
 
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
+use SolidInvoice\InvoiceBundle\Manager\ReceiptManager;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use Symfony\Bridge\Twig\Attribute\Template;
 
@@ -24,17 +25,18 @@ final readonly class ViewPayment
 {
     public function __construct(
         private ClientRepository $clientRepository,
+        private ReceiptManager $receiptManager,
     ) {
     }
 
     /**
-     * @return array{payment: Payment}
+     * @return array{payment: Payment, official: bool}
      */
     #[Template('@SolidInvoiceInvoice/Payment/view.html.twig')]
     public function __invoke(Payment $payment): array
     {
         $this->clientRepository->initializeArchived($payment->getClient());
 
-        return ['payment' => $payment];
+        return ['payment' => $payment, 'official' => $this->receiptManager->isOfficial()];
     }
 }

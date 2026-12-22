@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Service;
 
 use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
 use Money\Currency;
 use Money\Money;
 use Psr\Clock\ClockInterface;
@@ -42,6 +43,8 @@ final readonly class LicenceInvoicer
         private WorkflowInterface $invoiceStateMachine,
         private ClockInterface $clock,
         private MoneyFormatterInterface $moneyFormatter,
+        private ClientMail $clientMail,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -92,6 +95,17 @@ final readonly class LicenceInvoicer
         if ($this->invoiceStateMachine->can($invoice, Graph::TRANSITION_ACCEPT)) {
             $this->invoiceStateMachine->apply($invoice, Graph::TRANSITION_ACCEPT);
         }
+
+        // Only now, because accepting an invoice that has recipients emails it on the spot, while the
+        // invoice is not saved for good yet. They also get the reminders.
+        foreach ($application->getClient()->getContacts() as $contact) {
+            if ('' !== (string) $contact->getEmail()) {
+                $invoice->addUser($contact);
+            }
+        }
+
+        $this->entityManager->flush();
+        $this->clientMail->queue($invoice);
 
         return $invoice;
     }

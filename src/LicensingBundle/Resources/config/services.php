@@ -35,7 +35,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services
         ->load(SolidInvoiceLicensingBundle::NAMESPACE . '\\', dirname(__DIR__, 2))
-        ->exclude(dirname(__DIR__, 2) . '/{Action/Concerns,DependencyInjection,Design,Entity,Enum,Exception,Model,Resources,Tariff/{FeeCalculation,FeeSheet,Question,QuestionKind,Tariff}.php,Tests}');
+        ->exclude(dirname(__DIR__, 2) . '/{Action/Concerns,DependencyInjection,Design,Email,Entity,Enum,Exception,Message/SendToClient.php,Model,Resources,Tariff/{FeeCalculation,FeeSheet,Question,QuestionKind,Tariff}.php,Tests}');
 
     // Above the invoice figures, below the setup checklist
     $services

@@ -69,6 +69,17 @@ final class GatewayMetadataProvider
 
         $gateways = [
             new GatewayInfo(
+                name: 'lenco',
+                displayName: $key('lenco', 'display_name'),
+                tagline: $key('lenco', 'tagline'),
+                icon: 'tabler:device-mobile',
+                category: GatewayCategory::Online,
+                recommended: true,
+                overview: $key('lenco', 'overview'),
+                setupUrl: 'https://lenco-api.readme.io/v2.0/reference/get-started',
+                setupUrlLabel: $key('lenco', 'setup_label'),
+            ),
+            new GatewayInfo(
                 name: 'stripe_checkout',
                 displayName: $key('stripe_checkout', 'display_name'),
                 tagline: $key('stripe_checkout', 'tagline'),

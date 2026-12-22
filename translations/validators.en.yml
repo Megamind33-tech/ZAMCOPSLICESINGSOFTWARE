@@ -60,6 +60,9 @@ licence:
         required: 'Please answer this.'
     fee:
         negative: 'A fee cannot be negative.'
+mobile_money:
+    network: 'Choose your mobile money network.'
+    phone: 'Enter a Zambian mobile number, for example 0977 123 456.'
 notification:
     constraint:
         transport_setting:

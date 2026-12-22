@@ -25,6 +25,8 @@ use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
+use SolidInvoice\PaymentBundle\Config\ConfigProvider;
+use SolidInvoice\SettingsBundle\SystemConfig;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use function array_flip;
 use function array_intersect_key;
@@ -50,6 +52,8 @@ final readonly class DocumentIssuer
         private DocumentPdf $pdf,
         private DocumentStorage $storage,
         private AuditTrail $audit,
+        private ClientMail $clientMail,
+        private SystemConfig $config,
         private ClockInterface $clock,
     ) {
     }
@@ -59,18 +63,25 @@ final readonly class DocumentIssuer
     {
         $code = bin2hex(random_bytes(16));
 
-        $this->issue(
+        $document = $this->issue(
             ReceiptType::Full === $event->receipt->getType() ? DocumentKind::Receipt : DocumentKind::PartialReceipt,
             $event->receipt,
             $code,
             $this->values->forReceipt($event->receipt, $code),
             $event->issuer,
         );
+
+        if ('1' === $this->config->get(ConfigProvider::RECEIPT_AUTO_SEND)) {
+            $this->clientMail->queue($document);
+        }
     }
 
     public function issueLicence(Licence $licence, Actor $issuer): IssuedDocument
     {
-        return $this->issue(DocumentKind::Licence, $licence, $licence->getVerificationCode(), $this->values->forLicence($licence), $issuer);
+        $document = $this->issue(DocumentKind::Licence, $licence, $licence->getVerificationCode(), $this->values->forLicence($licence), $issuer);
+        $this->clientMail->queue($document);
+
+        return $document;
     }
 
     /**

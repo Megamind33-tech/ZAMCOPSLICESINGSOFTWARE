@@ -13,9 +13,12 @@ declare(strict_types=1);
 
 namespace SolidInvoice\SettingsBundle\Action;
 
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+#[IsGranted(StaffRole::Administrator->value)]
 final class Index
 {
     /**
