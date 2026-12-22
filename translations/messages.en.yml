@@ -1517,6 +1517,7 @@ licence:
         payment_allocated: 'The payment was used for the invoice.'
         payment_confirmed: 'Payment confirmed and receipt issued.'
         payment_recorded: 'The payment is recorded. Confirm it once you have seen the money arrive.'
+        phone_code_reset: 'They set up a new phone at their next sign-in.'
         receipt_issued: 'The updated receipt is issued.'
         refused: 'Not done: %reason%'
         rejected: 'Application rejected.'
@@ -1787,6 +1788,11 @@ licence:
         issuer: 'Issues the licence once an application is approved and paid.'
     staff:
         intro: 'One person can hold several roles, but nobody can approve an application they assessed. Everyone on the staff can record applications and see the records.'
+        phone_missing: 'Phone code not set up yet'
+        phone_off: 'No phone code'
+        phone_on: 'Phone code on'
+        phone_reset: 'Lost their phone'
+        phone_reset_confirm: 'Make sure it is really them asking. They will need their password, and set up a new phone at their next sign-in. Go on?'
     template:
         back: 'Back to the one in use'
         everywhere: 'Use these details on the other documents too'
@@ -3031,6 +3037,10 @@ security:
                 setup_title: 'Set Up Authenticator App'
                 verify_code: 'Verify Code'
                 verify_enable: 'Verify & Enable'
+            required:
+                continue: 'Continue'
+                done: 'The phone code is on. Save your backup codes: they let you in if you lose your phone.'
+                missing: 'Your role needs a second step at sign-in. Install Google Authenticator or a similar app on your phone, then choose Set Up below. You can go on once this is done.'
             set_up: 'Set Up'
             status:
                 disabled: Disabled

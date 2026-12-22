@@ -23,8 +23,10 @@ use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
+use SolidInvoice\UserBundle\Entity\User;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use function array_column;
+use function array_find;
 use function implode;
 
 /**
@@ -91,6 +93,33 @@ final readonly class StaffRoles
                     'after' => implode(', ', array_column($member->getStaffRoles(), 'value')),
                 ]);
             }
+        });
+    }
+
+    /**
+     * For somebody who lost their phone: they set up a new one at their next sign-in. Devices they trusted
+     * before have to give a code again too.
+     */
+    public function resetSecondStep(string $membershipId, Actor $by): void
+    {
+        $this->transaction->run(function () use ($membershipId, $by): void {
+            $member = array_find($this->members(), static fn (CompanyUser $member): bool => $member->getId()->toBase58() === $membershipId);
+
+            if (! $member instanceof CompanyUser) {
+                throw LicensingException::because('That person is not a member of this company.');
+            }
+
+            $user = $member->getUser();
+
+            if ($user->getId()->toBase58() === $by->id) {
+                throw LicensingException::because('Another administrator has to do this for you. To move to a new phone, disable the authenticator app in your profile and set it up again.');
+            }
+
+            // The platform keeps the version of trusted devices to itself, hence a query.
+            $this->entityManager->createQuery('UPDATE ' . User::class . ' u SET u.totpSecret = NULL, u.emailAuthEnabled = false, u.authCode = NULL, u.backupCodes = NULL, u.trustedVersion = u.trustedVersion + 1 WHERE u.id = :id')
+                ->setParameter('id', $user->getId(), UlidType::NAME)
+                ->execute();
+            $this->audit->record('staff.phone_code_reset', 'User', $user->getId()->toBase58(), $by, ['member' => (string) $user->getEmail()]);
         });
     }
 

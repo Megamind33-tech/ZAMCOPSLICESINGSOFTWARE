@@ -80,7 +80,7 @@ final class ClientMailTest extends WebTestCase
         $_SERVER['SOLIDINVOICE_MAILER_DSN'] = 'testWithoutAMailAccountNothingCountsAsSent' === $this->name() ? 'null://null' : 'failover(null://null)';
         $this->browser = self::createClient();
         $this->browser->disableReboot();
-        $this->user = UserFactory::createOne(['companies' => [$this->company], 'email' => 'clerk@zamcops.example']);
+        $this->user = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => [$this->company], 'email' => 'clerk@zamcops.example']);
         self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'ZMW', 'name' => 'Mosi Lodge', 'archived' => null]);

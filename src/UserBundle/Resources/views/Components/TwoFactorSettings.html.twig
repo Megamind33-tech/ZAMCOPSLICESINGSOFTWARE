@@ -13,6 +13,18 @@
 }) }}>
     <div class="form-page-sections">
 
+        {% if second_step.required %}
+            {% if app.user.isTotpAuthenticationEnabled %}
+                <div class="alert alert-success d-flex flex-wrap align-items-center gap-3" role="status">
+                    <span>{{ 'security.two_factor.settings.required.done'|trans }}</span>
+                    <a href="{{ path('_dashboard') }}" class="btn btn-primary ms-sm-auto">{{ 'security.two_factor.settings.required.continue'|trans }}</a>
+                </div>
+            {% else %}
+                <div class="alert alert-warning" role="alert">{{ 'security.two_factor.settings.required.missing'|trans }}</div>
+            {% endif %}
+        {% endif %}
+
+        {% if second_step.offersEmail %}
         {# ============================================ #}
         {# Section 1: Email Authentication             #}
         {# ============================================ #}
@@ -56,6 +68,7 @@
                 </div>
             </div>
         </section>
+        {% endif %}
 
         {# ============================================ #}
         {# Section 2: TOTP Authenticator App           #}

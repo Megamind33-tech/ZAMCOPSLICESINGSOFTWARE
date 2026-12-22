@@ -42,7 +42,7 @@ final class UnusedFeaturesTest extends WebTestCase
     {
         parent::setUp();
 
-        $user = UserFactory::createOne(['companies' => [$this->company]]);
+        $user = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => [$this->company]]);
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->getRepository(CompanyUser::class)->findOneBy(['user' => $user])?->setStaffRoles(StaffRole::cases());
         $em->flush();

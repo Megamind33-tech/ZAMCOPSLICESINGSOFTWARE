@@ -153,6 +153,14 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   `GraphQlBillingProcessor` the mutations; `McpScopeGuard::requireBilling()` the MCP tools; the lists leave out the actions
   (`ChecksBilling`). **A new way to change an invoice or payment has to be added there**, and to `BillingAccessTest`.
 
+### Second step at sign-in
+- `SecondStep::REQUIRED_FOR` names the roles that must use an authenticator app (Administrator and Finance, with
+  `SOLIDINVOICE_SINGLE_OFFICE`); others may. `SecondStepListener` sends them to `/profile/2fa` until it is set up. It reads the
+  memberships itself, as `StaffRoleVoter` says no until a company is chosen, later in the first request.
+- Codes by email are not offered: the password is reset through the same mailbox. API tokens are not covered.
+- Lost phone: a backup code, another administrator (Staff roles), or `zamcops:staff:reset-phone-code`. Both are audited.
+- Functional tests that act as Administrator or Finance in office mode need a user with a `totpSecret`.
+
 ### Products, quotes and recurring invoices are off
 - `OfficeFeatures` names what the office does not use (with `SOLIDINVOICE_SINGLE_OFFICE`). `UnusedFeatureListener` answers
   404 on their pages, live forms and REST endpoints; `OfficeFeatureGate`, `GraphQlBillingProcessor` and
@@ -219,7 +227,7 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 ## Next work, in priority order
 1. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
    rates for a lodge without bar and restaurant.
-2. 2FA (upstream has scheb/2fa), reports (there is no monthly income report) and statements.
+2. Reports (there is no monthly income report) and statements.
 3. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
 

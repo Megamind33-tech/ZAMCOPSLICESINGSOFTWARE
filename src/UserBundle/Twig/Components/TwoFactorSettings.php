@@ -25,6 +25,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Trusted\TrustedDeviceManagerInterfa
 use Scheb\TwoFactorBundle\Security\TwoFactor\Trusted\TrustedDeviceTokenStorage;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Repository\UserRepository;
+use SolidInvoice\UserBundle\Security\SecondStep;
 use SolidWorx\Platform\PlatformBundle\Contracts\Security\TwoFactor\UserTwoFactorInterface;
 use SolidWorx\Platform\PlatformBundle\Form\Type\Security\TwoFactorVerifyType;
 use SolidWorx\Platform\PlatformBundle\Security\TwoFactor\BackupCodeGeneratorInterface;
@@ -73,6 +74,7 @@ final class TwoFactorSettings extends AbstractController
         private readonly TrustedDeviceManagerInterface $trustedDeviceManager,
         private readonly BackupCodeGeneratorInterface $backupCodeGenerator,
         private readonly TokenStorageInterface $tokenStorage,
+        private readonly SecondStep $secondStep,
     ) {
     }
 
@@ -85,6 +87,10 @@ final class TwoFactorSettings extends AbstractController
     #[LiveAction]
     public function enableEmailAuth(): void
     {
+        if (! $this->secondStep->offersEmail()) {
+            throw $this->createAccessDeniedException('Codes by email are not offered here.');
+        }
+
         $user = $this->getUser();
         $user->enableEmailAuth(true);
 
@@ -108,6 +114,12 @@ final class TwoFactorSettings extends AbstractController
 
         $this->userRepository->save($user);
         $this->refreshSecurityToken($user);
+    }
+
+    #[ExposeInTemplate('second_step')]
+    public function getSecondStep(): SecondStep
+    {
+        return $this->secondStep;
     }
 
     #[ExposeInTemplate]
@@ -215,7 +227,7 @@ final class TwoFactorSettings extends AbstractController
 
         $this->dispatchBrowserEvent('download:file', [
             'content' => $content,
-            'filename' => 'solidinvoice-backup-codes-' . Carbon::now()->format('Y-m-d') . '.txt',
+            'filename' => 'zamcops-backup-codes-' . Carbon::now()->format('Y-m-d') . '.txt',
             'type' => 'text/plain',
         ]);
 

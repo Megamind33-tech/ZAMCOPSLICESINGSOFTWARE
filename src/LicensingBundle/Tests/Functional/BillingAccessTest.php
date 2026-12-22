@@ -190,7 +190,7 @@ final class BillingAccessTest extends WebTestCase
 
     private function person(StaffRole ...$roles): User
     {
-        $user = UserFactory::createOne(['companies' => [$this->company]]);
+        $user = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => [$this->company]]);
         self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $membership = $em->getRepository(CompanyUser::class)->findOneBy(['user' => $user->getId()]);

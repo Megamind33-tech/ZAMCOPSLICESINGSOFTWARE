@@ -40,8 +40,24 @@
         <form method="post" action="{{ path('_licensing_staff_save', {id: member.id.toBase58}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('staff_roles') }}">
             <twig:Ui:Card class="card mb-3">
-                <div class="fw-medium">{{ (person.firstName ~ ' ' ~ person.lastName)|trim ?: person.email }}</div>
-                <div class="text-secondary mb-3">{{ person.email }}</div>
+                <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+                    <div>
+                        <div class="fw-medium">{{ (person.firstName ~ ' ' ~ person.lastName)|trim ?: person.email }}</div>
+                        <div class="text-secondary">{{ person.email }}</div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 ms-sm-auto">
+                        {% if person.isTotpAuthenticationEnabled %}
+                            <span class="status-chip status-chip--success">{{ 'licence.staff.phone_on'|trans }}</span>
+                            {% if person.id != app.user.id %}
+                                <button type="submit" name="reset_phone" value="1" class="btn btn-sm btn-ghost" onclick="return confirm('{{ 'licence.staff.phone_reset_confirm'|trans|e('js') }}')">{{ 'licence.staff.phone_reset'|trans }}</button>
+                            {% endif %}
+                        {% elseif phoneRoles|filter(role => member.hasStaffRole(role)) is not empty %}
+                            <span class="status-chip status-chip--warning">{{ 'licence.staff.phone_missing'|trans }}</span>
+                        {% else %}
+                            <span class="status-chip status-chip--neutral">{{ 'licence.staff.phone_off'|trans }}</span>
+                        {% endif %}
+                    </div>
+                </div>
                 <div class="d-flex flex-wrap align-items-center gap-3">
                     {% for role in roles %}
                         <label class="form-check mb-0">

@@ -84,6 +84,14 @@ Give every member of staff their roles under Licensing > Staff roles before they
 can create or change invoices, record payments, or delete a client. An administrator needs that role too. A payment
 reversal needs two people: one with the role Finance asks for it, another with the role Approver approves it.
 
+## Signing in with a phone
+Administrators and Finance sign in with their password and a code from an app such as Google Authenticator. The first time,
+the system shows them how to set it up; the others can switch it on in their profile. The phone's clock must be set to
+automatic. Have everybody keep their backup codes somewhere safe, and give two people the role Administrator: one can let
+the other back in under Licensing > Staff roles ("Lost their phone"). If the only administrator is locked out, run on the server:
+
+    docker compose exec app zamcops-entrypoint console zamcops:staff:reset-phone-code name@example.org
+
 ## Security updates
 The makers of the building blocks publish fixes all the time. Once a month, and before going live, a developer runs
 `composer audit --locked` and `bun audit`, updates what they list, runs the tests and deploys. In the update of

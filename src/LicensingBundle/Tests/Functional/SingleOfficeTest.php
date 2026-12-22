@@ -40,7 +40,7 @@ final class SingleOfficeTest extends WebTestCase
 
     public function testNobodyIsOfferedAnotherCompany(): void
     {
-        $user = UserFactory::createOne(['companies' => [$this->company]]);
+        $user = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => [$this->company]]);
         self::ensureKernelShutdown();
         $_SERVER['SOLIDINVOICE_SINGLE_OFFICE'] = '1';
         $client = self::createClient();
@@ -61,8 +61,8 @@ final class SingleOfficeTest extends WebTestCase
 
     public function testTheOfficeIsThereWhenTheFirstUserSignsIn(): void
     {
-        $user = UserFactory::createOne(['companies' => []]);
-        $left = UserFactory::createOne(['companies' => []]);
+        $user = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => []]);
+        $left = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => []]);
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->remove($em->getReference(Company::class, $this->company->getId()));
         $em->flush();
@@ -92,8 +92,8 @@ final class SingleOfficeTest extends WebTestCase
     public function testTheInstallationCreatesTheOffice(): void
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
-        $user = UserFactory::createOne(['companies' => []]);
-        $second = UserFactory::createOne(['companies' => []]);
+        $user = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => []]);
+        $second = UserFactory::createOne(['totpSecret' => 'JBSWY3DPEHPK3PXP', 'companies' => []]);
         $em->remove($em->getReference(Company::class, $this->company->getId()));
         $em->flush();
         self::getContainer()->get(TenantManager::class)->clear();
