@@ -55,7 +55,7 @@ final readonly class PaymentVerifier
             }
 
             if ($payment->getStatus() !== PaymentStatus::Captured) {
-                throw FinanceException::because(sprintf('Only a captured payment can be verified; this one is "%s".', $payment->getStatus()?->value ?? 'unknown'));
+                throw FinanceException::because(sprintf('Only a captured payment can be verified; this one is "%s".', $payment->getStatus()->value ?? 'unknown'));
             }
 
             $evidenceReference = trim($evidenceReference);

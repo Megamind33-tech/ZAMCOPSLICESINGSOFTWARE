@@ -112,7 +112,7 @@ final readonly class PaymentAllocator
             throw FinanceException::because('An allocation must be for a positive amount.');
         }
 
-        if ($payment->getClient()?->getId()?->toRfc4122() !== $invoice->getClient()?->getId()?->toRfc4122()) {
+        if ($payment->getClient()?->getId()?->toBase58() !== $invoice->getClient()?->getId()?->toBase58()) {
             throw FinanceException::because('A payment can only be allocated to an invoice of the same customer.');
         }
 
@@ -121,7 +121,7 @@ final readonly class PaymentAllocator
         }
 
         if (! in_array($invoice->getStatus(), [InvoiceStatus::Pending, InvoiceStatus::Overdue], true)) {
-            throw FinanceException::because(sprintf('An invoice that is "%s" cannot take a payment.', $invoice->getStatus()?->value ?? 'unknown'));
+            throw FinanceException::because(sprintf('An invoice that is "%s" cannot take a payment.', $invoice->getStatus()->value ?? 'unknown'));
         }
 
         $unallocated = $this->ledger->unallocated($payment);

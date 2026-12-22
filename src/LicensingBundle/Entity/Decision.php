@@ -13,18 +13,16 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Entity;
 
-use Brick\Math\BigInteger;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
+use SolidInvoice\FinanceBundle\Entity\ImmutableRecord;
+use SolidInvoice\LicensingBundle\Repository\DecisionRepository;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
-use SolidInvoice\FinanceBundle\Entity\ImmutableRecord;
-use SolidInvoice\LicensingBundle\Repository\DecisionRepository;
 
 /**
  * The approval (or refusal) of an application. Recorded independently of any payment.

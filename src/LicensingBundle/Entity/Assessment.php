@@ -19,12 +19,12 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
+use SolidInvoice\FinanceBundle\Entity\ImmutableRecord;
+use SolidInvoice\LicensingBundle\Repository\AssessmentRepository;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
-use SolidInvoice\FinanceBundle\Entity\ImmutableRecord;
-use SolidInvoice\LicensingBundle\Repository\AssessmentRepository;
 
 /**
  * The assessor's finding, with the fee quoted at that moment. Insert-only: a new assessment

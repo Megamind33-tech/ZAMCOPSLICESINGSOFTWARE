@@ -13,19 +13,19 @@ declare(strict_types=1);
 
 namespace SolidInvoice\FinanceBundle\Entity;
 
-use DateTimeImmutable;
 use Brick\Math\BigInteger;
+use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
+use SolidInvoice\FinanceBundle\Repository\PaymentAllocationRepository;
+use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
-use SolidInvoice\FinanceBundle\Repository\PaymentAllocationRepository;
-use SolidInvoice\InvoiceBundle\Entity\Invoice;
-use SolidInvoice\PaymentBundle\Entity\Payment;
 
 /**
  * Part of one verified payment applied to one invoice. Many payments can feed one invoice and

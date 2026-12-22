@@ -14,18 +14,16 @@ declare(strict_types=1);
 namespace SolidInvoice\FinanceBundle\Entity;
 
 use DateTimeImmutable;
-use Brick\Math\BigInteger;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
+use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
+use SolidInvoice\FinanceBundle\Repository\PaymentVerificationRepository;
+use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
-use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
-use SolidInvoice\FinanceBundle\Repository\PaymentVerificationRepository;
-use SolidInvoice\PaymentBundle\Entity\Payment;
 
 /**
  * Proof that a payment was confirmed. A receipt can only ever be issued for a verified payment,

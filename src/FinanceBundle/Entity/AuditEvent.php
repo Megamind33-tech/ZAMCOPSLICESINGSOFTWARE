@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace SolidInvoice\FinanceBundle\Entity;
 
+use const JSON_THROW_ON_ERROR;
+use const JSON_UNESCAPED_SLASHES;
+use const JSON_UNESCAPED_UNICODE;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Types\Types;
@@ -27,9 +30,6 @@ use function hash;
 use function implode;
 use function json_encode;
 use function ksort;
-use const JSON_THROW_ON_ERROR;
-use const JSON_UNESCAPED_SLASHES;
-use const JSON_UNESCAPED_UNICODE;
 
 /**
  * One link in a per-company hash chain. Each event commits to the one before it, so removing

@@ -13,21 +13,19 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Entity;
 
-use Brick\Math\BigInteger;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
-use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
-use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
-use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
-use Symfony\Bridge\Doctrine\Types\UlidType;
-use Symfony\Component\Uid\Ulid;
 use SolidInvoice\ClientBundle\Entity\Client;
+use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
 use SolidInvoice\LicensingBundle\Repository\LicenceApplicationRepository;
+use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
+use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
+use Symfony\Bridge\Doctrine\Types\UlidType;
+use Symfony\Component\Uid\Ulid;
 use function sprintf;
 
 #[ORM\Table(name: LicenceApplication::TABLE_NAME)]

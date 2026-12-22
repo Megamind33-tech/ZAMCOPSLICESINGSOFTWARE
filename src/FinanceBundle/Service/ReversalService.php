@@ -99,7 +99,7 @@ final readonly class ReversalService
 
             $this->audit->record('payment.reversed', 'payment', (string) $payment->getId(), $approvedBy, [
                 'reversal' => $number,
-                'allocation' => $allocation?->getId()?->toRfc4122(),
+                'allocation' => $allocation?->getId()?->toBase58(),
                 'amount' => (string) $amount,
                 'requested_by' => $requestedBy->id,
                 'reason' => trim($reason),

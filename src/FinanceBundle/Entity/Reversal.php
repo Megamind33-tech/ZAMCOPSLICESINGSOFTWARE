@@ -13,18 +13,18 @@ declare(strict_types=1);
 
 namespace SolidInvoice\FinanceBundle\Entity;
 
-use DateTimeImmutable;
 use Brick\Math\BigInteger;
+use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
+use SolidInvoice\FinanceBundle\Repository\ReversalRepository;
+use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
-use SolidInvoice\FinanceBundle\Repository\ReversalRepository;
-use SolidInvoice\PaymentBundle\Entity\Payment;
 
 /**
  * Takes money back out of a confirmed payment. The payment and its allocations are never touched:

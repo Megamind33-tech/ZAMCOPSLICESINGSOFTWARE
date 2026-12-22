@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Service;
 
+use const ENT_QUOTES;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\PngWriter;
 use SolidInvoice\LicensingBundle\Entity\DocumentTemplate;
@@ -20,15 +21,14 @@ use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use function array_filter;
 use function array_merge;
 use function base64_encode;
-use function htmlspecialchars;
 use function explode;
+use function htmlspecialchars;
 use function implode;
 use function nl2br;
 use function preg_match;
 use function preg_replace_callback;
 use function sprintf;
 use function trim;
-use const ENT_QUOTES;
 
 /**
  * Lays out the ZAMCOPS receipt, partial receipt and licence certificate as A4 HTML.

@@ -26,8 +26,8 @@ use function array_diff_key;
 use function array_keys;
 use function implode;
 use function preg_match;
-use function str_replace;
 use function sprintf;
+use function str_replace;
 
 /**
  * Operator-customisable receipts and licences. Wording uses {{placeholders}}; everything is

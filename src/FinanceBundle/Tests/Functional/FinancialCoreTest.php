@@ -41,6 +41,7 @@ use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
 use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Throwable;
 
 #[Group('functional')]
 final class FinancialCoreTest extends KernelTestCase
@@ -265,12 +266,15 @@ final class FinancialCoreTest extends KernelTestCase
         $allocation = $this->allocator()->allocate($payment, $invoice, BigInteger::of(100000), $this->finance, 'a1');
 
         $this->em->remove($allocation);
+        $refusal = null;
 
         try {
             $this->em->flush();
-            self::fail('deleted an allocation');
-        } catch (ImmutableRecordException) {
+        } catch (Throwable $exception) {
+            $refusal = $exception;
         }
+
+        self::assertInstanceOf(ImmutableRecordException::class, $refusal);
 
         $this->em->clear();
         $payment = $this->em->find(Payment::class, $payment->getId());

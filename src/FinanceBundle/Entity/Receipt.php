@@ -13,19 +13,19 @@ declare(strict_types=1);
 
 namespace SolidInvoice\FinanceBundle\Entity;
 
-use DateTimeImmutable;
 use Brick\Math\BigInteger;
+use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
+use SolidInvoice\FinanceBundle\Enum\ReceiptType;
+use SolidInvoice\FinanceBundle\Repository\ReceiptRepository;
+use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
-use SolidInvoice\FinanceBundle\Enum\ReceiptType;
-use SolidInvoice\FinanceBundle\Repository\ReceiptRepository;
-use SolidInvoice\PaymentBundle\Entity\Payment;
 
 /**
  * A numbered receipt for a verified payment. Numbers are sequential per company and never reused.

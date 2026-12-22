@@ -19,9 +19,9 @@ use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Entity\Line;
 use SolidInvoice\InvoiceBundle\Manager\InvoiceManager;
 use SolidInvoice\InvoiceBundle\Model\Graph;
-use Symfony\Component\Workflow\WorkflowInterface;
 use SolidInvoice\LicensingBundle\Entity\Assessment;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
+use Symfony\Component\Workflow\WorkflowInterface;
 use function sprintf;
 
 /**

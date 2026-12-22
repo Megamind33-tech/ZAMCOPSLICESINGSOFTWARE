@@ -20,8 +20,8 @@ use DomainException;
  */
 class FinanceException extends DomainException
 {
-    public static function because(string $message): static
+    public static function because(string $message): self
     {
-        return new static($message);
+        return new self($message);
     }
 }
