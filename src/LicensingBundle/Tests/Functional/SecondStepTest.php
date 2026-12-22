@@ -29,7 +29,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Administrators and Finance sign in with a code from their phone as well.
+ * Whoever gives out roles, sets fees, approves or handles money signs in with a code from their phone as well.
  */
 #[Group('functional')]
 final class SecondStepTest extends WebTestCase
@@ -48,6 +48,8 @@ final class SecondStepTest extends WebTestCase
 
         $this->person('admin@zamcops.example', '', StaffRole::Administrator);
         $this->person('finance@zamcops.example', '', StaffRole::Finance);
+        $this->person('chief@zamcops.example', '', StaffRole::ChiefLicensingOfficer);
+        $this->person('approver@zamcops.example', '', StaffRole::Approver);
         $this->person('assessor@zamcops.example', '', StaffRole::Assessor);
         $this->person('second@zamcops.example', self::SECRET, StaffRole::Administrator);
         self::ensureKernelShutdown();
@@ -62,9 +64,9 @@ final class SecondStepTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testAdministratorsAndFinanceSetItUpBeforeAnythingElse(): void
+    public function testTheRolesThatNeedItSetItUpBeforeAnythingElse(): void
     {
-        foreach (['admin', 'finance'] as $name) {
+        foreach (['admin', 'finance', 'chief', 'approver'] as $name) {
             $this->signIn($name);
 
             foreach (['/dashboard', '/invoices/', '/profile', '/licensing/staff', '/profile/two-factor'] as $page) {

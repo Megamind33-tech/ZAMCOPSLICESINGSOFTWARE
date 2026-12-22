@@ -154,12 +154,12 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   (`ChecksBilling`). **A new way to change an invoice or payment has to be added there**, and to `BillingAccessTest`.
 
 ### Second step at sign-in
-- `SecondStep::REQUIRED_FOR` names the roles that must use an authenticator app (Administrator and Finance, with
-  `SOLIDINVOICE_SINGLE_OFFICE`); others may. `SecondStepListener` sends them to `/profile/2fa` until it is set up. It reads the
+- `SecondStep::REQUIRED_FOR` names the roles that must use an authenticator app (Administrator, Chief
+  Licensing Officer, Approver and Finance, with `SOLIDINVOICE_SINGLE_OFFICE`); others may. `SecondStepListener` sends them to `/profile/2fa` until it is set up. It reads the
   memberships itself, as `StaffRoleVoter` says no until a company is chosen, later in the first request.
 - Codes by email are not offered: the password is reset through the same mailbox. API tokens are not covered.
 - Lost phone: a backup code, another administrator (Staff roles), or `zamcops:staff:reset-phone-code`. Both are audited.
-- Functional tests that act as Administrator or Finance in office mode need a user with a `totpSecret`.
+- Functional tests that act in one of these roles in office mode need a user with a `totpSecret`.
 
 ### Products, quotes and recurring invoices are off
 - `OfficeFeatures` names what the office does not use (with `SOLIDINVOICE_SINGLE_OFFICE`). `UnusedFeatureListener` answers

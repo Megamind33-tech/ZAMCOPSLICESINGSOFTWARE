@@ -30,7 +30,7 @@ use function array_any;
  */
 final readonly class SecondStep
 {
-    public const array REQUIRED_FOR = [StaffRole::Administrator, StaffRole::Finance];
+    public const array REQUIRED_FOR = [StaffRole::Administrator, StaffRole::ChiefLicensingOfficer, StaffRole::Approver, StaffRole::Finance];
 
     public function __construct(
         private Security $security,

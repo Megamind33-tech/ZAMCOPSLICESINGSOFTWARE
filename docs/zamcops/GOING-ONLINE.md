@@ -85,7 +85,7 @@ can create or change invoices, record payments, or delete a client. An administr
 reversal needs two people: one with the role Finance asks for it, another with the role Approver approves it.
 
 ## Signing in with a phone
-Administrators and Finance sign in with their password and a code from an app such as Google Authenticator. The first time,
+Administrators, the Chief Licensing Officer, Approvers and Finance sign in with their password and a code from an app such as Google Authenticator. The first time,
 the system shows them how to set it up; the others can switch it on in their profile. The phone's clock must be set to
 automatic. Have everybody keep their backup codes somewhere safe, and give two people the role Administrator: one can let
 the other back in under Licensing > Staff roles ("Lost their phone"). If the only administrator is locked out, run on the server:
