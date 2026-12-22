@@ -178,6 +178,10 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 - `RecordPayment` records money without an invoice. After confirming, `AdvancePayment` uses it for invoices and issues an
   updated receipt. Until all of it is used it stays under Payments to confirm (`UnconfirmedPaymentsGrid::WAITING`).
 
+### Mobile money sent to the office's number (migration `VersionZamcops1_8`)
+- Staff record it with the offline method `mobile_money`, and Finance confirms it like a bank transfer. Payments through Lenco
+  have their own method and confirm themselves. The income report keeps the two apart.
+
 ### Income report (sidebar: Licensing > Income report)
 - `Report/IncomeReport` works it out, a year at a time; `IncomeReportFile` makes the spreadsheet (CSV) and the PDF. `IncomeVoter` says
   who sees it: Administrator, General Manager, Chief Licensing Officer and Finance.

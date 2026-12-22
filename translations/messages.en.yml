@@ -2277,6 +2277,10 @@ payment:
             webhook: 'In your Lenco dashboard, under Lenco Pay, set this as the webhook address:'
         marketplace:
             subtitle: 'Choose how you want to accept payments from your clients, or record payments you receive offline.'
+        mobile_money:
+            display_name: 'Mobile money'
+            overview: 'Record money that a client sent to the Airtel, MTN or Zamtel number of the office. Nothing is asked from the phone: Finance confirms the payment once the money has arrived. Payments through the link in an invoice are recorded by themselves, so do not record those here.'
+            tagline: 'Record mobile money sent to the phone number of the office.'
         offline:
             display_name: 'Offline Payment'
             overview: 'Use this to record payments you receive outside the app - a cheque, a card taken in person, or any other method. Nothing is charged automatically; you simply mark the invoice as paid.'

@@ -205,6 +205,31 @@ final class PaymentCorrectionTest extends WebTestCase
         self::assertSame('25000', (string) array_values($payments->getRevenueByMonthGrouped())[0]['USD']);
     }
 
+    public function testMobileMoneySentToTheOfficeIsRecordedConfirmedAndReported(): void
+    {
+        $crawler = $this->browser->request(Request::METHOD_GET, '/licensing/payments/new');
+        $method = $crawler->filter('select[name="record_payment[method]"] option')->reduce(static fn ($option): bool => 'Mobile money' === $option->text());
+        self::assertCount(1, $method);
+        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', ['record_payment' => [
+            'client' => (string) $this->client->getId(),
+            'amount' => '80.00',
+            'method' => $method->attr('value'),
+            'reference' => 'MP2612.0915.A1',
+            'paidAt' => new DateTimeImmutable('today')->format('Y-m-d'),
+            '_token' => $crawler->filter('input[name="record_payment[_token]"]')->attr('value'),
+        ]]);
+        self::assertResponseRedirects();
+        $payment = $this->em->getRepository(Payment::class)->findOneBy(['reference' => 'MP2612.0915.A1']);
+        self::assertInstanceOf(Payment::class, $payment);
+
+        $this->browser->request(Request::METHOD_GET, '/licensing/income');
+        self::assertSelectorTextNotContains('.page-body', 'Mobile money');
+
+        $this->confirm($payment);
+        $this->browser->request(Request::METHOD_GET, '/licensing/income');
+        self::assertSelectorTextContains('.page-body', 'Mobile money $80.00');
+    }
+
     public function testOtherStaffCanDoNoneOfThis(): void
     {
         $payment = $this->onInvoice($this->invoice(), 25000);

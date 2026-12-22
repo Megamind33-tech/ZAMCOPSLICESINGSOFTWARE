@@ -44,7 +44,7 @@ final class PaymentMethodTest extends ApiTestCase
         $data = $this->requestGetCollection('/api/payment-methods');
         $methods = array_column($data['member'], null, 'gatewayName');
 
-        self::assertEqualsCanonicalizing(['cash', 'bank_transfer', 'credit', 'cheque', 'card_terminal', 'stripe_checkout'], array_keys($methods));
+        self::assertEqualsCanonicalizing(['cash', 'bank_transfer', 'credit', 'cheque', 'card_terminal', 'mobile_money', 'stripe_checkout'], array_keys($methods));
 
         self::assertSame([
             'name' => 'Cheque',
@@ -82,7 +82,7 @@ final class PaymentMethodTest extends ApiTestCase
         $data = $this->requestGetCollection('/api/payment-methods');
 
         self::assertNotContains('foreign_only', array_column($data['member'], 'gatewayName'));
-        self::assertSame(5, $data['totalItems']);
+        self::assertSame(6, $data['totalItems']);
 
         self::$client->request('GET', $this->getIriFromResource($foreign), ['headers' => ['accept' => 'application/ld+json']]);
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);

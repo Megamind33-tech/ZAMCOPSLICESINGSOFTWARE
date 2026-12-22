@@ -58,7 +58,7 @@ final class DefaultDataTest extends TestCase
 
         $entityManager->expects('persist')
             ->with(M::type(PaymentMethod::class))
-            ->times(5);
+            ->times(6);
 
         $entityManager
             ->expects('flush')

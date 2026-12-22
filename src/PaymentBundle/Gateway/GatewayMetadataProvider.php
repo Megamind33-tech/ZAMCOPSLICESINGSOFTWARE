@@ -167,6 +167,14 @@ final class GatewayMetadataProvider
                 overview: $key('card_terminal', 'overview'),
             ),
             new GatewayInfo(
+                name: 'mobile_money',
+                displayName: $key('mobile_money', 'display_name'),
+                tagline: $key('mobile_money', 'tagline'),
+                icon: 'tabler:device-mobile',
+                category: GatewayCategory::Offline,
+                overview: $key('mobile_money', 'overview'),
+            ),
+            new GatewayInfo(
                 name: 'custom',
                 displayName: $key('custom', 'display_name'),
                 tagline: $key('custom', 'tagline'),

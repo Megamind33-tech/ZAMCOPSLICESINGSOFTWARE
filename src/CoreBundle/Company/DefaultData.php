@@ -196,6 +196,14 @@ final readonly class DefaultData
                 'factory' => 'offline',
             ],
             [
+                'name' => $this->translator->trans('payment.gateway.mobile_money.display_name'),
+                'gateway_name' => 'mobile_money',
+                'config' => [],
+                'internal' => true,
+                'enabled' => true,
+                'factory' => 'offline',
+            ],
+            [
                 'name' => 'Credit',
                 'gateway_name' => 'credit',
                 'config' => [],
