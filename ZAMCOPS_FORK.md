@@ -15,5 +15,5 @@ Do not import AGPL-licensed code (e.g. the Good Faith fork) into this repository
 - Rebrand: `APP_NAME`, logo, colours, sender address, texts; upstream's "Powered by", feedback, sponsor and referral
   links removed; telemetry off by default. Copyright notices and LICENSE unchanged.
 - Fixed: the installer tried to create a PostgreSQL/MySQL database that already existed (`CreateDatabaseStep`).
-- One office: the installation creates it, a second one is refused, upstream's company switchers and selling checklist
-  items are hidden, licensing comes first in the menus and on the dashboard.
+- One office: the installation creates it, a second one is refused, upstream's company switchers and setup checklist
+  are hidden, licensing comes first in the menus and on the dashboard.

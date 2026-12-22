@@ -31,12 +31,15 @@ use function is_string;
  * where a fee comes from: nobody types one in.
  *
  * Order: the tariff itself including its minimum, then the price index, then doubling for music
- * used without a licence.
+ * used without a licence, then the discount.
  *
  * @see \SolidInvoice\LicensingBundle\Tests\Functional\TariffTest
  */
 final readonly class TariffCalculator
 {
+    /** 5%, in hundredths of a percent */
+    private const int DISCOUNT = 500;
+
     public function __construct(
         private TranslatorInterface $translator,
         private MoneyFormatterInterface $formatter,
@@ -63,6 +66,10 @@ final readonly class TariffCalculator
 
         if (true === $answers['music_started'] && false === $answers['new_registration']) {
             $sheet->double();
+        }
+
+        if (true === $answers['discount']) {
+            $sheet->discount(self::DISCOUNT);
         }
 
         $units = $tariff->getUnitsQuestion();
@@ -140,11 +147,11 @@ final readonly class TariffCalculator
                 if ('hotel' === $a['establishment']) {
                     $sheet->band($this->int($a, 'rooms'), ['hotel_over_200' => 201, 'hotel_151' => 151, 'hotel_101' => 101, 'hotel_51' => 51, 'hotel_to_50' => 0]);
                 } else {
-                    $sheet->fixed(match ((int) $a['has_bar'] + (int) $a['has_restaurant']) {
-                        2 => 'lodge_bar_and_restaurant',
-                        1 => 'lodge_bar_or_restaurant',
-                        default => 'lodge_neither',
-                    });
+                    match ((int) $a['has_bar'] + (int) $a['has_restaurant']) {
+                        2 => $sheet->fixed('lodge_bar_and_restaurant'),
+                        1 => $sheet->fixed('lodge_bar_or_restaurant'),
+                        default => $sheet->band($this->int($a, 'rooms'), ['lodge_rooms_over_200' => 201, 'lodge_rooms_151' => 151, 'lodge_rooms_101' => 101, 'lodge_rooms_51' => 51, 'lodge_rooms_to_50' => 0]),
+                    };
                 }
 
                 break;
@@ -259,7 +266,7 @@ final readonly class TariffCalculator
                 continue;
             }
 
-            $answer = $answers[$question->key] ?? null;
+            $answer = $answers[$question->key] ?? $question->default;
             $clean[$question->key] = match (true) {
                 QuestionKind::Number === $question->kind && is_int($answer) && $answer >= $question->min && $answer <= $question->max => $answer,
                 QuestionKind::YesNo === $question->kind && is_bool($answer) => $answer,

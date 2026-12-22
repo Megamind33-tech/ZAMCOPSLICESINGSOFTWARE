@@ -25,6 +25,8 @@ final readonly class Question
     /**
      * @param list<string>                $choices
      * @param array<string, list<string>> $when    asked only if each of these questions has one of these answers
+     * @param array<string, list<string>> $orWhen  or if each of these has
+     * @param bool|null                   $default what no answer means; null when it has to be answered
      */
     public function __construct(
         public string $key,
@@ -33,6 +35,8 @@ final readonly class Question
         public array $when = [],
         public int $min = 1,
         public int $max = 1_000_000,
+        public array $orWhen = [],
+        public ?bool $default = null,
     ) {
     }
 
@@ -41,7 +45,16 @@ final readonly class Question
      */
     public function isAsked(array $answers): bool
     {
-        foreach ($this->when as $question => $values) {
+        return $this->matches($this->when, $answers) || ([] !== $this->orWhen && $this->matches($this->orWhen, $answers));
+    }
+
+    /**
+     * @param array<string, list<string>> $conditions
+     * @param array<array-key, mixed>     $answers
+     */
+    private function matches(array $conditions, array $answers): bool
+    {
+        foreach ($conditions as $question => $values) {
             $answer = $answers[$question] ?? null;
             $answer = is_bool($answer) ? ($answer ? '1' : '0') : $answer;
 

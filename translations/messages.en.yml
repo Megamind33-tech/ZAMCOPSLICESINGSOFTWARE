@@ -383,9 +383,6 @@ dashboard:
         dismiss_confirm: 'This hides the checklist permanently, so it will not come back. The setup pages stay in your settings if you want them later.'
         dismiss_confirm_title: 'Hide the setup checklist?'
         dismissed_message: 'Setup checklist hidden.'
-        give_out_roles:
-            description: 'Decide who assesses, approves, issues and handles payments'
-            name: 'Give out the staff roles'
         items_title: 'Setup Tasks'
         percent_complete: '%percentage% percent complete'
         remaining: Remaining
@@ -1378,6 +1375,7 @@ licence:
             description: 'Add the tariffs before recording applications.'
             title: 'No tariffs yet'
     fee:
+        discount: 'Discount'
         employees: '%employees% employees × %hours% hours × %days% days'
         how: 'How the fee was worked out'
         pending: 'Answer the questions to see the fee.'
@@ -1478,6 +1476,7 @@ licence:
         days: 'Number of days'
         days_per_year: 'Days open per year'
         disco: 'Kind of disco'
+        discount: 'Give the 5% discount?'
         djs: 'Number of DJs or units'
         employees: 'Number of employees'
         establishment: 'Kind of establishment'
@@ -1557,7 +1556,11 @@ licence:
         live_music_under_40: 'Occasional live music: under 40 people'
         lodge_bar_and_restaurant: 'Motel, lodge or guest house with a bar and a restaurant'
         lodge_bar_or_restaurant: 'Motel, lodge or guest house with a bar or a restaurant'
-        lodge_neither: 'Motel, lodge or guest house with neither'
+        lodge_rooms_101: 'Motel, lodge or guest house without bar and restaurant: 101 to 150 rooms'
+        lodge_rooms_151: 'Motel, lodge or guest house without bar and restaurant: 151 to 200 rooms'
+        lodge_rooms_51: 'Motel, lodge or guest house without bar and restaurant: 51 to 100 rooms'
+        lodge_rooms_over_200: 'Motel, lodge or guest house without bar and restaurant: more than 200 rooms'
+        lodge_rooms_to_50: 'Motel, lodge or guest house without bar and restaurant: up to 50 rooms'
         machine: 'Each juke box'
         mechanical_percent: 'Mechanical rights, share of receipts'
         musical_show_40: 'Musical show: 40 to 59 people'
@@ -1813,6 +1816,10 @@ notifications:
     save_preferences: 'Save Preferences'
     subtitle: 'Choose which events trigger notifications and where you receive them'
     title: 'Notification Preferences'
+office:
+    no_access:
+        message: 'You are signed in, but your account has not been given access to ZAMCOPS Licensing. Ask the administrator to invite you.'
+        title: 'No access yet'
 onboarding:
     company:
         description: 'Enter the name, country and currency of the office.'

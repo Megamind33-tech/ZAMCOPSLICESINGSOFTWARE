@@ -24,7 +24,6 @@ use SolidInvoice\DashboardBundle\Checklist\Items\SendInvoiceItem;
 use SolidInvoice\DashboardBundle\Checklist\Items\UploadLogoItem;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
-use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
 use SolidInvoice\InvoiceBundle\Test\Factory\InvoiceFactory;
 use SolidInvoice\PaymentBundle\Test\Factory\PaymentMethodFactory;
 use SolidInvoice\ProductBundle\Repository\ProductRepository;
@@ -40,7 +39,7 @@ final class ChecklistItemsTest extends KernelTestCase
 
     public function testCreateCompanyItemIsAlwaysCompleteAndListedFirst(): void
     {
-        $item = new CreateCompanyItem();
+        $item = self::getContainer()->get(CreateCompanyItem::class);
 
         self::assertSame('dashboard.checklist.create_company.name', $item->getName());
         self::assertTrue($item->active());
@@ -248,7 +247,7 @@ final class ChecklistItemsTest extends KernelTestCase
 
     public function testSendInvoiceItemReturnsCorrectMetadata(): void
     {
-        $item = new SendInvoiceItem(self::getContainer()->get(InvoiceRepository::class));
+        $item = self::getContainer()->get(SendInvoiceItem::class);
 
         self::assertSame('dashboard.checklist.send_invoice.name', $item->getName());
         self::assertSame('dashboard.checklist.send_invoice.description', $item->getDescription());
@@ -260,7 +259,7 @@ final class ChecklistItemsTest extends KernelTestCase
 
     public function testSendInvoiceItemIsNotCompleteWhenNoInvoicesExist(): void
     {
-        $item = new SendInvoiceItem(self::getContainer()->get(InvoiceRepository::class));
+        $item = self::getContainer()->get(SendInvoiceItem::class);
 
         self::assertFalse($item->isComplete());
     }
@@ -269,7 +268,7 @@ final class ChecklistItemsTest extends KernelTestCase
     {
         InvoiceFactory::createOne(['status' => InvoiceStatus::Draft]);
 
-        $item = new SendInvoiceItem(self::getContainer()->get(InvoiceRepository::class));
+        $item = self::getContainer()->get(SendInvoiceItem::class);
 
         self::assertFalse($item->isComplete());
     }
@@ -278,7 +277,7 @@ final class ChecklistItemsTest extends KernelTestCase
     {
         InvoiceFactory::createOne(['status' => InvoiceStatus::Pending]);
 
-        $item = new SendInvoiceItem(self::getContainer()->get(InvoiceRepository::class));
+        $item = self::getContainer()->get(SendInvoiceItem::class);
 
         self::assertTrue($item->isComplete());
     }
@@ -288,7 +287,7 @@ final class ChecklistItemsTest extends KernelTestCase
         InvoiceFactory::createOne(['status' => InvoiceStatus::Draft]);
         InvoiceFactory::createOne(['status' => InvoiceStatus::Pending]);
 
-        $item = new SendInvoiceItem(self::getContainer()->get(InvoiceRepository::class));
+        $item = self::getContainer()->get(SendInvoiceItem::class);
 
         self::assertTrue($item->isComplete());
     }

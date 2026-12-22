@@ -1,0 +1,15 @@
+{#
+ # A signed-in user who is not a member of the office, for instance someone who left.
+ #}
+{% extends '@Ui/Layout/security.html.twig' %}
+
+{% block content %}
+    <div class="card card-md">
+        <div class="card-body text-center">
+            <h2 class="h2 mb-2">{{ 'office.no_access.title'|trans }}</h2>
+            <p class="text-secondary mb-4">{{ 'office.no_access.message'|trans }}</p>
+
+            <twig:Ui:Security:LogoutLink color="secondary" />
+        </div>
+    </div>
+{% endblock %}

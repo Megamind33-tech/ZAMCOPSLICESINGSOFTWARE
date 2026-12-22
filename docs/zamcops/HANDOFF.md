@@ -45,10 +45,12 @@ Both bundles follow the upstream bundle conventions and are registered in `confi
   `LicenceApplication`, `Assessment` and `Decision` (immutable), `Licence`, `DocumentTemplate` (versioned).
 - **Fees are never typed.** `Tariff/Tariff` holds the 27 tariffs of the previous system (questions and default rates),
   `TariffCalculator` turns the answers into a total and the lines that explain it: base with its minimum, then the price
-  index, then doubled when music was already used without a licence (not for a new registration). Every question must be
+  index, then doubled when music was already used without a licence (not for a new registration), then less 5% when staff
+  give the discount (never by default, never carried into a renewal). Every question must be
   answered; nothing is guessed. Rates are stored per office (`LicenceType::$rates`, ngwee or hundredths of a percent) and
   edited under Licensing > Tariffs, administrators only, with an audit event. `Tests/Fixtures/old_calculator.json` holds
-  fees worked out by the previous system; the two agree. Its hand-chosen 5% discount was left out.
+  fees worked out by the previous system; the two agree. One case differs on purpose: a motel, lodge or guest house without
+  bar and restaurant goes by its rooms (owner's decision). It starts with the hotel's room rates, kept as separate rates.
 - The assessor confirms or corrects the applicant's answers; the assessment keeps the answers and the breakdown.
 - `zamcops:tariffs:install` adds missing tariffs and never changes existing rates (migration `VersionZamcops1_5`).
 - Quarterly public transport licences run 3 months, exhibition licences the days that were paid for.
@@ -132,7 +134,9 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 
 ### One office
 `SOLIDINVOICE_SINGLE_OFFICE` (on; off in the upstream tests): the installation creates the office and its tariffs
-(`OfficeCreator`), `SingleOfficeVoter` refuses a second one, and the company switchers are hidden.
+(`OfficeCreator`) with its address, email and phone (`SystemConfigProvider`). Nobody is ever asked to set one up:
+`SingleOfficeVoter` closes the company creation page, `OpenOffice` makes a missing office when the first user signs in,
+and upstream's setup checklist is off the dashboard. A user who is not a member sees "No access yet".
 
 ### Company deletion
 Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
@@ -143,8 +147,8 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
   out by `BrandImage`. Every new company gets it as its company logo; the documents use it unless the template sets
   `logo_url`. The words in it are black, so keep it on a light background (that is why the sidebar is white).
 - The logo's own orange (`#ff6600`) is too light for white text; the interface uses `#b84600`. See `DESIGN.md`.
-- The organisation is the "Zambia Music Copyright Protection Society", as in the portal's Deed of Assignment. The old
-  templates had another name. The logo says "Zambian"; the owner still has to confirm which one is registered.
+- The organisation is the "Zambian Music Copyright Protection Society", confirmed by the owner (the portal's Deed of
+  Assignment says "Zambia").
 - The encryption key file is named after `APP_NAME`. Do not change that constant on a live system.
 
 ## Next work, in priority order
@@ -159,8 +163,8 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
    proposed and not yet explicitly answered.
 3. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
    flow. There is also no screen to allocate a payment that was not recorded against an invoice.
-4. Have the owner check the rates (they are those of the previous system) and give the fee for a lodge or guest house
-   without bar or restaurant: the previous system had both nothing and K1,000, so it is refused until a rate is set.
+4. Have the owner check the rates (they are those of the previous system), above all the room rates for a lodge without
+   bar and restaurant: up to 50 rooms it pays K3,600, more than the K2,000 of one that has both.
 5. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
 6. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
@@ -180,7 +184,7 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 
 ## Open questions for the owner
 Which Lenco flows; legacy data migration and cutover; whether this repository should be private (it is public);
-whether the tariff rates are current and the 5% discount is still wanted; whether receipts and licences should show a QR code (they currently do).
+whether the tariff rates are current; whether receipts and licences should show a QR code (they currently do).
 
 ## Working agreement
 Commit trailers: `Co-Authored-By` and `Claude-Session` lines as given by the session. Open PRs as drafts.

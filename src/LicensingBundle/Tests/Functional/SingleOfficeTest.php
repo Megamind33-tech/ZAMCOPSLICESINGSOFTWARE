@@ -59,6 +59,36 @@ final class SingleOfficeTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTheOfficeIsThereWhenTheFirstUserSignsIn(): void
+    {
+        $user = UserFactory::createOne(['companies' => []]);
+        $left = UserFactory::createOne(['companies' => []]);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->remove($em->getReference(Company::class, $this->company->getId()));
+        $em->flush();
+        self::ensureKernelShutdown();
+        $_SERVER['SOLIDINVOICE_SINGLE_OFFICE'] = '1';
+        $client = self::createClient();
+        $client->followRedirects();
+
+        $client->loginUser($user);
+        $client->request('GET', '/dashboard');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Work waiting');
+        self::assertSelectorTextNotContains('body', 'set up');
+        self::assertCount(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(Company::class)->findAll());
+
+        $client->request('GET', '/settings');
+        self::assertInputValueSame('settings[company][contact_details][email]', 'info@zamcops.org');
+
+        // Signing in is not a way into the office for somebody who was never invited, or who has left.
+        $client->loginUser($left);
+        $client->request('GET', '/dashboard');
+        self::assertResponseStatusCodeSame(403);
+        self::assertSelectorTextContains('body', 'Ask the administrator to invite you');
+        self::assertCount(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(Company::class)->findAll());
+    }
+
     public function testTheInstallationCreatesTheOffice(): void
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);

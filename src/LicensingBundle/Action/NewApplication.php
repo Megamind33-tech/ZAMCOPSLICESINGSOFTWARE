@@ -81,7 +81,7 @@ final class NewApplication extends AbstractController
         $assessment = $licence instanceof Licence ? $this->assessments->findOneBy(['application' => $licence->getApplication()]) : null;
 
         // Whether music is used without a licence has to be asked again.
-        return array_diff_key($assessment?->getAnswers() ?? [], ['music_started' => true, 'new_registration' => true]);
+        return array_diff_key($assessment?->getAnswers() ?? [], ['music_started' => true, 'new_registration' => true, 'discount' => true]);
     }
 
     private function renews(Request $request): ?Licence

@@ -37,17 +37,19 @@ final readonly class OfficeCreator
 
     /**
      * The user must have been saved. Does nothing when there already is an office.
+     *
+     * @return bool whether the office was made
      */
-    public function createFor(User $user): void
+    public function createFor(User $user): bool
     {
         if (! $this->singleOffice) {
-            return;
+            return false;
         }
 
         $em = $this->registry->getManager();
 
         if ($em->getRepository(Company::class)->findOneBy([]) instanceof Company) {
-            return;
+            return false;
         }
 
         $office = new Company();
@@ -64,5 +66,7 @@ final readonly class OfficeCreator
         $em->flush();
 
         $this->tariffs->install($office);
+
+        return true;
     }
 }

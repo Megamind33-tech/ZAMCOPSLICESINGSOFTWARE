@@ -68,6 +68,10 @@ final class TariffAnswersType extends AbstractType
                 if (QuestionKind::Money === $question->kind && is_string($answers[$question->key] ?? null)) {
                     $answers[$question->key] = BigInteger::of($answers[$question->key]);
                 }
+
+                if (null !== $question->default) {
+                    $answers[$question->key] ??= $question->default;
+                }
             }
 
             $event->setData($answers);
@@ -105,7 +109,7 @@ final class TariffAnswersType extends AbstractType
             ]),
             QuestionKind::Money => $form->add($question->key, MoneyType::class, [...$options, 'currency' => $currency]),
             QuestionKind::Date => $form->add($question->key, DateType::class, [...$options, 'widget' => 'single_text', 'input' => 'string']),
-            QuestionKind::YesNo => $form->add($question->key, ChoiceType::class, [...$options, 'expanded' => true, 'choices' => ['label.yes' => true, 'label.no' => false]]),
+            QuestionKind::YesNo => $form->add($question->key, ChoiceType::class, [...$options, 'expanded' => true, 'choices' => ['label.yes' => true, 'label.no' => false], ...(null === $question->default ? [] : ['empty_data' => $question->default ? '1' : '0'])]),
             QuestionKind::Choice => $form->add($question->key, ChoiceType::class, [
                 ...$options,
                 'placeholder' => 'licence.answer.choose',

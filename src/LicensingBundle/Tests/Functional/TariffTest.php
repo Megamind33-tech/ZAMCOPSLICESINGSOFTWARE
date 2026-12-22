@@ -60,13 +60,14 @@ final class TariffTest extends KernelTestCase
             $type->setPriceIndex($index);
             $case = $code . ' ' . json_encode($answers, JSON_THROW_ON_ERROR);
 
-            try {
-                $fee = $this->calculator()->calculate($type, $answers);
-            } catch (LicensingException $exception) {
-                self::assertEqualsWithDelta(0, $expected, 0.01, $case . ': ' . $exception->getMessage());
+            if (0 === $expected) {
+                // A lodge without bar and restaurant. The owner has since decided that its rooms count.
+                self::assertSame('HL', $code, $case);
 
                 continue;
             }
+
+            $fee = $this->calculator()->calculate($type, $answers);
 
             // The old system counted in floating point, so it can be a ngwee off.
             self::assertLessThanOrEqual(2, abs($fee->total->toInt() - (int) round($expected * 100)), $case);
@@ -126,20 +127,42 @@ final class TariffTest extends KernelTestCase
         $this->calculator()->calculate(LicenceType::forTariff(Tariff::Restaurants, 'ZMW'), ['restaurant' => 'restaurant_1', 'music_started' => false]);
     }
 
-    public function testACaseTheTariffHasNoFeeForIsRefusedUntilOneIsSet(): void
+    public function testALodgeWithoutBarAndRestaurantPaysByItsRooms(): void
     {
         $type = LicenceType::forTariff(Tariff::Hotels, 'ZMW');
         $lodge = ['establishment' => 'lodge', 'has_bar' => false, 'has_restaurant' => false, 'music_started' => false];
 
-        try {
-            $this->calculator()->calculate($type, $lodge);
-            self::fail('Charged nothing');
-        } catch (LicensingException $exception) {
-            self::assertStringContainsString('no fee for these answers', $exception->getMessage());
+        foreach ([1 => '360000', 50 => '360000', 51 => '450000', 101 => '800000', 151 => '1000000', 201 => '1500000'] as $rooms => $fee) {
+            self::assertSame($fee, (string) $this->calculator()->calculate($type, $lodge + ['rooms' => $rooms])->total);
         }
 
-        $type->setRates(['lodge_neither' => 100_000] + $type->getRates());
-        self::assertSame('100000', (string) $this->calculator()->calculate($type, $lodge)->total);
+        // With a bar the rooms are not asked for, and do not count.
+        self::assertSame('150000', (string) $this->calculator()->calculate($type, ['has_bar' => true, 'rooms' => 300] + $lodge)->total);
+
+        $this->expectExceptionMessage('Please answer "Number of rooms"');
+        $this->calculator()->calculate($type, $lodge);
+    }
+
+    public function testTheDiscountIsFivePercentOffTheWholeFee(): void
+    {
+        $type = LicenceType::forTariff(Tariff::Restaurants, 'ZMW');
+        $fee = $this->calculator()->calculate($type, ['music_started' => true, 'new_registration' => false, 'discount' => true] + self::SEATS_90);
+
+        // 1,255.00 times two, less 125.50.
+        self::assertSame('238450', (string) $fee->total);
+        self::assertSame(['label' => 'Discount', 'detail' => '5%', 'amount' => '-12550'], $fee->lines[4]);
+
+        // Only when it is given
+        self::assertFalse($this->calculator()->calculate($type, self::SEATS_90)->answers['discount']);
+    }
+
+    public function testATariffWithoutAFeeIsRefused(): void
+    {
+        $type = LicenceType::forTariff(Tariff::JukeBoxes, 'ZMW');
+        $type->setRates(['machine' => 0]);
+
+        $this->expectExceptionMessage('no fee for these answers');
+        $this->calculator()->calculate($type, ['machines' => 2, 'music_started' => false]);
     }
 
     public function testInstallingTheTariffsAgainKeepsChangedRates(): void

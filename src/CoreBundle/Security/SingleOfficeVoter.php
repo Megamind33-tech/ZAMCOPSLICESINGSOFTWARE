@@ -14,8 +14,6 @@ declare(strict_types=1);
 namespace SolidInvoice\CoreBundle\Security;
 
 use Override;
-use SolidInvoice\CoreBundle\Entity\Company;
-use SolidInvoice\CoreBundle\Repository\CompanyRepository;
 use SolidWorx\Platform\PlatformBundle\Security\Voter\TenantCreationVoter;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -23,7 +21,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * Refuses a second company. The platform asks this for the page as well as for every link to it.
+ * Nobody sets up a company here: the office is made by the installation. The platform asks this for its
+ * company creation page as well as for every link to it.
  *
  * @see \SolidInvoice\LicensingBundle\Tests\Functional\SingleOfficeTest
  *
@@ -32,7 +31,6 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 final class SingleOfficeVoter extends Voter
 {
     public function __construct(
-        private readonly CompanyRepository $companyRepository,
         #[Autowire(env: 'bool:SOLIDINVOICE_SINGLE_OFFICE')]
         private readonly bool $singleOffice,
     ) {
@@ -47,10 +45,6 @@ final class SingleOfficeVoter extends Voter
     #[Override]
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
-        if (! $this->companyRepository->findOneBy([]) instanceof Company) {
-            return true;
-        }
-
         $vote?->addReason('This system is for one office only.');
 
         return false;

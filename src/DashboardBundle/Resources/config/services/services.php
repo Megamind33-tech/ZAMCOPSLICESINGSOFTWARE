@@ -13,15 +13,11 @@ declare(strict_types=1);
 
 use SolidInvoice\DashboardBundle\Checklist\ChecklistItemInterface;
 use SolidInvoice\DashboardBundle\Checklist\ChecklistManager;
-use SolidInvoice\DashboardBundle\Checklist\Items\AddProductItem;
-use SolidInvoice\DashboardBundle\Checklist\Items\CreateCompanyItem;
-use SolidInvoice\DashboardBundle\Checklist\Items\SendInvoiceItem;
 use SolidInvoice\DashboardBundle\SolidInvoiceDashboardBundle;
 use SolidInvoice\DashboardBundle\Widgets\AffiliateProgramWidget;
 use SolidInvoice\DashboardBundle\Widgets\AttentionRequiredWidget;
 use SolidInvoice\DashboardBundle\Widgets\HeroStatsWidget;
 use SolidInvoice\DashboardBundle\Widgets\InvoiceDistributionWidget;
-use SolidInvoice\DashboardBundle\Widgets\OnboardingChecklistWidget;
 use SolidInvoice\DashboardBundle\Widgets\QuickActionsWidget;
 use SolidInvoice\DashboardBundle\Widgets\RecentActivityWidget;
 use SolidInvoice\DashboardBundle\Widgets\RevenueChartWidget;
@@ -54,20 +50,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     // Configure ChecklistManager with tagged items
     $services
         ->set(ChecklistManager::class)
-        ->arg('$items', tagged_iterator('dashboard.checklist_item', exclude: [
-            // About starting an invoicing business, not about licensing
-            AddProductItem::class,
-            CreateCompanyItem::class,
-            SendInvoiceItem::class,
-        ]));
+        ->arg('$items', tagged_iterator('dashboard.checklist_item'));
 
-    // Top row - Onboarding Checklist (highest priority)
-    $services
-        ->set(OnboardingChecklistWidget::class)
-        ->tag('dashboard.widget', [
-            'priority' => 300,
-            'location' => 'top',
-        ]);
+    // ZAMCOPS: upstream's setup checklist is not on the dashboard. There is nothing to set up.
 
     // Top row - Hero Stats
     $services

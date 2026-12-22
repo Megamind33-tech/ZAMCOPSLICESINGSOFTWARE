@@ -170,9 +170,10 @@ enum Tariff: string
                 ],
                 self::Hotels => [
                     new Question('establishment', QuestionKind::Choice, ['hotel', 'motel', 'lodge', 'guest_house']),
-                    new Question('rooms', when: ['establishment' => ['hotel']]),
                     new Question('has_bar', QuestionKind::YesNo, when: ['establishment' => ['motel', 'lodge', 'guest_house']]),
                     new Question('has_restaurant', QuestionKind::YesNo, when: ['establishment' => ['motel', 'lodge', 'guest_house']]),
+                    // Without a bar and a restaurant the rooms decide, as in a hotel
+                    new Question('rooms', when: ['establishment' => ['hotel']], orWhen: ['establishment' => ['motel', 'lodge', 'guest_house'], 'has_bar' => ['0'], 'has_restaurant' => ['0']]),
                 ],
                 self::Radio => [
                     new Question('station', QuestionKind::Choice, ['radio_urban', 'radio_rural', 'radio_community']),
@@ -233,6 +234,7 @@ enum Tariff: string
             new Question('music_started', QuestionKind::YesNo),
             // A new client is not charged double for having started before registering.
             new Question('new_registration', QuestionKind::YesNo, when: ['music_started' => ['1']]),
+            new Question('discount', QuestionKind::YesNo, default: false),
         ];
     }
 
@@ -313,7 +315,11 @@ enum Tariff: string
                 'hotel_to_50' => 360_000,
                 'lodge_bar_and_restaurant' => 200_000,
                 'lodge_bar_or_restaurant' => 150_000,
-                'lodge_neither' => 0,
+                'lodge_rooms_to_50' => 360_000,
+                'lodge_rooms_51' => 450_000,
+                'lodge_rooms_101' => 800_000,
+                'lodge_rooms_151' => 1_000_000,
+                'lodge_rooms_over_200' => 1_500_000,
             ],
             self::Radio => [
                 'radio_urban_nationwide' => 6_000_000,

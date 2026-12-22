@@ -157,6 +157,14 @@ final class FeeSheet
         $this->add($this->translator->trans('licence.fee.unlicensed'), '× 2', $this->total);
     }
 
+    /**
+     * @param int $share in hundredths of a percent
+     */
+    public function discount(int $share): void
+    {
+        $this->add($this->translator->trans('licence.fee.discount'), $this->decimals($share), $this->total->multipliedBy($share)->dividedBy(10_000, RoundingMode::HalfUp)->negated());
+    }
+
     private function add(string $label, string $detail, BigInteger $amount): void
     {
         $this->lines[] = ['label' => $label, 'detail' => $detail, 'amount' => (string) $amount];
