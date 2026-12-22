@@ -26,6 +26,9 @@ enum StaffRole: string
     /** Gives out roles. Grants none of the powers below by itself. */
     case Administrator = 'STAFF_ADMINISTRATOR';
 
+    /** Sees the income report. Changes nothing. */
+    case GeneralManager = 'STAFF_GENERAL_MANAGER';
+
     /** Adds tariffs and sets their fees and the price index. Nobody else can. */
     case ChiefLicensingOfficer = 'STAFF_CHIEF_LICENSING_OFFICER';
 

@@ -1817,6 +1817,7 @@ licence:
         assessor: 'Assessor'
         chief_licensing_officer: 'Chief Licensing Officer'
         finance: 'Finance'
+        general_manager: 'General Manager'
         issuer: 'Issuer'
     role_help:
         administrator: 'Gives out roles, and changes the design of licences and receipts.'
@@ -1824,6 +1825,7 @@ licence:
         assessor: 'Checks applications and recommends for or against.'
         chief_licensing_officer: 'Adds tariffs, and sets their fees and the price index. Nobody else can.'
         finance: 'Creates and changes invoices, records and confirms payments, and asks for reversals. Nobody else can.'
+        general_manager: 'Sees the income report, as do Administrators, the Chief Licensing Officer and Finance.'
         issuer: 'Issues the licence once an application is approved and paid.'
     staff:
         intro: 'One person can hold several roles, but nobody can approve an application they assessed. Everyone on the staff can record applications and see the records.'

@@ -18,15 +18,18 @@ use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SolidInvoice\LicensingBundle\Report\IncomeReport;
 use SolidInvoice\LicensingBundle\Report\IncomeReportFile;
+use SolidInvoice\LicensingBundle\Security\IncomeVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use function preg_match;
 
 /**
  * The income of one month, and of the year it is in: on the screen, as a spreadsheet or as a PDF.
  */
+#[IsGranted(IncomeVoter::VIEW)]
 final class IncomeReportPage extends AbstractController
 {
     public function __construct(

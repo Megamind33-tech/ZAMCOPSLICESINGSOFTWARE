@@ -137,9 +137,9 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 - `CheckBoxExtension` returns checkboxes as '1' or '', not booleans.
 
 ### Staff roles (migration `VersionZamcops1_4`, sidebar: Licensing > Staff roles)
-- `StaffRole` (administrator, chief licensing officer, assessor, approver, issuer, finance) is stored on `CompanyUser`, so it is per company and
+- `StaffRole` (administrator, general manager, chief licensing officer, assessor, approver, issuer, finance) is stored on `CompanyUser`, so it is per company and
   ends with the membership. `StaffRoleVoter` reads it from the database on every check; use `is_granted('STAFF_ISSUER')`.
-- Administrator: roles and document design. Chief Licensing Officer: tariffs, fees, price index. Assessor: assess. Approver: approve/reject, decide on reversals, and revoke. Issuer: issue.
+- Administrator: roles and document design. General Manager: only the income report. Chief Licensing Officer: tariffs, fees, price index. Assessor: assess. Approver: approve/reject, decide on reversals, and revoke. Issuer: issue.
   Finance: create and change invoices, record and confirm payments, ask for reversals. Recording, renewing and withdrawing applications, and viewing, need no role.
 - The first member of a company becomes administrator (`User::addCompany`); the migration gives it to the company owner,
   or else the longest-standing member. The last administrator cannot be removed. Every change is audited.
@@ -179,7 +179,8 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   updated receipt. Until all of it is used it stays under Payments to confirm (`UnconfirmedPaymentsGrid::WAITING`).
 
 ### Income report (sidebar: Licensing > Income report)
-- `Report/IncomeReport` works it out, a year at a time; `IncomeReportFile` makes the spreadsheet (CSV) and the PDF. All staff can see it.
+- `Report/IncomeReport` works it out, a year at a time; `IncomeReportFile` makes the spreadsheet (CSV) and the PDF. `IncomeVoter` says
+  who sees it: Administrator, General Manager, Chief Licensing Officer and Finance.
 - Money counts when it was **confirmed** and a reversal when it was **approved**, so the income of a past month never changes.
   Invoices count by the date on them, unless they are drafts or cancelled: cancelling one does lower an earlier month.
 - Payments from client credit are left out: that money counted when it came in. The dashboard's figures are upstream's, and

@@ -20,7 +20,9 @@ use PHPUnit\Framework\Attributes\Group;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
+use SolidInvoice\CoreBundle\Entity\CompanyUser;
 use SolidInvoice\CoreBundle\Entity\Discount;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\FinanceBundle\Entity\PaymentAllocation;
 use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\FinanceBundle\Entity\Receipt;
@@ -44,6 +46,7 @@ use SolidInvoice\UserBundle\Test\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use function array_map;
+use function array_values;
 use function date_default_timezone_get;
 use function date_default_timezone_set;
 use function explode;
@@ -70,6 +73,8 @@ final class IncomeReportTest extends WebTestCase
 
     private LicenceType $bus;
 
+    private CompanyUser $membership;
+
     private int $count = 0;
 
     private string $timeZone;
@@ -92,6 +97,8 @@ final class IncomeReportTest extends WebTestCase
         $this->em->persist($this->hotel);
         $this->em->persist($this->bus);
         $this->em->flush();
+        $this->membership = $this->em->getRepository(CompanyUser::class)->findOneBy(['user' => $user->getId()]) ?? throw new \LogicException();
+        $this->role(StaffRole::GeneralManager);
         $this->browser->loginUser($user);
     }
 
@@ -196,6 +203,36 @@ final class IncomeReportTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->browser->request('GET', '/licensing/income/2026-13');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testOnlySomeRolesSeeIt(): void
+    {
+        $allowed = [StaffRole::Administrator, StaffRole::GeneralManager, StaffRole::ChiefLicensingOfficer, StaffRole::Finance];
+
+        foreach (StaffRole::cases() as $role) {
+            $this->role($role);
+            $may = \in_array($role, $allowed, true);
+
+            foreach (['', '/2026-03', '/2026-03.csv', '/2026-03.pdf'] as $page) {
+                $this->browser->request('GET', '/licensing/income' . $page);
+                self::assertResponseStatusCodeSame($may ? 200 : 403, $role->value . $page);
+            }
+
+            $this->browser->request('GET', '/licensing/applications');
+            self::assertSelectorCount($may ? 1 : 0, 'a[href$="/licensing/income"]', $role->value);
+        }
+
+        $this->role();
+        $this->browser->request('GET', '/licensing/income');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    private function role(StaffRole ...$roles): void
+    {
+        $membership = $this->em->find(CompanyUser::class, $this->membership->getId());
+        self::assertInstanceOf(CompanyUser::class, $membership);
+        $membership->setStaffRoles(array_values($roles));
+        $this->em->flush();
     }
 
     private function method(string $name, string $gateway): PaymentMethod

@@ -16,6 +16,7 @@ namespace SolidInvoice\LicensingBundle\Menu;
 use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
+use SolidInvoice\LicensingBundle\Security\IncomeVoter;
 use SolidWorx\Platform\PlatformBundle\Attributes\Menu\MenuBuilder;
 
 final class LicensingMenu
@@ -29,7 +30,7 @@ final class LicensingMenu
         $section->addChild('licence.menu.licences', ['route' => '_licensing_licences', 'extras' => ['icon' => 'shield-check']]);
         $section->addChild('licence.menu.payments', ['route' => '_licensing_payments', 'extras' => ['icon' => 'cash']]);
         $section->addChild('licence.menu.reversals', ['route' => '_licensing_reversals', 'extras' => ['icon' => 'arrow-back-up']]);
-        $section->addChild('licence.menu.income', ['route' => '_licensing_income', 'extras' => ['icon' => 'chart-bar']]);
+        $section->addChild('licence.menu.income', ['route' => '_licensing_income', 'extras' => ['icon' => 'chart-bar', 'role' => IncomeVoter::VIEW]]);
         $section->addChild('licence.menu.documents', ['route' => '_licensing_documents', 'extras' => ['icon' => 'file-type-pdf']]);
         $section->addChild('licence.menu.types', ['route' => '_licensing_types', 'extras' => ['icon' => 'settings']]);
         $section->addChild('licence.menu.templates', ['route' => '_licensing_templates', 'extras' => ['icon' => 'palette', 'role' => StaffRole::Administrator->value]]);
