@@ -1,7 +1,7 @@
 # ZAMCOPS Financial & Licensing System: agent handoff
 
 Read this first, then `AGENTS.md` (repo conventions, source of truth) and `ZAMCOPS_FORK.md`.
-Last updated at the end of the first build session.
+Last updated in the second session (environment, full-suite baseline and fixes; no new modules).
 
 ## What this is
 An independent fork of SolidInvoice (MIT, upstream commit in `ZAMCOPS_FORK.md`) being turned into the
@@ -46,6 +46,7 @@ Both bundles follow the upstream bundle conventions and are registered in `confi
 - `LicensingWorkflow`: apply, submit, assess (fee snapshot), invoice (real upstream invoice, accepted so it can
   take payments), decide (approver != assessor; non-recommended cannot be approved), issue (`ZAM-LIC-%06d`,
   32-char verification code), renew (continues from old end date, old licence becomes Renewed), revoke, `expireDue()`.
+  A licence can be renewed once: `issue` re-checks the old licence under a lock.
 - `DocumentTemplates` (publish new version, validate settings) and `DocumentRenderer` (A4 HTML for receipt,
   partial receipt, licence) and `DocumentPdf` (mPDF, zero margins).
 
@@ -56,22 +57,32 @@ Real ZAMCOPS address, TPIN and Stanbic bank details are the editable defaults (f
 `backend/src/config/organization.ts`). Layouts use tables and mm units so browser and mPDF output match.
 mPDF does not support flexbox, rounded corners reliably or complex gradients: keep to tables and solid blocks.
 
-## Running things (this container's quirks)
-- PHP 8.4 is installed from `ppa:ondrej/php`. GitHub zip/dist downloads are blocked, so Composer installs from
-  source. `phpstan` is dist-only and blocked, so dev dependencies were installed with a temp manifest
-  (`composer.tmp.json`, git-excluded). The real `composer.json` and `composer.lock` are unmodified. A fresh
-  environment with normal GitHub access can simply `composer install`.
-- Tests: `APP_ENV=test bin/phpunit src/FinanceBundle/Tests src/LicensingBundle/Tests src/InvoiceBundle/Tests src/PaymentBundle/Tests`
-  (764 passing). `src/CoreBundle/Tests/PHPStan` needs phpstan and fails to load without it (environmental).
-- Default test DB is SQLite. For PostgreSQL: start PG16 and set
-  `SOLIDINVOICE_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/zam_fin?serverVersion=16'`.
-  Migrations were verified on PG (apply, rollback, re-apply, schema in sync, triggers block UPDATE/DELETE).
+## Running things
+- **Fresh container: run `scripts/zamcops-dev-setup.sh`** (about a minute). It installs PHP 8.4 and every locked
+  dependency, PHPStan included, builds the frontend and warms the test cache. GitHub zip downloads are refused in
+  the cloud containers but git fetches work, so the script fetches each locked commit into Composer's cache.
+  `composer.json` and `composer.lock` stay unmodified; no temporary manifest is needed any more.
+- **Run the full suite, not just our bundles**: `bin/paratest` (about a minute, 3,900+ tests). Our changes to
+  payments and deletion reach upstream code.
+- PHPStan reads the compiled test container, which the test bootstrap deletes. Do not run both at once, and run
+  `bin/console cache:warmup -e test` before `bin/phpstan analyse -c phpstan.test.neon --memory-limit=6G`.
+- Default test DB is SQLite, where row locks do nothing. For PostgreSQL: `service postgresql start`, give the
+  `postgres` user a password, then run `bin/paratest --exclude-group=installation` with
+  `SOLIDINVOICE_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/zam_%app_mode%_%env(default:app_mode:TEST_TOKEN)%?serverVersion=16'`.
+  Keep the `%app_mode%` part: with one shared database the hosted-mode tests fail on missing `saas_*` tables.
+- GitHub's test workflows run on pull requests and on `3.1.x`/`3.2.x` only, so pushes to `main` are not tested.
+- Migrations were verified on PG in the first session (apply, rollback, re-apply, schema in sync, triggers block
+  UPDATE/DELETE).
 - The upstream migration chain fails on a fresh SQLite DB (`app_config.company_id`): pre-existing, unrelated.
   Validate new migrations with `doctrine:migrations:execute 'DoctrineMigrations\VersionZamcopsX_Y' --up`.
 - The platform adds `company_id` to unique indexes on tenant tables, but one-to-one join columns get Doctrine's
   generated `UNIQ_...` name on `(column)` alone. Check `doctrine:schema:update --dump-sql` shows no diff for your tables.
 - QR codes use `endroid/qr-code`, which is installed transitively but **not declared** in `composer.json`.
   Declare it when the lock can be regenerated.
+
+### Company deletion
+Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
+upstream's delete would otherwise cascade through payments. See `CompanyRepository::deleteCompany`.
 
 ## Next work, in priority order
 1. **Lenco integration** (not started). Webhook endpoint with signature verification, idempotent handling
@@ -90,6 +101,10 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 6. Docker Compose/Nginx/Messenger production setup, migration of legacy `zlicensing` data (needs owner input on cutover).
 
 ## Known gaps
+- Rector (`bin/rector process --dry-run`, needs the dev cache warmed) still proposes style-only rewrites in the
+  ZAMCOPS files, mostly constructor promotion and imports. Not applied.
+- A refused licensing or finance operation rolls back the database but not the objects in memory. Do not flush the
+  same EntityManager after a failure part-way through; the workflow checks its rules before changing state.
 - Payment verification has no separation of duties yet (the payment recorder is not tracked).
 - Creating the first receipt/reversal sequence row for a company has a small race.
 - Payment to Invoice FK is still upstream's CASCADE; the subscriber and triggers guard it.
