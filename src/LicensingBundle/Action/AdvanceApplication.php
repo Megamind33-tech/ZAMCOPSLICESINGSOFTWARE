@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Action;
 
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
@@ -43,6 +44,17 @@ final class AdvanceApplication extends AbstractController
             $this->addFlash('error', 'licence.flash.invalid_csrf');
 
             return $back;
+        }
+
+        // Recording, submitting and withdrawing are front-desk work that anyone on the staff may do.
+        $role = match ($step) {
+            'invoice' => StaffRole::Finance,
+            'issue' => StaffRole::Issuer,
+            default => null,
+        };
+
+        if ($role instanceof StaffRole) {
+            $this->denyAccessUnlessGranted($role->value);
         }
 
         $by = $this->actor->get();

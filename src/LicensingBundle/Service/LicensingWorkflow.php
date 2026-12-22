@@ -212,6 +212,11 @@ final readonly class LicensingWorkflow
                     throw LicensingException::because('This licence type requires payment in full before issue, and the invoice is not fully paid.');
                 }
 
+                // An unpaid invoice can still be edited, so check that it was not lowered below the assessed fee.
+                if ($invoice->getTotal()->toBigInteger()->isLessThan($this->assessmentOf($application)->getTotalFee())) {
+                    throw LicensingException::because('The invoice is for less than the assessed licence fee.');
+                }
+
                 // Recording a payment marks the invoice paid, but only a confirmed one is known to have arrived.
                 if ([] !== $this->verifications->findUnconfirmedPayments($invoice)) {
                     throw LicensingException::because('The invoice shows as paid, but a payment on it has not been confirmed yet.');

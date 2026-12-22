@@ -19,6 +19,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use SolidInvoice\CoreBundle\Entity\Company;
 use SolidInvoice\CoreBundle\Entity\CompanyUser;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Export\Attribute\ExportIgnore;
 use SolidInvoice\CoreBundle\Traits\Entity\TimeStampable;
 use SolidInvoice\UserBundle\Enum\SignupMethod;
@@ -117,6 +118,12 @@ class User extends \SolidWorx\Platform\PlatformBundle\Model\User implements Tria
         }
 
         $membership = new CompanyUser($this, $company);
+
+        // Someone has to be able to give out the roles, and at first there is only one person.
+        if ($company->getMemberships()->isEmpty()) {
+            $membership->setStaffRoles([StaffRole::Administrator]);
+        }
+
         $this->memberships->add($membership);
         $company->getMemberships()->add($membership);
 

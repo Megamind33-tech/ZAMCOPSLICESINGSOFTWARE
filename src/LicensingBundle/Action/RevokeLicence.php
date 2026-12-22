@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Action;
 
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
@@ -20,7 +21,9 @@ use SolidInvoice\LicensingBundle\Service\LicensingWorkflow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+#[IsGranted(StaffRole::Approver->value)]
 final class RevokeLicence extends AbstractController
 {
     use ReportsRefusals;

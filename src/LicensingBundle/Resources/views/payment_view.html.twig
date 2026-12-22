@@ -98,6 +98,10 @@
                     <button type="submit" class="btn btn-primary">{{ 'licence.payment.submit'|trans }}</button>
                     {{ form_end(form) }}
                 </twig:Ui:Card>
+            {% elseif payment.status.value == 'captured' %}
+                <twig:Ui:Card title="{{ 'licence.payment.not_confirmed'|trans }}">
+                    <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.finance'|trans}) }}</p>
+                </twig:Ui:Card>
             {% endif %}
         </div>
     </div>

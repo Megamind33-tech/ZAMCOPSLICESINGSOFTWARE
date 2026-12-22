@@ -1268,6 +1268,7 @@ licence:
         invoice: 'Create invoice'
         issue: 'Issue licence'
         open: 'Open licence'
+        open_payment: 'View payment'
         record_payment: 'Record payment'
         renew: 'Renew'
         revoke: 'Revoke licence'
@@ -1336,6 +1337,7 @@ licence:
         refused: 'Not done: %reason%'
         rejected: 'Application rejected.'
         revoked: 'Licence revoked.'
+        roles_saved: 'Roles saved.'
         submitted: 'Application sent for assessment.'
         type_saved: 'Licence type saved.'
         withdrawn: 'Application withdrawn.'
@@ -1351,6 +1353,7 @@ licence:
         licences: 'Licences'
         main: 'Licensing'
         payments: 'Payments to confirm'
+        staff: 'Staff roles'
         types: 'Licence types'
     next:
         assess: 'Check the application, then record what you found.'
@@ -1363,6 +1366,7 @@ licence:
         not_recommended: 'The assessor did not recommend this application, so it can only be rejected.'
         other_approver: 'You assessed this application, so someone else must approve or reject it.'
         title: 'Next step'
+        waiting: 'Waiting for someone with the role "%role%".'
     payment:
         bank_statement: 'Seen on the bank statement'
         confirmed: 'Payment confirmed'
@@ -1383,6 +1387,20 @@ licence:
         title: 'Renew licence %number%'
     revoke:
         confirm: 'The licence stops being valid at once and the public check will say so. This cannot be undone.'
+    role:
+        administrator: 'Administrator'
+        approver: 'Approver'
+        assessor: 'Assessor'
+        finance: 'Finance'
+        issuer: 'Issuer'
+    role_help:
+        administrator: 'Gives out roles and sets licence types and fees.'
+        approver: 'Approves or rejects assessed applications, and revokes licences.'
+        assessor: 'Checks applications and recommends for or against.'
+        finance: 'Creates licence invoices, and confirms payments, which issues the official receipt.'
+        issuer: 'Issues the licence once an application is approved and paid.'
+    staff:
+        intro: 'One person can hold several roles, but nobody can approve an application they assessed. Everyone on the staff can record applications and see the records.'
     type:
         active: 'Offered to new applicants'
         base_fee: 'Base fee'

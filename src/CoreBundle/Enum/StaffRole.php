@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of SolidInvoice project.
+ *
+ * (c) Pierre du Plessis <open-source@solidworx.co>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace SolidInvoice\CoreBundle\Enum;
+
+use SolidInvoice\CoreBundle\Security\StaffRoleVoter;
+
+/**
+ * What a member of staff may do in one company. Kept on the membership, so it ends with it.
+ * The names are security attributes: `is_granted('STAFF_ISSUER')`.
+ *
+ * @see StaffRoleVoter
+ */
+enum StaffRole: string
+{
+    /** Gives out roles and sets the tariffs. Grants none of the powers below by itself. */
+    case Administrator = 'STAFF_ADMINISTRATOR';
+
+    /** Checks applications and recommends for or against. */
+    case Assessor = 'STAFF_ASSESSOR';
+
+    /** Approves or rejects assessed applications, and revokes licences. */
+    case Approver = 'STAFF_APPROVER';
+
+    /** Issues licences for approved applications. */
+    case Issuer = 'STAFF_ISSUER';
+
+    /** Raises licence invoices, and confirms payments, which issues the official receipt. */
+    case Finance = 'STAFF_FINANCE';
+
+    public function key(): string
+    {
+        return strtolower($this->name);
+    }
+}

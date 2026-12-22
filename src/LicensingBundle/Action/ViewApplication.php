@@ -15,6 +15,7 @@ namespace SolidInvoice\LicensingBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\FinanceBundle\Repository\PaymentVerificationRepository;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
@@ -91,11 +92,11 @@ final class ViewApplication extends AbstractController
      */
     private function stepForm(LicenceApplication $application, ?Assessment $assessment, bool $assessedByMe): ?FormInterface
     {
-        if (ApplicationStatus::Submitted === $application->getStatus()) {
+        if (ApplicationStatus::Submitted === $application->getStatus() && $this->isGranted(StaffRole::Assessor->value)) {
             return $this->createForm(AssessmentType::class, ['verified_units' => $application->getUnits()]);
         }
 
-        if (ApplicationStatus::Assessed === $application->getStatus() && $assessment instanceof Assessment && ! $assessedByMe) {
+        if (ApplicationStatus::Assessed === $application->getStatus() && $assessment instanceof Assessment && ! $assessedByMe && $this->isGranted(StaffRole::Approver->value)) {
             return $this->createForm(DecisionType::class, null, ['can_approve' => $assessment->isRecommended()]);
         }
 

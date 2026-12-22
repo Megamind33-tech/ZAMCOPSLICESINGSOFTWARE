@@ -114,16 +114,25 @@
                         <button type="submit" class="btn btn-primary">{{ 'licence.action.submit'|trans }}</button>
                     </form>
                 {% elseif stage == 'submitted' %}
-                    <p class="text-secondary">{{ 'licence.next.assess'|trans }}</p>
+                    {% if form %}
+                        <p class="text-secondary">{{ 'licence.next.assess'|trans }}</p>
+                    {% else %}
+                        <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.assessor'|trans}) }}</p>
+                    {% endif %}
                 {% elseif stage == 'assessed' %}
                     {% if assessedByMe %}
                         <twig:Ui:Alert type="info" icon="tabler:info-circle">{{ 'licence.next.other_approver'|trans }}</twig:Ui:Alert>
                     {% elseif not assessment.recommended %}
                         <twig:Ui:Alert type="warning" icon="tabler:alert-triangle">{{ 'licence.next.not_recommended'|trans }}</twig:Ui:Alert>
                     {% endif %}
+                    {% if not form and not assessedByMe %}
+                        <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.approver'|trans}) }}</p>
+                    {% endif %}
                 {% elseif stage == 'approved' %}
                     {% if type.paymentRequiredBeforeIssue and not paid %}
                         <p class="mb-0">{{ (invoice ? 'licence.next.awaiting_payment' : 'licence.next.invoice_first')|trans }}</p>
+                    {% elseif not is_granted('STAFF_ISSUER') %}
+                        <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.issuer'|trans}) }}</p>
                     {% else %}
                         <p>{{ 'licence.next.issue'|trans }}</p>
                     <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'issue'}) }}">
@@ -170,15 +179,19 @@
                         {% for payment in unconfirmed %}
                             <twig:Ui:Alert type="warning" icon="tabler:alert-triangle" class="mt-3 mb-0">
                                 {{ 'licence.payment.unconfirmed'|trans({'%amount%': payment.totalAmount|formatCurrency(payment.currencyCode)}) }}
-                                <a class="alert-link" href="{{ path('_licensing_payment_view', {id: payment.id}) }}">{{ 'licence.action.confirm_payment'|trans }}</a>
+                                <a class="alert-link" href="{{ path('_licensing_payment_view', {id: payment.id}) }}">{{ (is_granted('STAFF_FINANCE') ? 'licence.action.confirm_payment' : 'licence.action.open_payment')|trans }}</a>
                             </twig:Ui:Alert>
                         {% endfor %}
                     {% else %}
                         <p class="text-secondary">{{ 'licence.next.not_invoiced'|trans }}</p>
+                        {% if is_granted('STAFF_FINANCE') %}
                     <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'invoice'}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
                         <button type="submit" class="btn btn-outline-primary">{{ 'licence.action.invoice'|trans }}</button>
                     </form>
+                        {% else %}
+                            <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.finance'|trans}) }}</p>
+                        {% endif %}
                     {% endif %}
                 </twig:Ui:Card>
             {% endif %}

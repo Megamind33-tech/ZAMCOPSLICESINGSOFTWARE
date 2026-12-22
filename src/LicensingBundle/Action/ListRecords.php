@@ -21,11 +21,11 @@ use Symfony\Bridge\Twig\Attribute\Template;
 final readonly class ListRecords
 {
     /**
-     * @return array{grid: string, title: string, intro: string, create: ?string, createLabel: ?string}
+     * @return array{grid: string, title: string, intro: string, create: ?string, createLabel: ?string, createRole: ?string}
      */
     #[Template('@SolidInvoiceLicensing/list.html.twig')]
-    public function __invoke(string $grid, string $title, string $intro, ?string $create = null, ?string $createLabel = null): array
+    public function __invoke(string $grid, string $title, string $intro, ?string $create = null, ?string $createLabel = null, ?string $createRole = null): array
     {
-        return ['grid' => $grid, 'title' => $title, 'intro' => $intro, 'create' => $create, 'createLabel' => $createLabel];
+        return ['grid' => $grid, 'title' => $title, 'intro' => $intro, 'create' => $create, 'createLabel' => $createLabel, 'createRole' => $createRole];
     }
 }

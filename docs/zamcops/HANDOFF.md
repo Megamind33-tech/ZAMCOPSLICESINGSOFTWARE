@@ -111,6 +111,16 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   `class` attribute replaces `card`, so write `class="card mb-3"`.
 - `CheckBoxExtension` returns checkboxes as '1' or '', not booleans.
 
+### Staff roles (migration `VersionZamcops1_4`, sidebar: Licensing > Staff roles)
+- `StaffRole` (administrator, assessor, approver, issuer, finance) is stored on `CompanyUser`, so it is per company and
+  ends with the membership. `StaffRoleVoter` reads it from the database on every check; use `is_granted('STAFF_ISSUER')`.
+- Administrator: roles and licence types. Assessor: assess. Approver: approve/reject and revoke. Issuer: issue.
+  Finance: invoice and confirm payments. Recording, renewing and withdrawing applications, and viewing, need no role.
+- The first member of a company becomes administrator (`User::addCompany`); the migration gives it to the company owner,
+  or else the longest-standing member. The last administrator cannot be removed. Every change is audited.
+- Roles are checked in the actions, not in `LicensingWorkflow`: any new entry point (API, MCP) must check them too.
+- `user_company` is not covered by the tenant filter. Always name the company, as `StaffRoles` does.
+
 ### Company deletion
 Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
 upstream's delete would otherwise cascade through payments. See `CompanyRepository::deleteCompany`.
@@ -128,7 +138,7 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 3. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
    flow. There is also no screen to allocate a payment that was not recorded against an invoice.
 4. Enter the real licence types (owner must supply names, fees, validity, units) at Licensing > Licence types.
-5. Roles/permissions (assessor, approver, issuer, finance), 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
+5. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
 6. Docker Compose/Nginx/Messenger production setup, migration of legacy `zlicensing` data (needs owner input on cutover).
 
 ## Known gaps
@@ -138,7 +148,8 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
   same EntityManager after a failure part-way through; the workflow checks its rules before changing state.
 - Upstream's own Payments > Receipts page still makes a "receipt" for any recorded payment, confirmed or not. Only
   `ZAM-RCT` receipts under Licensing > Issued documents are official. Owner to decide whether to hide the other.
-- Any user of the company can do every licensing step; only assess/approve must be two people.
+- Roles cover the licensing screens only. Upstream's own pages (invoices, payments, clients, inviting users) are still
+  open to every member. `issue()` refuses an invoice lowered below the assessed fee, but editing it is not blocked.
 - Payment verification has no separation of duties yet (the payment recorder is not tracked).
 - Creating the first receipt/reversal sequence row for a company has a small race.
 - Payment to Invoice FK is still upstream's CASCADE; the subscriber and triggers guard it.

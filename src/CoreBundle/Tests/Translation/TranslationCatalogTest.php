@@ -82,6 +82,8 @@ final class TranslationCatalogTest extends TestCase
             'invoice.transition.recurring.action.',
             'label.',
             'licence.payment.',
+            'licence.role.',
+            'licence.role_help.',
             'licensing.product.',
             'onboarding.company.fields.heard_about.choices.',
             'payment.gateway.',

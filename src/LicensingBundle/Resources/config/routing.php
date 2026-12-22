@@ -16,6 +16,7 @@ use SolidInvoice\LicensingBundle\Action\ConfirmPayment;
 use SolidInvoice\LicensingBundle\Action\DownloadDocument;
 use SolidInvoice\LicensingBundle\Action\EditLicenceType;
 use SolidInvoice\LicensingBundle\Action\ListRecords;
+use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
 use SolidInvoice\LicensingBundle\Action\RevokeLicence;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
@@ -93,7 +94,7 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_types', '/licensing/types')
         ->controller(ListRecords::class)
-        ->defaults(['grid' => 'licensing_types_grid', 'title' => 'licence.menu.types', 'intro' => 'licence.intro.types', 'create' => '_licensing_type_add', 'createLabel' => 'licence.type.new'])
+        ->defaults(['grid' => 'licensing_types_grid', 'title' => 'licence.menu.types', 'intro' => 'licence.intro.types', 'create' => '_licensing_type_add', 'createRole' => 'STAFF_ADMINISTRATOR', 'createLabel' => 'licence.type.new'])
         ->methods([Request::METHOD_GET]);
 
     $routingConfigurator
@@ -105,4 +106,14 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_licensing_type_edit', '/licensing/types/{id}')
         ->controller(EditLicenceType::class)
         ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_staff', '/licensing/staff')
+        ->controller(ManageStaff::class)
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_staff_save', '/licensing/staff/{id}')
+        ->controller(ManageStaff::class)
+        ->methods([Request::METHOD_POST]);
 };

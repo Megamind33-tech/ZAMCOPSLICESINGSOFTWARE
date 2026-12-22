@@ -15,7 +15,7 @@
     <div class="col">
         <h1 class="page-title">{{ title|trans }}</h1>
     </div>
-    {% if create %}
+    {% if create and (createRole is null or is_granted(createRole)) %}
         <div class="col-auto ms-auto d-print-none">
             <a class="btn btn-primary" href="{{ path(create) }}">
                 {{ ux_icon('tabler:plus', {width: 18, height: 18}) }}

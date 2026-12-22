@@ -15,6 +15,7 @@ namespace SolidInvoice\LicensingBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
@@ -56,7 +57,7 @@ final class ConfirmPayment extends AbstractController
         $verification = $this->entityManager->getRepository(PaymentVerification::class)->findOneBy(['payment' => $payment]);
         $form = null;
 
-        if (! $verification instanceof PaymentVerification && PaymentStatus::Captured === $payment->getStatus()) {
+        if (! $verification instanceof PaymentVerification && PaymentStatus::Captured === $payment->getStatus() && $this->isGranted(StaffRole::Finance->value)) {
             $form = $this->createForm(ConfirmPaymentType::class);
             $form->handleRequest($request);
 

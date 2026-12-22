@@ -15,16 +15,19 @@ namespace SolidInvoice\LicensingBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use Symfony\Bridge\Twig\Attribute\Template;
+use Symfony\Bundle\SecurityBundle\Security;
 
 final readonly class ViewLicence
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ClientRepository $clients,
+        private Security $security,
     ) {
     }
 
@@ -40,7 +43,7 @@ final readonly class ViewLicence
             'licence' => $licence,
             'document' => $this->entityManager->getRepository(IssuedDocument::class)->findOneBy(['licence' => $licence]),
             'renewable' => \in_array($licence->getStatus(), [LicenceStatus::Active, LicenceStatus::Expired], true) && $licence->getLicenceType()->isActive(),
-            'revocable' => LicenceStatus::Revoked !== $licence->getStatus(),
+            'revocable' => LicenceStatus::Revoked !== $licence->getStatus() && $this->security->isGranted(StaffRole::Approver->value),
         ];
     }
 }

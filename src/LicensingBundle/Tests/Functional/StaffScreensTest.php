@@ -21,7 +21,10 @@ use ReflectionProperty;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
+use SolidInvoice\CoreBundle\Entity\CompanyUser;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Test\Factory\CompanyFactory;
+use SolidInvoice\FinanceBundle\Entity\AuditEvent;
 use SolidInvoice\FinanceBundle\Service\InvoiceSettlement;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
@@ -42,6 +45,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
+use function array_column;
+use function array_values;
 use function method_exists;
 use function trim;
 
@@ -70,7 +75,127 @@ final class StaffScreensTest extends WebTestCase
         self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'USD', 'name' => 'Mosi Lodge', 'archived' => null]);
+        $this->give($this->clerk, StaffRole::Administrator, StaffRole::Assessor, StaffRole::Finance, StaffRole::Issuer);
+        $this->give($this->approver, StaffRole::Approver, StaffRole::Finance, StaffRole::Issuer);
         $this->browser->loginUser($this->clerk);
+    }
+
+    public function testEachStepIsClosedToStaffWithoutItsRole(): void
+    {
+        $application = $this->apply($this->licenceType(), 1);
+        $path = $this->pathOf($application);
+        $this->give($this->clerk);
+        $this->open($path);
+        self::assertSelectorTextContains('body', 'Waiting for someone with the role "Assessor"');
+        self::assertSelectorNotExists('form[name="assessment"]');
+        $this->browser->request(Request::METHOD_POST, $path, ['assessment' => ['verified_units' => '1', 'recommended' => '1', 'notes' => 'x']]);
+        self::assertSame(ApplicationStatus::Submitted, $this->reload($application)->getStatus());
+        $this->open($path);
+        $token = $this->token();
+
+        foreach (['invoice', 'issue'] as $step) {
+            $this->browser->request(Request::METHOD_POST, $path . '/' . $step, ['_token' => $token]);
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        $this->give($this->clerk, StaffRole::Assessor);
+        $this->assess($application, 1);
+        self::assertSelectorNotExists('form[action$="/invoice"]');
+
+        $this->browser->loginUser($this->approver);
+        $this->give($this->approver, StaffRole::Issuer);
+        $this->open($path);
+        self::assertSelectorTextContains('body', 'Waiting for someone with the role "Approver"');
+        $this->browser->request(Request::METHOD_POST, $path, ['decision' => ['approve' => '1', 'reason' => 'x']]);
+        self::assertSame(ApplicationStatus::Assessed, $this->reload($application)->getStatus());
+    }
+
+    public function testOnlyFinanceConfirmsPaymentsAndOnlyApproversRevoke(): void
+    {
+        $licence = $this->reload($this->issued());
+        $payment = PaymentFactory::createOne(['company' => $licence->getCompany(), 'client' => $licence->getClient(), 'totalAmount' => 100, 'currencyCode' => 'USD', 'status' => PaymentStatus::Captured, 'completed' => new DateTimeImmutable()]);
+        $this->give($this->approver, StaffRole::Assessor, StaffRole::Issuer);
+
+        $this->open('/licensing/payments/' . $payment->getId()?->toBase58());
+        self::assertSelectorNotExists('form[name="confirm_payment"]');
+        self::assertSelectorTextContains('body', 'Waiting for someone with the role "Finance"');
+
+        $path = '/licensing/licences/' . $licence->getId()?->toBase58();
+        $this->open($path);
+        self::assertSelectorNotExists('#revoke-modal');
+        $this->browser->request(Request::METHOD_POST, $path . '/revoke', ['reason' => 'x']);
+        self::assertResponseStatusCodeSame(403);
+
+        foreach (['/licensing/staff', '/licensing/types/new'] as $page) {
+            $this->browser->request(Request::METHOD_GET, $page);
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        $this->open('/licensing/types');
+        self::assertSelectorNotExists('a[href="/licensing/types/new"], a[href="/licensing/staff"]');
+    }
+
+    public function testAnAdministratorGivesOutRolesButTheLastOneCannotStepDown(): void
+    {
+        $this->give($this->approver);
+        $this->saveRoles($this->approver, StaffRole::Assessor, StaffRole::Finance);
+        self::assertSelectorTextContains('body', 'Roles saved');
+        self::assertSame([StaffRole::Assessor, StaffRole::Finance], $this->membership($this->approver)->getStaffRoles());
+        $event = $this->em->getRepository(AuditEvent::class)->findOneBy(['action' => 'staff.roles_changed']);
+        self::assertSame('STAFF_ASSESSOR, STAFF_FINANCE', $event?->getPayload()['after']);
+
+        $this->saveRoles($this->clerk, StaffRole::Issuer);
+        self::assertSelectorTextContains('.alert-danger', 'at least one administrator');
+        self::assertTrue($this->membership($this->clerk)->hasStaffRole(StaffRole::Administrator));
+
+        $this->saveRoles($this->approver, StaffRole::Administrator);
+        $this->saveRoles($this->clerk, StaffRole::Issuer);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([StaffRole::Issuer], $this->membership($this->clerk)->getStaffRoles());
+    }
+
+    public function testRolesCannotBeGivenInAnotherCompany(): void
+    {
+        self::getContainer()->get('security.token_storage')->setToken(null);
+        $company = $this->company->getId();
+        $other = CompanyFactory::createOne();
+        $stranger = UserFactory::createOne(['companies' => [$other]]);
+        $membership = $this->em->getRepository(CompanyUser::class)->findOneBy(['user' => $stranger]);
+        self::assertInstanceOf(CompanyUser::class, $membership);
+        self::assertSame([StaffRole::Administrator], $membership->getStaffRoles(), 'The first member of a company administers it.');
+        self::getContainer()->get(CompanySelector::class)->switchCompany($company);
+        $this->browser->loginUser($this->clerk);
+
+        $crawler = $this->open('/licensing/staff');
+        self::assertStringNotContainsString((string) $stranger->getEmail(), $crawler->text());
+        $token = (string) $crawler->filter('form[action^="/licensing/staff/"] input[name="_token"]')->attr('value');
+        $this->browser->request(Request::METHOD_POST, '/licensing/staff/' . $membership->getId()->toBase58(), ['_token' => $token, 'roles' => ['STAFF_FINANCE']]);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'not a member of this company');
+    }
+
+    public function testAnInvoiceLoweredBelowTheFeeDoesNotReleaseTheLicence(): void
+    {
+        $application = $this->apply($this->licenceType(paymentFirst: true), 4);
+        $this->assess($application, 3);
+        $this->press('Create invoice');
+        $invoice = $this->reload($application)->getInvoice();
+        self::assertInstanceOf(Invoice::class, $invoice);
+
+        foreach ($invoice->getLines() as $line) {
+            $line->setPrice(100)->updateTotal();
+        }
+
+        $this->em->flush();
+        $this->approve($application);
+        $this->recordPayment($invoice);
+        $this->open($this->pathOf($application));
+        $this->browser->clickLink('Confirm payment');
+        $this->browser->submitForm('Confirm and issue receipt', ['confirm_payment[method]' => '0', 'confirm_payment[evidence]' => 'STMT-1']);
+        $this->open($this->pathOf($application));
+        $this->press('Issue licence');
+
+        self::assertSelectorTextContains('.alert-danger', 'less than the assessed licence fee');
     }
 
     public function testAnApplicationGoesFromTheFormToAnIssuedLicence(): void
@@ -284,6 +409,30 @@ final class StaffScreensTest extends WebTestCase
         self::assertStringContainsString('Marked 1 licence(s) as expired', $tester->getDisplay());
         self::assertCount(1, $this->em->getRepository(Licence::class)->findBy(['status' => LicenceStatus::Expired]));
         self::assertCount(1, $this->em->getRepository(IssuedDocument::class)->findAll());
+    }
+
+    private function give(User $user, StaffRole ...$roles): void
+    {
+        $this->membership($user)->setStaffRoles(array_values($roles));
+        $this->em->flush();
+    }
+
+    private function membership(User $user): CompanyUser
+    {
+        $membership = $this->em->getRepository(CompanyUser::class)->findOneBy(['user' => $user->getId()]);
+        self::assertInstanceOf(CompanyUser::class, $membership);
+        $this->em->refresh($membership);
+
+        return $membership;
+    }
+
+    private function saveRoles(User $user, StaffRole ...$roles): void
+    {
+        $form = $this->open('/licensing/staff')->filter('form[action$="' . $this->membership($user)->getId()->toBase58() . '"]')->form();
+        $values = $form->getPhpValues();
+        $values['roles'] = array_column($roles, 'value');
+        $this->browser->request(Request::METHOD_POST, $form->getUri(), $values);
+        $this->browser->followRedirect();
     }
 
     private function licenceType(bool $paymentFirst = false): LicenceType
