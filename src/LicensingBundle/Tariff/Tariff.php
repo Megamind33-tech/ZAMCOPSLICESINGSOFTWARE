@@ -17,7 +17,7 @@ use function str_ends_with;
 
 /**
  * The ZAMCOPS tariffs: what each one asks, and the rates it starts with. Rates are copied to the
- * licence type when it is created and are changed there, by an administrator. How the answers and
+ * licence type when it is created and are changed there, by the Chief Licensing Officer. How the answers and
  * rates make a fee is in {@see TariffCalculator}.
  */
 enum Tariff: string
@@ -315,11 +315,12 @@ enum Tariff: string
                 'hotel_to_50' => 360_000,
                 'lodge_bar_and_restaurant' => 200_000,
                 'lodge_bar_or_restaurant' => 150_000,
-                'lodge_rooms_to_50' => 360_000,
-                'lodge_rooms_51' => 450_000,
-                'lodge_rooms_101' => 800_000,
-                'lodge_rooms_151' => 1_000_000,
-                'lodge_rooms_over_200' => 1_500_000,
+                // Not known. Refused until the Chief Licensing Officer sets them.
+                'lodge_rooms_to_50' => 0,
+                'lodge_rooms_51' => 0,
+                'lodge_rooms_101' => 0,
+                'lodge_rooms_151' => 0,
+                'lodge_rooms_over_200' => 0,
             ],
             self::Radio => [
                 'radio_urban_nationwide' => 6_000_000,

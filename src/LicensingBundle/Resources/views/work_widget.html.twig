@@ -14,13 +14,14 @@
         </twig:block>
 
         <div class="row g-3">
-            {% for item in [
+            {% set undecided = is_granted('STAFF_CHIEF_LICENSING_OFFICER') ? tariffs_without_fee()|length : 0 %}
+            {% for item in (undecided ? [{label: 'licence.work.tariffs'|trans, count: undecided, icon: 'settings', route: '_licensing_types'}] : [])|merge([
                 {label: 'licence.work.assess'|trans, count: assess, icon: 'file-text', route: '_licensing_applications'},
                 {label: 'licence.work.approve'|trans, count: approve, icon: 'checkbox', route: '_licensing_applications'},
                 {label: 'licence.work.payments'|trans, count: payments, icon: 'cash', route: '_licensing_payments'},
                 {label: 'licence.work.issue'|trans, count: issue, icon: 'shield-check', route: '_licensing_applications'},
                 {label: 'licence.work.ending'|trans, count: ending, icon: 'calendar', route: '_licensing_licences'},
-            ] %}
+            ]) %}
                 <div class="col-6 col-md-4 col-xl">
                     <a href="{{ path(item.route) }}" class="d-flex align-items-center gap-3 text-reset text-decoration-none">
                         <span class="avatar flex-shrink-0 bg-primary-lt">{{ ux_icon('tabler:' ~ item.icon, {width: 24, height: 24}) }}</span>

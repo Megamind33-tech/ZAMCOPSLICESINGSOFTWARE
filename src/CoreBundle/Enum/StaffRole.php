@@ -23,8 +23,11 @@ use SolidInvoice\CoreBundle\Security\StaffRoleVoter;
  */
 enum StaffRole: string
 {
-    /** Gives out roles and sets the tariffs. Grants none of the powers below by itself. */
+    /** Gives out roles. Grants none of the powers below by itself. */
     case Administrator = 'STAFF_ADMINISTRATOR';
+
+    /** Adds tariffs and sets their fees and the price index. Nobody else can. */
+    case ChiefLicensingOfficer = 'STAFF_CHIEF_LICENSING_OFFICER';
 
     /** Checks applications and recommends for or against. */
     case Assessor = 'STAFF_ASSESSOR';
@@ -40,6 +43,6 @@ enum StaffRole: string
 
     public function key(): string
     {
-        return strtolower($this->name);
+        return strtolower(substr($this->value, 6));
     }
 }

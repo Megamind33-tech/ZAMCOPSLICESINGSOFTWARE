@@ -48,9 +48,10 @@ Both bundles follow the upstream bundle conventions and are registered in `confi
   index, then doubled when music was already used without a licence (not for a new registration), then less 5% when staff
   give the discount (never by default, never carried into a renewal). Every question must be
   answered; nothing is guessed. Rates are stored per office (`LicenceType::$rates`, ngwee or hundredths of a percent) and
-  edited under Licensing > Tariffs, administrators only, with an audit event. `Tests/Fixtures/old_calculator.json` holds
+  edited under Licensing > Tariffs, Chief Licensing Officer only, with an audit event. `Tests/Fixtures/old_calculator.json` holds
   fees worked out by the previous system; the two agree. One case differs on purpose: a motel, lodge or guest house without
-  bar and restaurant goes by its rooms (owner's decision). It starts with the hotel's room rates, kept as separate rates.
+  bar and restaurant goes by its rooms (owner's decision). Those five rates start at 0, which means undecided: the fee is refused and the Tariffs page and
+  dashboard say so until the Chief Licensing Officer sets them (owner's decision for every fee nobody is sure of).
 - The assessor confirms or corrects the applicant's answers; the assessment keeps the answers and the breakdown.
 - `zamcops:tariffs:install` adds missing tariffs and never changes existing rates (migration `VersionZamcops1_5`).
 - Quarterly public transport licences run 3 months, exhibition licences the days that were paid for.
@@ -123,9 +124,9 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 - `CheckBoxExtension` returns checkboxes as '1' or '', not booleans.
 
 ### Staff roles (migration `VersionZamcops1_4`, sidebar: Licensing > Staff roles)
-- `StaffRole` (administrator, assessor, approver, issuer, finance) is stored on `CompanyUser`, so it is per company and
+- `StaffRole` (administrator, chief licensing officer, assessor, approver, issuer, finance) is stored on `CompanyUser`, so it is per company and
   ends with the membership. `StaffRoleVoter` reads it from the database on every check; use `is_granted('STAFF_ISSUER')`.
-- Administrator: roles and licence types. Assessor: assess. Approver: approve/reject and revoke. Issuer: issue.
+- Administrator: roles. Chief Licensing Officer: tariffs, fees, price index. Assessor: assess. Approver: approve/reject and revoke. Issuer: issue.
   Finance: invoice and confirm payments. Recording, renewing and withdrawing applications, and viewing, need no role.
 - The first member of a company becomes administrator (`User::addCompany`); the migration gives it to the company owner,
   or else the longest-standing member. The last administrator cannot be removed. Every change is audited.
@@ -163,8 +164,9 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
    proposed and not yet explicitly answered.
 3. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
    flow. There is also no screen to allocate a payment that was not recorded against an invoice.
-4. Have the owner check the rates (they are those of the previous system), above all the room rates for a lodge without
-   bar and restaurant: up to 50 rooms it pays K3,600, more than the K2,000 of one that has both.
+4. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
+   rates for a lodge without bar and restaurant. Tariffs they add are a base fee plus a fee per unit; they have no
+   questions, price index, doubling or discount.
 5. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
 6. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).

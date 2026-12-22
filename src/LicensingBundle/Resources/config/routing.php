@@ -95,7 +95,7 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_types', '/licensing/types')
         ->controller(ListRecords::class)
-        ->defaults(['grid' => 'licensing_types_grid', 'title' => 'licence.menu.types', 'intro' => 'licence.intro.types', 'create' => '_licensing_type_add', 'createRole' => 'STAFF_ADMINISTRATOR', 'createLabel' => 'licence.type.new'])
+        ->defaults(['grid' => 'licensing_types_grid', 'title' => 'licence.menu.types', 'intro' => 'licence.intro.types', 'create' => '_licensing_type_add', 'createRole' => 'STAFF_CHIEF_LICENSING_OFFICER', 'createLabel' => 'licence.type.new'])
         ->methods([Request::METHOD_GET]);
 
     $routingConfigurator

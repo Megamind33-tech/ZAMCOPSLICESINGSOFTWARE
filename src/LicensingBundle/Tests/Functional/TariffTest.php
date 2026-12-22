@@ -130,9 +130,10 @@ final class TariffTest extends KernelTestCase
     public function testALodgeWithoutBarAndRestaurantPaysByItsRooms(): void
     {
         $type = LicenceType::forTariff(Tariff::Hotels, 'ZMW');
+        $type->setRates(['lodge_rooms_to_50' => 90_000, 'lodge_rooms_51' => 110_000, 'lodge_rooms_101' => 130_000, 'lodge_rooms_151' => 150_000, 'lodge_rooms_over_200' => 170_000]);
         $lodge = ['establishment' => 'lodge', 'has_bar' => false, 'has_restaurant' => false, 'music_started' => false];
 
-        foreach ([1 => '360000', 50 => '360000', 51 => '450000', 101 => '800000', 151 => '1000000', 201 => '1500000'] as $rooms => $fee) {
+        foreach ([1 => '90000', 50 => '90000', 51 => '110000', 101 => '130000', 151 => '150000', 201 => '170000'] as $rooms => $fee) {
             self::assertSame($fee, (string) $this->calculator()->calculate($type, $lodge + ['rooms' => $rooms])->total);
         }
 
@@ -154,6 +155,13 @@ final class TariffTest extends KernelTestCase
 
         // Only when it is given
         self::assertFalse($this->calculator()->calculate($type, self::SEATS_90)->answers['discount']);
+    }
+
+    public function testOnlyTheLodgeRoomsAreUndecided(): void
+    {
+        foreach (Tariff::cases() as $tariff) {
+            self::assertSame(Tariff::Hotels === $tariff, LicenceType::forTariff($tariff, 'ZMW')->hasUnsetRate(), $tariff->value);
+        }
     }
 
     public function testATariffWithoutAFeeIsRefused(): void

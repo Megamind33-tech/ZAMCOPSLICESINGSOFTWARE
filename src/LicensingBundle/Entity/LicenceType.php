@@ -24,6 +24,7 @@ use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
+use function in_array;
 
 /**
  * A kind of licence and its tariff: a base fee plus an optional per-unit fee (vehicles, premises...).
@@ -149,6 +150,14 @@ class LicenceType implements TenantAwareInterface
     public function getRates(): array
     {
         return ($this->rates ?? []) + ($this->tariff?->getDefaultRates() ?? []);
+    }
+
+    /**
+     * Whether one of the tariff's fees still has to be decided. Nobody can be charged it until then.
+     */
+    public function hasUnsetRate(): bool
+    {
+        return $this->tariff instanceof Tariff && in_array(0, $this->getRates(), true);
     }
 
     /**

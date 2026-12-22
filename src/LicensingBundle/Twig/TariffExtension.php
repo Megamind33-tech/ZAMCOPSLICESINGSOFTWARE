@@ -23,6 +23,8 @@ use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Attribute\AsTwigFunction;
+use function array_filter;
+use function array_values;
 
 final readonly class TariffExtension
 {
@@ -70,5 +72,16 @@ final readonly class TariffExtension
         $type = $this->types->findOneBy(['tariff' => Tariff::cases()]);
 
         return $type instanceof LicenceType ? $type->getPriceIndex() / 100 : null;
+    }
+
+    /**
+     * Offered tariffs of which a fee still has to be decided.
+     *
+     * @return list<LicenceType>
+     */
+    #[AsTwigFunction('tariffs_without_fee')]
+    public function withoutFee(): array
+    {
+        return array_values(array_filter($this->types->findBy(['active' => true], ['name' => 'ASC']), static fn (LicenceType $type): bool => $type->hasUnsetRate()));
     }
 }

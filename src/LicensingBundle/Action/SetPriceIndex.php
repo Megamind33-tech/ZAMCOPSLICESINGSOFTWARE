@@ -26,7 +26,7 @@ use function round;
 /**
  * Moves every tariff with the consumer price index.
  */
-#[IsGranted(StaffRole::Administrator->value)]
+#[IsGranted(StaffRole::ChiefLicensingOfficer->value)]
 final class SetPriceIndex extends AbstractController
 {
     public function __construct(

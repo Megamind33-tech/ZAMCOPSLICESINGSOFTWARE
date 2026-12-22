@@ -59,7 +59,7 @@ final readonly class TariffCalculator
         $this->apply($tariff, $answers, $sheet);
 
         if (! $sheet->getTotal()->isPositive()) {
-            throw LicensingException::because('The tariff has no fee for these answers. An administrator can set one under Tariffs.');
+            throw LicensingException::because('The tariff has no fee for these answers yet. The Chief Licensing Officer has to set it under Tariffs.');
         }
 
         $sheet->priceIndex($type->getPriceIndex());

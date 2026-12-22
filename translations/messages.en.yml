@@ -1629,12 +1629,14 @@ licence:
         administrator: 'Administrator'
         approver: 'Approver'
         assessor: 'Assessor'
+        chief_licensing_officer: 'Chief Licensing Officer'
         finance: 'Finance'
         issuer: 'Issuer'
     role_help:
-        administrator: 'Gives out roles and sets the tariffs.'
+        administrator: 'Gives out roles.'
         approver: 'Approves or rejects assessed applications, and revokes licences.'
         assessor: 'Checks applications and recommends for or against.'
+        chief_licensing_officer: 'Adds tariffs, and sets their fees and the price index. Nobody else can.'
         finance: 'Creates licence invoices, and confirms payments, which issues the official receipt.'
         issuer: 'Issues the licence once an application is approved and paid.'
     staff:
@@ -1656,6 +1658,8 @@ licence:
         unit_label_help: 'What the fee per unit counts, for example venue or vehicle.'
         validity_months: 'Valid for (months)'
     units: '%count% × %label%'
+    unset_fee:
+        message: 'Some fees of these tariffs have not been decided. Nobody can be charged them until the Chief Licensing Officer sets the amounts.'
     withdraw:
         confirm: 'The application is closed and cannot be reopened.'
     work:
@@ -1664,6 +1668,7 @@ licence:
         ending: 'Licences ending within 30 days'
         issue: 'Approved, not yet issued'
         payments: 'Payments to confirm'
+        tariffs: 'Tariffs with a fee to decide'
         title: 'Work waiting'
 licensing:
     product:

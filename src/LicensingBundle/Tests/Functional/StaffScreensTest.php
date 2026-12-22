@@ -76,7 +76,7 @@ final class StaffScreensTest extends WebTestCase
         self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'USD', 'name' => 'Mosi Lodge', 'archived' => null]);
-        $this->give($this->clerk, StaffRole::Administrator, StaffRole::Assessor, StaffRole::Finance, StaffRole::Issuer);
+        $this->give($this->clerk, StaffRole::Administrator, StaffRole::ChiefLicensingOfficer, StaffRole::Assessor, StaffRole::Finance, StaffRole::Issuer);
         $this->give($this->approver, StaffRole::Approver, StaffRole::Finance, StaffRole::Issuer);
         $this->browser->loginUser($this->clerk);
     }
@@ -389,7 +389,7 @@ final class StaffScreensTest extends WebTestCase
         self::assertSelectorTextContains('body', '20 × ');
     }
 
-    public function testATariffsRatesAndThePriceIndexAreSetByAnAdministrator(): void
+    public function testATariffsRatesAndThePriceIndexAreSetByTheChiefLicensingOfficer(): void
     {
         $type = LicenceType::forTariff(Tariff::Nightclubs, 'ZMW');
         $this->em->persist($type);
@@ -411,11 +411,45 @@ final class StaffScreensTest extends WebTestCase
         self::assertSame(10450, $this->reload($type)->getPriceIndex());
         self::assertNotNull($this->em->getRepository(AuditEvent::class)->findOneBy(['action' => 'tariffs.price_index']));
 
-        $this->give($this->clerk, StaffRole::Assessor);
+        // Not even by an administrator
+        $this->give($this->clerk, StaffRole::Administrator, StaffRole::Assessor);
         $this->browser->request(Request::METHOD_POST, '/licensing/types/price-index', $form->getPhpValues());
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request(Request::METHOD_GET, '/licensing/types/new');
         self::assertResponseStatusCodeSame(403);
         $this->open('/licensing/types');
         self::assertSelectorNotExists('form[action$="/price-index"]');
+        self::assertSelectorNotExists('a[href^="/licensing/types/"]');
+    }
+
+    public function testAnUndecidedFeeIsNotChargedUntilTheChiefLicensingOfficerSetsIt(): void
+    {
+        $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'ZMW', 'archived' => null]);
+        $type = LicenceType::forTariff(Tariff::Hotels, 'ZMW');
+        $this->em->persist($type);
+        $this->em->flush();
+        $lodge = ['answers' => ['establishment' => 'lodge', 'has_bar' => '0', 'has_restaurant' => '0', 'rooms' => '20', 'music_started' => '0']];
+
+        $this->postApplication($type, $lodge);
+        self::assertSelectorTextContains('body', 'The Chief Licensing Officer has to set it');
+        self::assertCount(0, $this->em->getRepository(LicenceApplication::class)->findAll());
+
+        $this->open('/dashboard');
+        self::assertSelectorTextContains('body', 'Tariffs with a fee to decide');
+        $this->open('/licensing/types');
+        self::assertSelectorTextContains('.alert-warning', 'Hotels, Motels, Lodges');
+
+        $this->open('/licensing/types/' . $type->getId()?->toBase58());
+        $this->browser->submitForm('Save', ['licence_type[rate_lodge_rooms_to_50]' => '900']);
+        self::assertResponseRedirects('/licensing/types');
+
+        $this->postApplication($type, $lodge);
+        self::assertResponseRedirects();
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('body', '900.00');
+        // The larger lodges are still undecided
+        $this->open('/licensing/types');
+        self::assertSelectorTextContains('.alert-warning', 'Hotels, Motels, Lodges');
     }
 
     public function testAClientBilledInAnotherCurrencyIsRefused(): void

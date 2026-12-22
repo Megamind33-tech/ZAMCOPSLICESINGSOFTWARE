@@ -39,7 +39,7 @@ use function trim;
 /**
  * Adds a licence type, or changes one. The code and currency are fixed once it exists.
  */
-#[IsGranted(StaffRole::Administrator->value)]
+#[IsGranted(StaffRole::ChiefLicensingOfficer->value)]
 final class EditLicenceType extends AbstractController
 {
     public function __construct(

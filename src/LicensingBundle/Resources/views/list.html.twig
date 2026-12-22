@@ -27,7 +27,20 @@
 
 {% block content %}
     <p class="text-secondary">{{ intro|trans }}</p>
-    {% if grid == 'licensing_types_grid' and tariff_price_index() is not null and is_granted('STAFF_ADMINISTRATOR') %}
+    {% set undecided = grid == 'licensing_types_grid' ? tariffs_without_fee() : [] %}
+    {% if undecided is not empty %}
+        <div class="alert alert-warning text-body">
+            <div>
+                {{ 'licence.unset_fee.message'|trans }}
+                <ul class="mb-0">
+                    {% for type in undecided %}
+                        <li>{% if is_granted('STAFF_CHIEF_LICENSING_OFFICER') %}<a href="{{ path('_licensing_type_edit', {id: type.id.toBase58}) }}">{{ type.name }}</a>{% else %}{{ type.name }}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    {% endif %}
+    {% if grid == 'licensing_types_grid' and tariff_price_index() is not null and is_granted('STAFF_CHIEF_LICENSING_OFFICER') %}
         <twig:Ui:Card class="card mb-3">
             <form method="post" action="{{ path('_licensing_price_index') }}" class="d-flex flex-wrap align-items-end gap-3">
                 <input type="hidden" name="_token" value="{{ csrf_token('licence_price_index') }}">

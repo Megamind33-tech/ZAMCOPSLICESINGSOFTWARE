@@ -73,5 +73,6 @@ docker compose up -d
 ## Before the first real licence
 - Open a test licence's QR code on a phone: it must show the verification page at the final address.
 - Send an invitation to check that mail arrives.
-- Check every rate under Licensing > Tariffs against the current ZAMCOPS tariff, set the price index, and check the bank details on the documents.
+- Give somebody the role Chief Licensing Officer: only they can add tariffs and set fees.
+- Have them check every rate under Licensing > Tariffs against the current ZAMCOPS tariff, set the price index, and check the bank details on the documents.
 - Do one restore, to know that it works.
