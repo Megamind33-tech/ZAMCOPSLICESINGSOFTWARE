@@ -165,6 +165,7 @@ $config = LoginExtension::defaultFormLoginConfig([
                 '/install|' .
                 '/verify$|' .
                 '/verify/document(?:/[^/]*)?$|' .
+                '/document/[A-Za-z0-9]+$|' .
                 '/onetap/login-check$|' .
                 '/logout$|' .
                 '/invite/accept/[a-zA-Z0-9-]{26}$|' .

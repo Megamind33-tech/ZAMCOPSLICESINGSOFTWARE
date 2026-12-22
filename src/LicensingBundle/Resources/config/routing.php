@@ -20,12 +20,14 @@ use SolidInvoice\LicensingBundle\Action\EmailClient;
 use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
+use SolidInvoice\LicensingBundle\Action\OpenDocument;
 use SolidInvoice\LicensingBundle\Action\RevokeLicence;
 use SolidInvoice\LicensingBundle\Action\ServeFont;
 use SolidInvoice\LicensingBundle\Action\SetPriceIndex;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
+use SolidInvoice\LicensingBundle\Action\WhatsAppClient;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
 use Symfony\Component\HttpFoundation\Request;
@@ -49,6 +51,17 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->controller(EmailClient::class)
         ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT])
         ->methods([Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_whatsapp_client', '/licensing/whatsapp/{kind}/{id}')
+        ->controller(WhatsAppClient::class)
+        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT])
+        ->methods([Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_document_open', '/document/{id}')
+        ->controller(OpenDocument::class)
+        ->methods([Request::METHOD_GET]);
 
     $routingConfigurator
         ->add('_licensing_applications', '/licensing/applications')

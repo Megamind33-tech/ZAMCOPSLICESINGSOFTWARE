@@ -3324,3 +3324,45 @@ users:
         active_users: 'Active Users'
         pending_invitations: 'Pending Invitations'
     title: Users
+whatsapp:
+    add_number: 'Add a mobile number to a contact'
+    expired:
+        help: 'Links to receipts and licences stop working after a while. Contact us for a new one: %phone% or %email%.'
+        title: 'This link no longer works'
+    message:
+        invoice: |-
+            Hello %client%,
+
+            Here is %organisation% invoice %number% for %amount%:
+            %link%
+
+            Thank you.
+        invoice_to_pay: |-
+            Hello %client%,
+
+            Here is %organisation% invoice %number%. The amount to pay is %amount%. You can see it and pay here:
+            %link%
+
+            Thank you.
+        licence: |-
+            Hello %client%,
+
+            Your %organisation% licence %number% is ready. Download it here within %days% days:
+            %link%
+
+            Thank you.
+        partial_receipt: |-
+            Hello %client%,
+
+            Thank you for your part payment. Download %organisation% receipt %number% here within %days% days:
+            %link%
+        receipt: |-
+            Hello %client%,
+
+            Thank you for your payment. Download %organisation% receipt %number% here within %days% days:
+            %link%
+    no_number: 'To send this on WhatsApp, the client needs a mobile number.'
+    not_a_number: 'WhatsApp could not be opened, because that is not a number of this client.'
+    opened: 'WhatsApp was last opened for %number% by %name% on %date%'
+    send: 'Send on WhatsApp'
+    to: 'Send to'

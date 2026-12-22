@@ -23,6 +23,8 @@ use PHPUnit\Framework\TestCase;
 use SolidInvoice\DataGridBundle\Export\GridRowExtractor;
 use SolidInvoice\DataGridBundle\GridBuilder\Column\StringColumn;
 use Symfony\Component\PropertyAccess\PropertyAccess;
+use Symfony\Component\Translation\IdentityTranslator;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Uid\Ulid;
 
 #[CoversClass(GridRowExtractor::class)]
@@ -71,6 +73,24 @@ final class GridRowExtractorTest extends TestCase
         self::assertSame($ulid->toBase58(), $row['id']);
     }
 
+    public function testALabelIsExportedAsItReadsOnTheScreen(): void
+    {
+        $entity = new class(new Ulid()) {
+            public function __construct(
+                public Ulid $id,
+                public bool $active = true,
+            ) {
+            }
+        };
+
+        $row = $this->makeExtractor($entity, [])->extract(
+            [StringColumn::new('active')->formatValue(static fn (bool $active): TranslatableMessage => new TranslatableMessage('Sold %what%', ['%what%' => $active ? 'now' : 'before']))],
+            $entity,
+        );
+
+        self::assertSame('Sold now', $row['active']);
+    }
+
     /**
      * @param list<string> $associations
      */
@@ -96,6 +116,7 @@ final class GridRowExtractorTest extends TestCase
         return new GridRowExtractor(
             PropertyAccess::createPropertyAccessor(),
             $registry,
+            new IdentityTranslator(),
         );
     }
 }

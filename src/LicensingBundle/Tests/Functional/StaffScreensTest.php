@@ -476,6 +476,21 @@ final class StaffScreensTest extends WebTestCase
         }
     }
 
+    public function testListsAreExportedAsTheyReadOnTheScreen(): void
+    {
+        $licence = $this->issued();
+
+        foreach (['documents' => 'Licence', 'types' => 'Yes'] as $grid => $text) {
+            $this->browser->request(Request::METHOD_GET, '/datagrid/export?format=csv&grid=licensing_' . $grid . '_grid');
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString($text, (string) $this->browser->getResponse()->getContent());
+        }
+
+        self::assertStringContainsString('venue', (string) $this->browser->getResponse()->getContent(), 'What the tariff is charged by.');
+        $this->browser->request(Request::METHOD_GET, '/datagrid/export?format=csv&grid=licensing_documents_grid');
+        self::assertMatchesRegularExpression('/' . $licence->getNumber() . ',("?)Licence/', (string) $this->browser->getResponse()->getContent());
+    }
+
     public function testVisitorsAreSentToTheLogin(): void
     {
         $this->browser->restart();

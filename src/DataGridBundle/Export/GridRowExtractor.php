@@ -26,6 +26,8 @@ use SolidInvoice\DataGridBundle\GridBuilder\Column\MoneyColumn;
 use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Uid\Ulid;
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use function is_scalar;
 use function str_contains;
 use function strstr;
@@ -55,6 +57,7 @@ final readonly class GridRowExtractor
     public function __construct(
         private PropertyAccessorInterface $propertyAccessor,
         private ManagerRegistry $registry,
+        private TranslatorInterface $translator,
     ) {
         $this->currencies = new ISOCurrencies();
     }
@@ -158,6 +161,11 @@ final readonly class GridRowExtractor
      */
     private function normalizeValue(Column $column, string $field, mixed $value): array
     {
+        // A label chosen by the grid ("Receipt", "Yes"): exported as it reads on the screen.
+        if ($value instanceof TranslatableInterface) {
+            return [$field => $value->trans($this->translator)];
+        }
+
         if ($value instanceof Money) {
             return ValueFormatter::flattenMoney($field, $value, $this->currencies);
         }

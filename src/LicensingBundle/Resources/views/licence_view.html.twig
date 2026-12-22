@@ -78,7 +78,7 @@
     </twig:Ui:Card>
 
     {% if document %}
-        <div class="mb-3">{{ include('@SolidInvoiceLicensing/_client_mail.html.twig', {kind: 'document', subject: document}, with_context = false) }}</div>
+        <div class="mb-3">{{ include('@SolidInvoiceLicensing/_client_mail.html.twig', {kind: 'document', subject: document}, with_context = false) }}{{ include('@SolidInvoiceLicensing/_client_whatsapp.html.twig', {kind: 'document', subject: document}, with_context = false) }}</div>
     {% endif %}
 
     {% if revocable %}

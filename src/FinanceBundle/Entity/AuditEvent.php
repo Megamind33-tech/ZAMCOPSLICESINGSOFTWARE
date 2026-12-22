@@ -175,6 +175,11 @@ class AuditEvent implements ImmutableRecord, TenantAwareInterface
         return $this->actorId;
     }
 
+    public function getActorLabel(): string
+    {
+        return $this->actorLabel;
+    }
+
     /** @return array<string, scalar|null> */
     public function getPayload(): array
     {

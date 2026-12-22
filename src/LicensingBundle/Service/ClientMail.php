@@ -17,7 +17,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
 use SolidInvoice\FinanceBundle\Entity\AuditEvent;
-use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
@@ -25,7 +24,6 @@ use SolidInvoice\InvoiceBundle\Email\InvoiceEmail;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\LicensingBundle\Email\IssuedDocumentEmail;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
-use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
 use SolidInvoice\MailerBundle\Service\MailConnection;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -79,7 +77,7 @@ final readonly class ClientMail
             return;
         }
 
-        $client = $this->clientOf($subject);
+        $client = $subject->getClient();
         $this->clients->initializeArchived($client);
         $to = $this->addressesOf($client);
 
@@ -133,16 +131,6 @@ final readonly class ClientMail
     private function record(SendToClient $message, string $action, array $payload): void
     {
         $this->transaction->run(fn (): AuditEvent => $this->audit->record($action, $message->kind, $message->id->toBase58(), new Actor('system', 'System'), $payload));
-    }
-
-    private function clientOf(Invoice | IssuedDocument $subject): ?Client
-    {
-        return match (true) {
-            $subject instanceof Invoice => $subject->getClient(),
-            $subject->getLicence() instanceof Licence => $subject->getLicence()->getClient(),
-            $subject->getReceipt() instanceof Receipt => $subject->getReceipt()->getPayment()->getClient(),
-            default => null,
-        };
     }
 
     /**

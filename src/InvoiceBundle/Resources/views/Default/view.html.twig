@@ -453,6 +453,9 @@
                             </div>
                         {% endif %}
                     </div>
+                    {% if invoice.status != enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Draft %}
+                        {{ include('@SolidInvoiceLicensing/_client_whatsapp.html.twig', {kind: 'invoice', subject: invoice}, with_context = false) }}
+                    {% endif %}
                 </div>
             </div>
 

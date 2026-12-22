@@ -1,0 +1,32 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends '@Ui/Layout/clean.html.twig' %}
+
+{% set organisation = constant('SolidInvoice\\LicensingBundle\\Service\\DocumentTemplates::DEFAULTS') %}
+
+{% block head_title %}{{ 'whatsapp.expired.title'|trans }} · {{ organisation.organisation_name }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {{ encore_entry_link_tags('app') }}
+{% endblock stylesheets %}
+
+{# Seen by the public, so no application navigation or product branding. #}
+{% block body %}
+<main class="container-tight py-4">
+    <div class="text-center mb-4">
+        <h1 class="brand-logo mb-2">{{ app_logo(showDefault: true) }}</h1>
+        <p class="text-secondary mb-0">{{ organisation.organisation_full_name }}</p>
+    </div>
+    <twig:Ui:Card title="{{ 'whatsapp.expired.title'|trans }}">
+        <p class="mb-0">{{ 'whatsapp.expired.help'|trans({'%phone%': organisation.tel, '%email%': organisation.email}) }}</p>
+    </twig:Ui:Card>
+</main>
+{% endblock body %}

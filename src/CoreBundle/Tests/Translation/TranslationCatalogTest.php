@@ -99,6 +99,7 @@ final class TranslationCatalogTest extends TestCase
             'quote.transition.exception.',
             'quote.validity.period.',
             'status.',
+            'whatsapp.message.',
         ],
         'email' => [
             'invoice.reminder.subject.',

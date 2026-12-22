@@ -16,6 +16,7 @@ namespace SolidInvoice\LicensingBundle\Entity;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
 use SolidInvoice\FinanceBundle\Entity\ImmutableRecord;
 use SolidInvoice\FinanceBundle\Entity\Receipt;
@@ -124,6 +125,11 @@ class IssuedDocument implements ImmutableRecord, TenantAwareInterface
     public function getReceipt(): ?Receipt
     {
         return $this->receipt;
+    }
+
+    public function getClient(): ?Client
+    {
+        return $this->licence?->getClient() ?? $this->receipt?->getPayment()->getClient();
     }
 
     public function getTemplateVersion(): int
