@@ -34,7 +34,8 @@ use function in_array;
 #[AsDoctrineListener(Events::onFlush)]
 final class ImmutableRecordSubscriber
 {
-    private const array CONFIRMED = [PaymentStatus::Captured, PaymentStatus::Refunded, PaymentStatus::Credit, PaymentStatus::Cancelled];
+    /** Payments in these states are financial records and are never deleted. */
+    public const array CONFIRMED = [PaymentStatus::Captured, PaymentStatus::Refunded, PaymentStatus::Credit, PaymentStatus::Cancelled];
 
     public function onFlush(OnFlushEventArgs $args): void
     {

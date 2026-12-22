@@ -17,6 +17,10 @@ use Doctrine\Persistence\ManagerRegistry;
 use LogicException;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Entity\Company;
+use SolidInvoice\FinanceBundle\Doctrine\ImmutableRecordSubscriber;
+use SolidInvoice\FinanceBundle\Entity\AuditEvent;
+use SolidInvoice\FinanceBundle\Exception\FinanceException;
+use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidWorx\Platform\PlatformBundle\Repository\EntityRepository;
 use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
@@ -107,6 +111,9 @@ class CompanyRepository extends EntityRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * @throws FinanceException when the company has financial records, which are kept for good
+     */
     public function deleteCompany(?Ulid $companyId): void
     {
         if (! $companyId instanceof Ulid) {
@@ -120,6 +127,14 @@ class CompanyRepository extends EntityRepository
         }
 
         $em = $this->getEntityManager();
+
+        // Checked with queries, because the database cascade would remove payments that are not loaded
+        // without the ORM noticing. Every finance and licensing operation leaves an audit event.
+        $confirmedPayments = $em->getRepository(Payment::class)->count(['tenant' => $company, 'status' => ImmutableRecordSubscriber::CONFIRMED]);
+
+        if ($confirmedPayments > 0 || $em->getRepository(AuditEvent::class)->count(['tenant' => $company]) > 0) {
+            throw FinanceException::because('A company with financial records cannot be deleted.');
+        }
 
         $em->remove($company);
         $em->flush();

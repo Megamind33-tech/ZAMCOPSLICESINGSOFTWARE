@@ -15,6 +15,7 @@ namespace SolidInvoice\CoreBundle\Action;
 
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Repository\CompanyRepository;
+use SolidInvoice\FinanceBundle\Exception\FinanceException;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantSessionStorage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,7 +40,13 @@ final class DeleteCompany extends AbstractController
             throw new BadRequestHttpException('Invalid CSRF token.');
         }
 
-        $this->companyRepository->deleteCompany($this->companySelector->getCompany());
+        try {
+            $this->companyRepository->deleteCompany($this->companySelector->getCompany());
+        } catch (FinanceException) {
+            $this->addFlash('error', 'flash.company_has_financial_records');
+
+            return $this->redirectToRoute('_dashboard');
+        }
 
         $this->tenantSessionStorage->clearTenantId();
 

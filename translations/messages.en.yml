@@ -669,6 +669,7 @@ feature:
     view_all_plans: 'View all plans'
 flash:
     company_deleted: 'Company deleted successfully.'
+    company_has_financial_records: 'This company has financial records, which must be kept, so it cannot be deleted.'
     template_already_unlocked: 'This template is already unlocked.'
 forgot_password:
     check_email:

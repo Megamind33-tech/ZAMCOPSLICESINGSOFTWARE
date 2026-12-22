@@ -19,8 +19,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SolidInvoice\CoreBundle\Entity\Company;
 use SolidInvoice\CoreBundle\Repository\CompanyRepository;
 use SolidInvoice\CoreBundle\Test\Traits\DoctrineTestTrait;
+use SolidInvoice\FinanceBundle\Exception\FinanceException;
+use SolidInvoice\FinanceBundle\Service\Actor;
+use SolidInvoice\FinanceBundle\Service\AuditTrail;
+use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Entity\SecurityToken;
+use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
 use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
@@ -34,7 +39,7 @@ final class CompanyRepositoryTest extends KernelTestCase
     public function testDeleteCompanyAlsoRemovesOrphanedSecurityTokens(): void
     {
         $companyId = $this->company->getId();
-        $payment = PaymentFactory::createOne();
+        $payment = PaymentFactory::createOne(['status' => PaymentStatus::Pending]);
 
         $token = new SecurityToken();
         $token->setDetails(new Identity($payment->getId()->toString(), $payment));
@@ -55,6 +60,26 @@ final class CompanyRepositoryTest extends KernelTestCase
         self::assertNull($this->em->find(Company::class, $companyId));
         self::assertCount(0, $this->em->getRepository(Payment::class)->findAll());
         self::assertCount(0, $this->em->getRepository(SecurityToken::class)->findAll());
+    }
+
+    public function testACompanyWithAConfirmedPaymentCannotBeDeleted(): void
+    {
+        PaymentFactory::createOne(['status' => PaymentStatus::Captured]);
+
+        $this->expectException(FinanceException::class);
+
+        $this->em->getRepository(Company::class)->deleteCompany($this->company->getId());
+    }
+
+    public function testACompanyWithAnAuditHistoryCannotBeDeleted(): void
+    {
+        self::getContainer()->get(FinanceTransaction::class)->run(
+            static fn () => self::getContainer()->get(AuditTrail::class)->record('application.created', 'LicenceApplication', 'ZAM-APP-000001', new Actor('u-1', 'Clerk')),
+        );
+
+        $this->expectException(FinanceException::class);
+
+        $this->em->getRepository(Company::class)->deleteCompany($this->company->getId());
     }
 
     public function testDeleteCompanyWithNoPaymentsDoesNotFail(): void
