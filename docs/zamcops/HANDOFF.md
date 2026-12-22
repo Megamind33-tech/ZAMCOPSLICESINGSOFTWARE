@@ -1,7 +1,7 @@
 # ZAMCOPS Financial & Licensing System: agent handoff
 
 Read this first, then `AGENTS.md` (repo conventions, source of truth) and `ZAMCOPS_FORK.md`.
-Last updated in the second session (environment, full-suite baseline and fixes; no new modules).
+Last updated in the second session (environment, full-suite baseline and fixes, issued documents and public verification).
 
 ## What this is
 An independent fork of SolidInvoice (MIT, upstream commit in `ZAMCOPS_FORK.md`) being turned into the
@@ -70,6 +70,8 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   `postgres` user a password, then run `bin/paratest --exclude-group=installation` with
   `SOLIDINVOICE_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/zam_%app_mode%_%env(default:app_mode:TEST_TOKEN)%?serverVersion=16'`.
   Keep the `%app_mode%` part: with one shared database the hosted-mode tests fail on missing `saas_*` tables.
+- After adding a migration run `composer dump-autoload`; otherwise one data provider fails and about 200 tests silently
+  drop out of the total.
 - GitHub's test workflows run on pull requests and on `3.1.x`/`3.2.x` only, so pushes to `main` are not tested.
 - Migrations were verified on PG in the first session (apply, rollback, re-apply, schema in sync, triggers block
   UPDATE/DELETE).
@@ -79,6 +81,20 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   generated `UNIQ_...` name on `(column)` alone. Check `doctrine:schema:update --dump-sql` shows no diff for your tables.
 - QR codes use `endroid/qr-code`, which is installed transitively but **not declared** in `composer.json`.
   Declare it when the lock can be regenerated.
+
+### Issued documents (migration `VersionZamcops1_3`)
+- `DocumentIssuer` renders, files and registers the PDF **inside the issuing transaction**: `LicensingWorkflow::issue`
+  calls it for licences, and the `ReceiptIssued` event (dispatched by `ReceiptIssuer`) triggers it for receipts. If the
+  PDF fails, nothing is issued. A file left by a rolled-back issue is harmless: no record points to it.
+- `IssuedDocument` is immutable (subscriber and DB triggers) and keeps the template version, SHA-256, verification
+  code and the facts as printed. `DocumentStorage` refuses to serve a file whose hash no longer matches.
+- Files live in `SOLIDINVOICE_DOCUMENT_DIR` (default `<config dir>/documents`). **Back this directory up with the
+  database.** Running several app servers needs it on shared storage.
+- Public page: `/verify/document/{code}` (QR target) and `/verify/document` (type the code). It shows the printed
+  facts with the live status (valid, not yet valid, expired, suspended, revoked, payment reversed); no contact details.
+- **Set `SOLIDINVOICE_APPLICATION_URL` to the final public address before issuing real documents**: the link is
+  printed in the QR code and cannot be changed afterwards.
+- Licences cover the *verified* units, and licence invoices get a number from the normal invoice sequence.
 
 ### Company deletion
 Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
@@ -94,8 +110,8 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
    `DocumentTemplate` version; ordinary Twig/Stimulus pages, no canvas). Needs an owner decision confirmed:
    the owner asked for something "Canva-like within the browser"; the recommendation (in-system editor) was
    proposed and not yet explicitly answered.
-3. **Wire documents into issuance**: generate and store the receipt/licence PDF privately when a receipt or
-   licence is issued, record which template version was used, public verification page for the QR/verification code.
+3. **Staff screens for licences and receipts** (none exist). Issued PDFs are already served at
+   `_document_download` (`/licensing/documents/{id}`), but nothing links to it yet.
 4. Licence type admin UI and real licence types (owner must supply names, fees, validity, units). Only test types exist.
 5. Roles/permissions (assessor, approver, issuer, finance), 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
 6. Docker Compose/Nginx/Messenger production setup, migration of legacy `zlicensing` data (needs owner input on cutover).

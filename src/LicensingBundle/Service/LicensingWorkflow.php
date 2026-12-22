@@ -54,6 +54,7 @@ final readonly class LicensingWorkflow
         private AuditTrail $audit,
         private SeparationOfDuties $separation,
         private LicenceInvoicer $invoicer,
+        private DocumentIssuer $documents,
         private ClockInterface $clock,
     ) {
     }
@@ -221,7 +222,7 @@ final readonly class LicensingWorkflow
             $until = $from->add(new DateInterval('P' . $application->getLicenceType()->getValidityMonths() . 'M'))->sub(new DateInterval('P1D'));
             $number = sprintf('ZAM-LIC-%06d', $this->sequences->next('licence'));
 
-            $licence = new Licence($number, bin2hex(random_bytes(16)), $application, $from, $until, $issuer->id, $issuer->label, $this->now());
+            $licence = new Licence($number, bin2hex(random_bytes(16)), $application, $this->assessmentOf($application)->getVerifiedUnits(), $from, $until, $issuer->id, $issuer->label, $this->now());
             $application->transition(ApplicationStatus::Issued, [ApplicationStatus::Approved]);
 
             if ($renews instanceof Licence) {
@@ -231,6 +232,7 @@ final readonly class LicensingWorkflow
             $this->entityManager->persist($licence);
             $this->entityManager->flush();
             $this->audit->record('licence.issued', 'Licence', $number, $issuer, ['application' => $application->getNumber(), 'valid_until' => $until->format('Y-m-d')]);
+            $this->documents->issueLicence($licence, $issuer);
 
             return $licence;
         });

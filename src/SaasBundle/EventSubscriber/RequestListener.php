@@ -67,6 +67,7 @@ final readonly class RequestListener
         TenantScopeGuardListener::SELECT_ROUTE,
         '_view_quote_external',
         '_view_invoice_external',
+        '_document_verify',
         'billing_index',
         'saas_subscription_checkout',
         'saas_subscription_welcome',

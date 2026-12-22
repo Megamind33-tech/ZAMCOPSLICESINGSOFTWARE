@@ -37,6 +37,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     // The platform reads KMS_DSN; SolidInvoice's own name is SOLIDINVOICE_KMS_DSN.
     $parameters->set('env(SOLIDINVOICE_KMS_DSN)', 'sodium+dir://%env(SOLIDINVOICE_CONFIG_DIR)%/kms?ext=.key');
     $parameters->set('env(KMS_DSN)', '%env(SOLIDINVOICE_KMS_DSN)%');
+    // Issued licence and receipt PDFs: private, and kept with the install's state so an upgrade cannot lose them.
+    $parameters->set('env(SOLIDINVOICE_DOCUMENT_DIR)', '%env(SOLIDINVOICE_CONFIG_DIR)%/documents');
     $parameters->set('env(SOLIDINVOICE_LOCALE)', 'en');
     $parameters->set('env(SOLIDINVOICE_APP_SECRET)', null);
     // Fallback until the installer writes SOLIDINVOICE_APP_SECRET; framework.secret only uses it while that env var is unset or empty

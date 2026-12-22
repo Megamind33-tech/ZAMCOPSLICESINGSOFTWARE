@@ -120,6 +120,16 @@ class Receipt implements ImmutableRecord, TenantAwareInterface
         return $this->allocatedTotal;
     }
 
+    public function getIssuedByLabel(): string
+    {
+        return $this->issuedByLabel;
+    }
+
+    public function getIssuedAt(): DateTimeImmutable
+    {
+        return $this->issuedAt;
+    }
+
     public function getCurrency(): string
     {
         return $this->currency;

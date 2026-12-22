@@ -500,6 +500,34 @@ datagrid:
     select_all: 'Select all'
     select_row: 'Select row'
     selected: selected
+document_verification:
+    amount: 'Amount received'
+    code: 'Verification code'
+    compare: 'Check that these details match the document you were shown.'
+    coverage: Coverage
+    date: Date
+    document: Document
+    issued_to: 'Issued to'
+    kind:
+        licence: Licence
+        partial_receipt: 'Part-payment receipt'
+        receipt: Receipt
+    licence_type: 'Licence type'
+    not_found:
+        help: 'Check the code and try again. If it is typed exactly as printed, the document was not issued by us.'
+        title: 'No document has this code'
+    number: Number
+    status:
+        expired: 'Genuine, but this licence has expired'
+        not_yet_valid: 'Genuine, but this licence is not valid yet'
+        reversed: 'Genuine, but the payment has since been reversed in full or in part'
+        revoked: 'This licence has been revoked and is not valid'
+        suspended: 'This licence is suspended and is not valid at the moment'
+        valid: 'Genuine and valid'
+    submit: Verify
+    title: 'Verify a document'
+    valid_from: 'Valid from'
+    valid_until: 'Valid until'
 email_verification:
     banner:
         message: 'Some features (sending invoices, activating recurring invoices) are disabled until you verify your email address. Check your inbox for the verification link.'

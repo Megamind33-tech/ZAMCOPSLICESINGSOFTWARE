@@ -70,6 +70,8 @@ final class TranslationCatalogTest extends TestCase
      */
     private const array DYNAMIC_PREFIXES = [
         'messages' => [
+            'document_verification.kind.',
+            'document_verification.status.',
             'installation.flow.',
             'installation.telemetry.',
             'invoice.recurring.days.',

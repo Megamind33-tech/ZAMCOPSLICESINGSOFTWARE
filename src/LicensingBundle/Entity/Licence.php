@@ -81,14 +81,14 @@ class Licence implements TenantAwareInterface
     #[ORM\Column(name: 'issued_at', type: Types::DATETIME_IMMUTABLE)]
     private DateTimeImmutable $issuedAt;
 
-    public function __construct(string $number, string $verificationCode, LicenceApplication $application, DateTimeImmutable $validFrom, DateTimeImmutable $validUntil, string $issuedById, string $issuedByLabel, DateTimeImmutable $issuedAt)
+    public function __construct(string $number, string $verificationCode, LicenceApplication $application, int $units, DateTimeImmutable $validFrom, DateTimeImmutable $validUntil, string $issuedById, string $issuedByLabel, DateTimeImmutable $issuedAt)
     {
         $this->number = $number;
         $this->verificationCode = $verificationCode;
         $this->application = $application;
         $this->client = $application->getClient();
         $this->licenceType = $application->getLicenceType();
-        $this->units = $application->getUnits();
+        $this->units = $units;
         $this->validFrom = $validFrom;
         $this->validUntil = $validUntil;
         $this->issuedById = $issuedById;
@@ -146,6 +146,11 @@ class Licence implements TenantAwareInterface
         return $this->validUntil;
     }
 
+    public function getIssuedByLabel(): string
+    {
+        return $this->issuedByLabel;
+    }
+
     public function getIssuedAt(): DateTimeImmutable
     {
         return $this->issuedAt;
@@ -153,7 +158,8 @@ class Licence implements TenantAwareInterface
 
     public function isValidOn(DateTimeImmutable $date): bool
     {
-        return LicenceStatus::Active === $this->status
+        // Renewing early does not cut short the period already paid for.
+        return \in_array($this->status, [LicenceStatus::Active, LicenceStatus::Renewed], true)
             && $date >= $this->validFrom
             && $date <= $this->validUntil;
     }

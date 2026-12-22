@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of SolidInvoice project.
+ *
+ * (c) Pierre du Plessis <open-source@solidworx.co>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace SolidInvoice\LicensingBundle\Service;
+
+use Brick\Math\BigInteger;
+use Doctrine\ORM\EntityManagerInterface;
+use Money\Currency;
+use Money\Money;
+use SolidInvoice\ClientBundle\Entity\Address;
+use SolidInvoice\ClientBundle\Entity\Client;
+use SolidInvoice\ClientBundle\Entity\Contact;
+use SolidInvoice\FinanceBundle\Entity\PaymentAllocation;
+use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
+use SolidInvoice\FinanceBundle\Entity\Receipt;
+use SolidInvoice\FinanceBundle\Enum\ReceiptType;
+use SolidInvoice\FinanceBundle\Service\AllocationLedger;
+use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\LicensingBundle\Entity\Licence;
+use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
+use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use function array_filter;
+use function array_map;
+use function implode;
+use function rtrim;
+use function sprintf;
+use function str_replace;
+use function trim;
+
+/**
+ * Gathers what is printed on a licence or receipt, as the strings DocumentRenderer lays out.
+ */
+final readonly class DocumentValues
+{
+    private const string DATE = 'd M Y';
+
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private AllocationLedger $ledger,
+        private MoneyFormatterInterface $moneyFormatter,
+        private UrlGeneratorInterface $urlGenerator,
+        #[Autowire(env: 'SOLIDINVOICE_APPLICATION_URL')]
+        private string $applicationUrl,
+    ) {
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function forLicence(Licence $licence): array
+    {
+        return [
+            ...$this->client($licence->getClient()),
+            'number' => $licence->getNumber(),
+            'licence_type' => $licence->getLicenceType()->getName(),
+            'units' => (string) $licence->getUnits(),
+            'unit_label' => $licence->getLicenceType()->getUnitLabel(),
+            'valid_from' => $licence->getValidFrom()->format(self::DATE),
+            'valid_until' => $licence->getValidUntil()->format(self::DATE),
+            'issued_on' => $licence->getIssuedAt()->format(self::DATE),
+            'issued_by' => $licence->getIssuedByLabel(),
+            'status' => $licence->getStatus()->value,
+            'verification_code' => $licence->getVerificationCode(),
+            'verification_url' => $this->verificationUrl($licence->getVerificationCode()),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function forReceipt(Receipt $receipt, string $code): array
+    {
+        $payment = $receipt->getPayment();
+        $invoices = $this->invoices($receipt);
+        $money = fn (BigInteger $amount): string => $this->moneyFormatter->format(new Money((string) $amount, new Currency($receipt->getCurrency())));
+        $evidence = $this->entityManager->getRepository(PaymentVerification::class)->findOneBy(['payment' => $payment]);
+        $credit = $this->positive($receipt->getAmount()->minus($receipt->getAllocatedTotal()));
+
+        $values = [
+            'number' => $receipt->getNumber(),
+            'date' => $receipt->getIssuedAt()->format(self::DATE),
+            'amount' => $money($receipt->getAmount()),
+            'description' => implode("\n", array_map($this->describe(...), $invoices)) ?: 'Payment on account',
+            'invoice_number' => implode(', ', array_map(static fn (Invoice $invoice): string => $invoice->getInvoiceId(), $invoices)),
+            'payment_reference' => $evidence instanceof PaymentVerification ? $evidence->getEvidenceReference() : '',
+            'issued_by' => $receipt->getIssuedByLabel(),
+            'credit' => $credit->isZero() ? '' : $money($credit),
+            'verification_code' => $code,
+            'verification_url' => $this->verificationUrl($code),
+        ];
+
+        $client = $payment->getClient();
+
+        if ($client instanceof Client) {
+            $values += $this->client($client);
+        }
+
+        if (ReceiptType::Partial === $receipt->getType() && [] !== $invoices) {
+            $total = BigInteger::sum(...array_map(static fn (Invoice $invoice): BigInteger => $invoice->getTotal()->toBigInteger(), $invoices));
+            $balance = BigInteger::sum(...array_map($this->ledger->outstandingOnInvoice(...), $invoices));
+            // Whatever else has been paid, so that the figures on the receipt add up.
+            $earlier = $this->positive($total->minus($balance)->minus($receipt->getAllocatedTotal()));
+
+            $values['invoice_total'] = $money($total);
+            $values['previously_paid'] = $earlier->isZero() ? '' : $money($earlier);
+            $values['allocated'] = $money($receipt->getAllocatedTotal());
+            $values['balance'] = $money($balance);
+        }
+
+        return $values;
+    }
+
+    /**
+     * @return list<Invoice>
+     */
+    private function invoices(Receipt $receipt): array
+    {
+        $payment = $receipt->getPayment();
+
+        if ($payment->getInvoice() instanceof Invoice) {
+            return [$payment->getInvoice()];
+        }
+
+        $invoices = [];
+
+        foreach ($this->entityManager->getRepository(PaymentAllocation::class)->findBy(['payment' => $payment], ['id' => 'ASC']) as $allocation) {
+            $invoice = $allocation->getInvoice();
+
+            if ($this->ledger->remainingOnAllocation($allocation)->isPositive() && ! \in_array($invoice, $invoices, true)) {
+                $invoices[] = $invoice;
+            }
+        }
+
+        return $invoices;
+    }
+
+    private function describe(Invoice $invoice): string
+    {
+        $application = $this->entityManager->getRepository(LicenceApplication::class)->findOneBy(['invoice' => $invoice]);
+
+        return $application instanceof LicenceApplication
+            ? sprintf('%s licence fee (%s), invoice %s', $application->getLicenceType()->getName(), $application->getNumber(), $invoice->getInvoiceId())
+            : sprintf('Invoice %s', $invoice->getInvoiceId());
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function client(Client $client): array
+    {
+        $contact = $client->getContacts()->first();
+        $address = $client->getAddresses()->first();
+        $name = $contact instanceof Contact ? trim($contact->getFirstName() . ' ' . $contact->getLastName()) : '';
+        $email = $contact instanceof Contact ? (string) $contact->getEmail() : '';
+
+        return [
+            'client' => (string) $client->getName(),
+            'contact_person' => $name,
+            'email' => $email,
+            'client_contact' => implode(', ', array_filter([$name, $email])),
+            'client_address' => $address instanceof Address ? str_replace("\n", ', ', (string) $address) : '',
+        ];
+    }
+
+    /**
+     * The link is printed for good, so the configured address wins over whatever host this
+     * request happened to use.
+     */
+    private function verificationUrl(string $code): string
+    {
+        $parameters = ['code' => $code];
+
+        return '' === $this->applicationUrl
+            ? $this->urlGenerator->generate('_document_verify', $parameters, UrlGeneratorInterface::ABSOLUTE_URL)
+            : rtrim($this->applicationUrl, '/') . $this->urlGenerator->generate('_document_verify', $parameters);
+    }
+
+    private function positive(BigInteger $amount): BigInteger
+    {
+        return $amount->isNegative() ? BigInteger::zero() : $amount;
+    }
+}

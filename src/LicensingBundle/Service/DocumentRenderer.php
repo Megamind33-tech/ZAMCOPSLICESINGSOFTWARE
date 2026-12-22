@@ -67,13 +67,21 @@ final readonly class DocumentRenderer
 
         $logo = '' !== $s['logo_url'] ? sprintf('<img src="%s" style="height:14mm">', $e($s['logo_url'])) : sprintf('<span class="wordmark">%s</span>', $e($s['organisation_name']));
 
+        $totalRows = '';
+        foreach ([
+            ['Invoice Total', $v['invoice_total'] ?? '', ''],
+            ['Previously Paid', $v['previously_paid'] ?? '', ''],
+            ['Amount Paid', $v['allocated'] ?? $v['amount'] ?? '', ' green'],
+            ['Balance Due', $v['balance'] ?? '', ' red'],
+            ['Held As Credit', $v['credit'] ?? '', ''],
+        ] as [$label, $value, $class]) {
+            if ('' !== $value) {
+                $totalRows .= sprintf('<tr><td class="tl%1$s">%2$s</td><td class="tr%1$s">%3$s</td></tr>', $class, $label, $e($value));
+            }
+        }
+
         $totals = $partial
-            ? sprintf(
-                '<table class="totals"><tr><td class="tl">Invoice Total</td><td class="tr">%s</td></tr><tr><td class="tl green">Amount Paid</td><td class="tr green">%s</td></tr><tr><td class="tl red">Balance Due</td><td class="tr red">%s</td></tr></table>',
-                $e($v['invoice_total'] ?? ''),
-                $e($v['allocated'] ?? ''),
-                $e($v['balance'] ?? ''),
-            )
+            ? sprintf('<table class="totals">%s</table>', $totalRows)
             : sprintf('<table class="totals"><tr><td class="tl" style="background:%1$s;color:#fff">Amount Received</td><td class="tr" style="background:%1$s;color:#fff;font-size:15pt">%2$s</td></tr></table>', $accent, $e($v['amount'] ?? ''));
 
         $banner = $partial
@@ -103,8 +111,8 @@ final readonly class DocumentRenderer
         $css = $this->css($dark, $accent) . sprintf(
             '.top td{padding:0}.circle{width:62mm;height:42mm;background:%1$s;border-bottom-right-radius:42mm}.wordmark{color:#fff;font-size:24pt;font-weight:bold;letter-spacing:3pt}'
             . '.band{background:%2$s;color:#cccccc;font-size:8.5pt}.band td{padding:6mm 0}.bigtitle{color:#fff;font-size:30pt;font-weight:bold;text-align:right;letter-spacing:1pt}'
-            . '.bar{height:5mm;width:100mm;background:%1$s}.items th{font-size:9.5pt;text-align:left;border-bottom:0.6mm solid %2$s;padding:3mm 0}.items td{padding:4mm 0;font-size:11pt}.items .a{text-align:right;font-weight:bold}.items th.a{text-align:right}'
-            . '.totals{width:100mm;margin-left:auto;margin-top:6mm;border-collapse:collapse}.totals td{padding:3.2mm 4mm;font-size:11pt;font-weight:bold;white-space:nowrap}.totals .tr{text-align:right}'
+            . '.bar{height:5mm;width:100mm;background:%1$s}.items th{font-size:9.5pt;text-align:left;border-bottom:0.6mm solid %2$s;padding:3mm 0}.items td{padding:2.5mm 0;font-size:11pt}.items .a{text-align:right;font-weight:bold}.items th.a{text-align:right}'
+            . '.totals{width:100mm;margin-left:auto;margin-top:6mm;border-collapse:collapse}.totals td{padding:2.4mm 4mm;font-size:11pt;font-weight:bold;white-space:nowrap}.totals .tr{text-align:right}'
             . '.green{color:#16a34a}.red{color:#dc2626}.note{background:#fef3c7;border:0.3mm solid #f59e0b;color:#92400e;padding:3mm 4mm;margin:6mm 0 0;font-size:9pt;font-weight:bold}'
             . '.bank{font-size:9pt;color:#444444;line-height:1.7;width:90mm;vertical-align:top}',
             $accent,
@@ -117,10 +125,10 @@ final readonly class DocumentRenderer
             . '<table class="band" width="100%%" style="margin-top:6mm"><tr><td width="6%%"></td><td width="34%%" style="vertical-align:top;line-height:1.5"><b style="color:#fff">%4$s</b><br>%5$s<br>%6$s</td>'
             . '<td width="28%%" style="vertical-align:top;line-height:1.5"><b style="color:%7$s">BILLED TO</b><br><span style="color:#fff">%8$s</span><br>%9$s<br>%10$s</td>'
             . '<td width="26%%" class="bigtitle">%11$s</td><td width="6%%"></td></tr></table><div class="bar"></div>'
-            . '<div style="padding:0 14mm">%12$s<table class="items" width="100%%" style="margin-top:10mm"><tr><th>DESCRIPTION</th><th class="a">TOTAL</th></tr>%13$s</table>%14$s'
-            . '<table width="100%%" style="margin-top:12mm"><tr>%15$s<td style="vertical-align:bottom;text-align:right">%16$s</td></tr></table>'
-            . '<table width="100%%" style="margin-top:10mm"><tr><td width="30%%">%17$s</td><td width="30%%"></td><td width="40%%" style="text-align:center;vertical-align:bottom"><div style="border-top:0.3mm solid #111;padding-top:2mm;font-weight:bold;font-size:10pt">%18$s</div><div style="font-size:8pt;color:#64748b">%19$s</div></td></tr></table>'
-            . '<p style="font-size:8pt;color:#64748b;margin-top:8mm">%20$s</p></div>',
+            . '<div style="padding:0 14mm">%12$s<table class="items" width="100%%" style="margin-top:7mm"><tr><th>DESCRIPTION</th><th class="a">TOTAL</th></tr>%13$s</table>%14$s'
+            . '<table width="100%%" style="margin-top:7mm"><tr>%15$s<td style="vertical-align:bottom;text-align:right">%16$s</td></tr></table>'
+            . '<table width="100%%" style="margin-top:5mm"><tr><td width="30%%">%17$s</td><td width="30%%"></td><td width="40%%" style="text-align:center;vertical-align:bottom"><div style="border-top:0.3mm solid #111;padding-top:2mm;font-weight:bold;font-size:10pt">%18$s</div><div style="font-size:8pt;color:#64748b">%19$s</div></td></tr></table>'
+            . '<p style="font-size:8pt;color:#64748b;margin-top:4mm">%20$s</p></div>',
             $logo,
             $e($v['number'] ?? ''),
             $e($v['date'] ?? ''),
@@ -140,7 +148,7 @@ final readonly class DocumentRenderer
             $this->qr($v['verification_url'] ?? '', 26),
             $e('' !== $s['signatory_name'] ? $s['signatory_name'] : ($v['issued_by'] ?? '')),
             $e($s['signatory_title']),
-            $fill($s['footer']),
+            $fill($s['footer']) . ('' !== ($v['verification_code'] ?? '') ? '<br>Verification code: ' . $e($v['verification_code']) : ''),
         );
 
         return $this->wrap($css, '', $body);
@@ -157,8 +165,8 @@ final readonly class DocumentRenderer
 
         $rows = [
             ['License No.', $v['number'] ?? '', 'License Type', $v['licence_type'] ?? ''],
-            ['Issue Date', $v['valid_from'] ?? '', 'Expiry Date', $v['valid_until'] ?? ''],
-            ['Contact Person', $v['contact_person'] ?? '', 'Phone', $v['phone'] ?? ''],
+            ['Issue Date', $v['issued_on'] ?? $v['valid_from'] ?? '', 'Expiry Date', $v['valid_until'] ?? ''],
+            ['Contact Person', $v['contact_person'] ?? '', 'Email', $v['email'] ?? ''],
             ['Address', $v['client_address'] ?? '', 'Coverage', trim(($v['units'] ?? '') . ' ' . ($v['unit_label'] ?? ''))],
         ];
         $grid = '';
@@ -189,7 +197,7 @@ final readonly class DocumentRenderer
             . '<table class="valid"><tr><td>VALID FROM<br><b>%10$s</b></td><td style="text-align:right">VALID TO<br><b>%11$s</b></td></tr></table>'
             . '<table class="sig" width="100%%" style="margin:0 14mm;width:182mm"><tr><td width="33%%">%12$s<div style="font-size:7pt;color:#64748b">Scan to verify</div></td><td width="33%%">%13$s</td>'
             . '<td width="34%%"><div style="border-top:0.3mm solid %14$s;padding-top:2mm;font-weight:bold;font-size:10pt;color:%14$s">%15$s</div><div style="font-size:8pt;color:#64748b">%16$s</div><div style="font-size:8pt;font-weight:bold;color:%14$s">%17$s</div></td></tr></table>'
-            . '<p style="text-align:center;color:#64748b;font-style:italic;font-size:8pt;margin:6mm 14mm 0">%18$s<br>Verification: %19$s &nbsp; Code: %20$s</p>'
+            . '<p style="text-align:center;color:#64748b;font-style:italic;font-size:8pt;margin:6mm 14mm 0">%18$s<br>Verify at %19$s &nbsp; Code: %20$s</p>'
             . '<div class="ft" style="position:absolute;left:0;right:0;bottom:0"><b style="font-size:9pt">%1$s &nbsp;&bull;&nbsp; %2$s</b><br>%3$s<br><span style="color:#64748b">Issued: %21$s &nbsp;|&nbsp; Ref: %22$s</span></div></div>',
             $e($s['organisation_name']),
             $e($s['organisation_full_name']),
@@ -209,7 +217,8 @@ final readonly class DocumentRenderer
             $e($s['signatory_title']),
             $e($s['organisation_name']),
             $fill($s['footer']),
-            $e($v['verification_url'] ?? ''),
+            // The page to type the code into; the QR code carries the full link.
+            $e(str_replace('/' . ($v['verification_code'] ?? ''), '', $v['verification_url'] ?? '')),
             $e($v['verification_code'] ?? ''),
             $e($v['issued_on'] ?? $v['valid_from'] ?? ''),
             $e($v['number'] ?? ''),

@@ -1,0 +1,74 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# @var result \SolidInvoice\LicensingBundle\Model\DocumentVerification|null #}
+{# @var code string #}
+
+{% extends '@Ui/Layout/clean.html.twig' %}
+
+{% set organisation = constant('SolidInvoice\\LicensingBundle\\Service\\DocumentTemplates::DEFAULTS') %}
+
+{% block head_title %}{{ 'document_verification.title'|trans }} · {{ organisation.organisation_name }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {{ encore_entry_link_tags('app') }}
+{% endblock stylesheets %}
+
+{# Seen by the public, so no application navigation or product branding. #}
+{% block body %}
+<main class="container-tight py-4">
+    <div class="text-center mb-4">
+        <h1 class="h2 mb-1">{{ organisation.organisation_name }}</h1>
+        <p class="text-secondary mb-0">{{ organisation.organisation_full_name }}</p>
+    </div>
+    <twig:Ui:Card title="{{ 'document_verification.title'|trans }}">
+        {% if result %}
+            <twig:Ui:Alert type="{{ result.status.alertType }}" title="{{ result.status.translationKey|trans }}" />
+
+            <dl class="row mb-4">
+                <dt class="col-5">{{ 'document_verification.document'|trans }}</dt>
+                <dd class="col-7">{{ ('document_verification.kind.' ~ result.kind.value)|trans }}</dd>
+                <dt class="col-5">{{ 'document_verification.number'|trans }}</dt>
+                <dd class="col-7">{{ result.number }}</dd>
+                {% if result.facts.client|default %}
+                    <dt class="col-5">{{ 'document_verification.issued_to'|trans }}</dt>
+                    <dd class="col-7">{{ result.facts.client }}</dd>
+                {% endif %}
+                {% if result.kind.value == 'licence' %}
+                    <dt class="col-5">{{ 'document_verification.licence_type'|trans }}</dt>
+                    <dd class="col-7">{{ result.facts.licence_type }}</dd>
+                    <dt class="col-5">{{ 'document_verification.coverage'|trans }}</dt>
+                    <dd class="col-7">{{ result.facts.units }} {{ result.facts.unit_label }}</dd>
+                    <dt class="col-5">{{ 'document_verification.valid_from'|trans }}</dt>
+                    <dd class="col-7">{{ result.facts.valid_from }}</dd>
+                    <dt class="col-5">{{ 'document_verification.valid_until'|trans }}</dt>
+                    <dd class="col-7">{{ result.facts.valid_until }}</dd>
+                {% else %}
+                    <dt class="col-5">{{ 'document_verification.amount'|trans }}</dt>
+                    <dd class="col-7">{{ result.facts.amount }}</dd>
+                    <dt class="col-5">{{ 'document_verification.date'|trans }}</dt>
+                    <dd class="col-7">{{ result.facts.date }}</dd>
+                {% endif %}
+            </dl>
+            <p class="text-secondary">{{ 'document_verification.compare'|trans }}</p>
+        {% elseif code %}
+            <twig:Ui:Alert type="danger" title="{{ 'document_verification.not_found.title'|trans }}">
+                {{ 'document_verification.not_found.help'|trans }}
+            </twig:Ui:Alert>
+        {% endif %}
+
+        <form method="get" action="{{ path('_document_verify') }}">
+            <label class="form-label" for="verification-code">{{ 'document_verification.code'|trans }}</label>
+            <input class="form-control mb-3" id="verification-code" name="code" type="text" value="{{ result ? '' : code }}" maxlength="64" autocomplete="off" spellcheck="false" required>
+            <button class="btn btn-primary w-100" type="submit">{{ 'document_verification.submit'|trans }}</button>
+        </form>
+    </twig:Ui:Card>
+</main>
+{% endblock body %}

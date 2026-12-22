@@ -18,10 +18,12 @@ use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use SolidInvoice\FinanceBundle\Entity\PaymentAllocation;
 use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\FinanceBundle\Enum\ReceiptType;
+use SolidInvoice\FinanceBundle\Event\ReceiptIssued;
 use SolidInvoice\FinanceBundle\Exception\FinanceException;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\PaymentBundle\Entity\Payment;
@@ -41,6 +43,7 @@ final readonly class ReceiptIssuer
         private AllocationLedger $ledger,
         private AuditTrail $audit,
         private ClockInterface $clock,
+        private EventDispatcherInterface $eventDispatcher,
         private string $receiptPrefix = 'ZAM-RCT',
     ) {
     }
@@ -93,6 +96,8 @@ final readonly class ReceiptIssuer
                 'amount' => (string) $held,
                 'allocated' => (string) $allocatedTotal,
             ]);
+
+            $this->eventDispatcher->dispatch(new ReceiptIssued($receipt, $issuer));
 
             return $receipt;
         });

@@ -15,6 +15,7 @@ namespace SolidInvoice\LicensingBundle\Service;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use SolidInvoice\CoreBundle\Generator\BillingIdGenerator;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Entity\Line;
 use SolidInvoice\InvoiceBundle\Manager\InvoiceManager;
@@ -32,6 +33,7 @@ final readonly class LicenceInvoicer
 {
     public function __construct(
         private InvoiceManager $invoiceManager,
+        private BillingIdGenerator $billingIdGenerator,
         private WorkflowInterface $invoiceStateMachine,
         private ClockInterface $clock,
     ) {
@@ -63,6 +65,7 @@ final readonly class LicenceInvoicer
             );
         }
 
+        $invoice->setInvoiceId($this->billingIdGenerator->generate($invoice, ['field' => 'invoiceId']));
         $invoice = $this->invoiceManager->create($invoice);
 
         // A licence invoice is issued to the applicant straight away: a draft cannot take payments.

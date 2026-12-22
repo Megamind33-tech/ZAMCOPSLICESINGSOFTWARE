@@ -296,7 +296,7 @@ final class FinancialCoreTest extends KernelTestCase
         $audit = self::getContainer()->get(AuditTrail::class);
         $events = $this->em->getRepository(AuditEvent::class)->findBy([], ['sequence' => 'ASC']);
 
-        self::assertSame(['payment.verified', 'payment.allocated', 'receipt.issued'], array_map(static fn (AuditEvent $e): string => $e->getAction(), $events));
+        self::assertSame(['payment.verified', 'payment.allocated', 'receipt.issued', 'document.issued'], array_map(static fn (AuditEvent $e): string => $e->getAction(), $events));
         self::assertTrue($audit->verifyChain());
 
         // A forged copy of an event breaks verification of its position.

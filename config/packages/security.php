@@ -162,6 +162,7 @@ $config = LoginExtension::defaultFormLoginConfig([
                 '/\.well-known/api-catalog$|' .
                 '/install|' .
                 '/verify$|' .
+                '/verify/document(?:/[^/]*)?$|' .
                 '/onetap/login-check$|' .
                 '/logout$|' .
                 '/invite/accept/[a-zA-Z0-9-]{26}$|' .
