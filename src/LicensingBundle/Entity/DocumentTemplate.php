@@ -94,6 +94,16 @@ class DocumentTemplate implements TenantAwareInterface
         return $this->settings;
     }
 
+    public function getCreatedBy(): string
+    {
+        return $this->createdBy;
+    }
+
+    public function getCreatedAt(): DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
     public function isActive(): bool
     {
         return $this->active;

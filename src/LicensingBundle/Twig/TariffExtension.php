@@ -19,7 +19,6 @@ use Money\Money;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Repository\LicenceTypeRepository;
 use SolidInvoice\LicensingBundle\Tariff\QuestionKind;
-use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Attribute\AsTwigFunction;
@@ -45,13 +44,13 @@ final readonly class TariffExtension
     {
         $list = [];
 
-        foreach ($type->getTariff()?->getQuestions() ?? [] as $question) {
+        foreach ($type->getQuestions() as $question) {
             if (! isset($answers[$question->key]) || ! $question->isAsked($answers)) {
                 continue;
             }
 
             $answer = $answers[$question->key];
-            $list[$this->translator->trans('licence.question.' . $question->key)] = match ($question->kind) {
+            $list[$this->translator->trans('licence.question.' . $question->key, ['%unit%' => $type->getUnitLabel()])] = match ($question->kind) {
                 QuestionKind::Number => (string) $answer,
                 QuestionKind::Money => $this->formatter->format(new Money((string) $answer, new Currency($type->getCurrency()))),
                 QuestionKind::Choice => $this->translator->trans('licence.choice.' . $answer),
@@ -69,9 +68,9 @@ final readonly class TariffExtension
     #[AsTwigFunction('tariff_price_index')]
     public function priceIndex(): ?float
     {
-        $type = $this->types->findOneBy(['tariff' => Tariff::cases()]);
+        $index = $this->types->getPriceIndex();
 
-        return $type instanceof LicenceType ? $type->getPriceIndex() / 100 : null;
+        return null === $index ? null : $index / 100;
     }
 
     /**

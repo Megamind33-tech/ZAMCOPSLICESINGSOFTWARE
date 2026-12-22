@@ -20,11 +20,11 @@ use SolidInvoice\CoreBundle\Branding\BrandImage;
 use SolidInvoice\LicensingBundle\Entity\DocumentTemplate;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use function array_filter;
-use function array_merge;
 use function base64_encode;
 use function explode;
 use function htmlspecialchars;
 use function implode;
+use function mb_strlen;
 use function nl2br;
 use function preg_match;
 use function preg_replace_callback;
@@ -47,7 +47,7 @@ final readonly class DocumentRenderer
     public function render(DocumentTemplate $template, array $values): string
     {
         $kind = $template->getKind();
-        $s = array_merge(DocumentTemplates::DEFAULTS, DocumentTemplates::kindDefaults($kind), $template->getSettings());
+        $s = DocumentTemplates::settingsOf($template);
 
         $dark = $this->colour($s['primary_colour'], DocumentTemplates::DEFAULTS['primary_colour']);
         $accent = $this->colour($s['accent_colour'], DocumentTemplates::DEFAULTS['accent_colour']);
@@ -128,7 +128,7 @@ final readonly class DocumentRenderer
             . '<td width="26%%" class="bigtitle">%11$s</td><td width="6%%"></td></tr></table><div class="bar"></div>'
             . '<div style="padding:0 14mm">%12$s<table class="items" width="100%%" style="margin-top:7mm"><tr><th>DESCRIPTION</th><th class="a">TOTAL</th></tr>%13$s</table>%14$s'
             . '<table width="100%%" style="margin-top:7mm"><tr>%15$s<td style="vertical-align:bottom;text-align:right">%16$s</td></tr></table>'
-            . '<table width="100%%" style="margin-top:5mm"><tr><td width="30%%">%17$s</td><td width="30%%"></td><td width="40%%" style="text-align:center;vertical-align:bottom"><div style="border-top:0.3mm solid #111;padding-top:2mm;font-weight:bold;font-size:10pt">%18$s</div><div style="font-size:8pt;color:#64748b">%19$s</div></td></tr></table>'
+            . '<table width="100%%" style="margin-top:5mm"><tr><td width="30%%">%17$s</td><td width="30%%"></td><td width="40%%" style="text-align:center;vertical-align:bottom">%21$s<div style="border-top:0.3mm solid #111;padding-top:2mm;font-weight:bold;font-size:10pt">%18$s</div><div style="font-size:8pt;color:#64748b">%19$s</div></td></tr></table>'
             . '<p style="font-size:8pt;color:#64748b;margin-top:4mm">%20$s</p></div>',
             $logo,
             $e($v['number'] ?? ''),
@@ -150,6 +150,7 @@ final readonly class DocumentRenderer
             $e('' !== $s['signatory_name'] ? $s['signatory_name'] : ($v['issued_by'] ?? '')),
             $e($s['signatory_title']),
             $fill($s['footer']) . ('' !== ($v['verification_code'] ?? '') ? '<br>Verification code: ' . $e($v['verification_code']) : ''),
+            $this->signature($s),
         );
 
         return $this->wrap($css, '', $body);
@@ -186,10 +187,16 @@ final readonly class DocumentRenderer
             . '.dt .l{color:#64748b;font-size:8pt;padding:3.4mm 4mm;width:22%%}.dt .v{color:%1$s;font-size:10pt;font-weight:bold;width:28%%}'
             . '.valid{margin:3mm 14mm 0;width:182mm;background:%2$s;color:%1$s}.valid td{padding:3mm 5mm;font-size:8pt;font-weight:bold}.valid b{font-size:12pt}'
             . '.sig td{vertical-align:bottom;text-align:center;padding-top:6mm}.seal{width:26mm;height:26mm;border:0.6mm solid %2$s;border-radius:13mm;color:%2$s;font-size:8pt;font-weight:bold;text-align:center;margin:0 auto}'
-            . '.ft{background:%1$s;color:#fff;text-align:center;padding:5mm 0;font-size:8pt;border-top:1mm solid %2$s}',
+            . '.fn{text-align:center;color:#64748b;font-style:italic;font-size:8pt;margin:6mm 14mm 0}.ft{background:%1$s;color:#fff;text-align:center;padding:5mm 0;font-size:8pt;border-top:1mm solid %2$s}',
             $navy,
             $gold,
         );
+
+        // A licence is one page: with more to print, the space between the parts gives way.
+        if (mb_strlen($v['client'] ?? '') > 40 || mb_strlen($v['client_address'] ?? '') > 45 || mb_strlen($s['body']) > 400) {
+            $css .= '.lg{padding:4mm 0 2mm}.t{margin-top:4mm}.cert-to{margin-top:3mm}.name{font-size:14pt;padding:3mm}.body{margin:2mm 14mm;font-size:10pt;line-height:1.5}'
+                . '.dt .l{padding:2.4mm 4mm}.dt .v{font-size:8.5pt}.valid td{padding:2mm 5mm}.sig td{padding-top:3mm}.fn{margin-top:2mm}';
+        }
 
         $body = sprintf(
             '<div class="cert"><div class="lg">%23$s</div><div class="hd"><div class="f">%2$s</div><div class="a">%3$s</div>%4$s</div><div class="rule"></div>'
@@ -197,8 +204,8 @@ final readonly class DocumentRenderer
             . '<table class="dt"><tr><th colspan="4">LICENSE DETAILS</th></tr>%9$s</table>'
             . '<table class="valid"><tr><td>VALID FROM<br><b>%10$s</b></td><td style="text-align:right">VALID TO<br><b>%11$s</b></td></tr></table>'
             . '<table class="sig" width="100%%" style="margin:0 14mm;width:182mm"><tr><td width="33%%">%12$s<div style="font-size:7pt;color:#64748b">Scan to verify</div></td><td width="33%%">%13$s</td>'
-            . '<td width="34%%"><div style="border-top:0.3mm solid %14$s;padding-top:2mm;font-weight:bold;font-size:10pt;color:%14$s">%15$s</div><div style="font-size:8pt;color:#64748b">%16$s</div><div style="font-size:8pt;font-weight:bold;color:%14$s">%17$s</div></td></tr></table>'
-            . '<p style="text-align:center;color:#64748b;font-style:italic;font-size:8pt;margin:6mm 14mm 0">%18$s<br>Verify at %19$s &nbsp; Code: %20$s</p>'
+            . '<td width="34%%">%24$s<div style="border-top:0.3mm solid %14$s;padding-top:2mm;font-weight:bold;font-size:10pt;color:%14$s">%15$s</div><div style="font-size:8pt;color:#64748b">%16$s</div><div style="font-size:8pt;font-weight:bold;color:%14$s">%17$s</div></td></tr></table>'
+            . '<p class="fn">%18$s<br>Verify at %19$s &nbsp; Code: %20$s</p>'
             . '<div class="ft" style="position:absolute;left:0;right:0;bottom:0"><b style="font-size:9pt">%1$s &nbsp;&bull;&nbsp; %2$s</b><br>%3$s<br><span style="color:#64748b">Issued: %21$s &nbsp;|&nbsp; Ref: %22$s</span></div></div>',
             $e($s['organisation_name']),
             $e($s['organisation_full_name']),
@@ -224,6 +231,7 @@ final readonly class DocumentRenderer
             $e($v['issued_on'] ?? $v['valid_from'] ?? ''),
             $e($v['number'] ?? ''),
             $this->logo($s, 20),
+            $this->signature($s),
         );
 
         return $this->wrap($css, 'background-color:#fdf8ef', $body);
@@ -240,6 +248,14 @@ final readonly class DocumentRenderer
             $this->e($s['organisation_name']),
             $mm,
         );
+    }
+
+    /**
+     * @param array<string, string> $s
+     */
+    private function signature(array $s): string
+    {
+        return '' === $s['signature_url'] ? '' : sprintf('<img src="%s" alt="" style="height:13mm"><br>', $this->e($s['signature_url']));
     }
 
     private function seal(string $text, string $gold): string

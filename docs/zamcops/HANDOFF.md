@@ -52,6 +52,8 @@ Both bundles follow the upstream bundle conventions and are registered in `confi
   fees worked out by the previous system; the two agree. One case differs on purpose: a motel, lodge or guest house without
   bar and restaurant goes by its rooms (owner's decision). Those five rates start at 0, which means undecided: the fee is refused and the Tariffs page and
   dashboard say so until the Chief Licensing Officer sets them (owner's decision for every fee nobody is sure of).
+- Tariffs the Chief Licensing Officer adds are a base fee plus a fee per unit. The same common questions are asked, and the
+  price index, doubling and discount apply to them as well (owner's decision). A new one starts at the current index.
 - The assessor confirms or corrects the applicant's answers; the assessment keeps the answers and the breakdown.
 - `zamcops:tariffs:install` adds missing tariffs and never changes existing rates (migration `VersionZamcops1_5`).
 - Quarterly public transport licences run 3 months, exhibition licences the days that were paid for.
@@ -59,6 +61,11 @@ Both bundles follow the upstream bundle conventions and are registered in `confi
   take payments), decide (approver != assessor; non-recommended cannot be approved), issue (`ZAM-LIC-%06d`,
   32-char verification code), renew (continues from old end date, old licence becomes Renewed), revoke, `expireDue()`.
   A licence can be renewed once: `issue` re-checks the old licence under a lock.
+- **Document design** (Licensing > Document design, `Action/EditTemplate`, Administrator only): form on the left, live example
+  on the right, made by the real `DocumentRenderer` with `DocumentValues::sample()`. Publishing makes a new version, optionally
+  with the same logo, organisation and bank details on the other documents. Any earlier version, or the original design
+  (version 0), can be opened and published again. Pictures are stored in the version itself. Text that no longer fits on one
+  page, and placeholders the document does not have, are refused. The sample PDF is marked SAMPLE.
 - `DocumentTemplates` (publish new version, validate settings) and `DocumentRenderer` (A4 HTML for receipt,
   partial receipt, licence) and `DocumentPdf` (mPDF, zero margins).
 
@@ -126,7 +133,7 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 ### Staff roles (migration `VersionZamcops1_4`, sidebar: Licensing > Staff roles)
 - `StaffRole` (administrator, chief licensing officer, assessor, approver, issuer, finance) is stored on `CompanyUser`, so it is per company and
   ends with the membership. `StaffRoleVoter` reads it from the database on every check; use `is_granted('STAFF_ISSUER')`.
-- Administrator: roles. Chief Licensing Officer: tariffs, fees, price index. Assessor: assess. Approver: approve/reject and revoke. Issuer: issue.
+- Administrator: roles and document design. Chief Licensing Officer: tariffs, fees, price index. Assessor: assess. Approver: approve/reject and revoke. Issuer: issue.
   Finance: invoice and confirm payments. Recording, renewing and withdrawing applications, and viewing, need no role.
 - The first member of a company becomes administrator (`User::addCompany`); the migration gives it to the company owner,
   or else the longest-standing member. The last administrator cannot be removed. Every change is audited.
@@ -158,17 +165,12 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
    Captured payment that still goes through `PaymentVerifier` (method `GatewayConfirmed`). Never mark anything
    verified without evidence from Lenco. Ask the owner which flows (mobile money, card, bank transfer) and
    for Lenco's webhook docs and test credentials.
-2. **Browser template editor** (form on the left, live HTML preview on the right, publish creates a new
-   `DocumentTemplate` version; ordinary Twig/Stimulus pages, no canvas). Needs an owner decision confirmed:
-   the owner asked for something "Canva-like within the browser"; the recommendation (in-system editor) was
-   proposed and not yet explicitly answered.
-3. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
+2. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
    flow. There is also no screen to allocate a payment that was not recorded against an invoice.
-4. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
-   rates for a lodge without bar and restaurant. Tariffs they add are a base fee plus a fee per unit; they have no
-   questions, price index, doubling or discount.
-5. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
-6. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
+3. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
+   rates for a lodge without bar and restaurant.
+4. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
+5. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
 
 ## Known gaps

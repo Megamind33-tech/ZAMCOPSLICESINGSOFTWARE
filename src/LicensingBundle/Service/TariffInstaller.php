@@ -37,17 +37,20 @@ final readonly class TariffInstaller
     {
         return $this->tenantManager->runAs($office, function () use ($office): int {
             $added = 0;
+            $types = $this->entityManager->getRepository(LicenceType::class);
+            $index = $types->findOneBy([])?->getPriceIndex();
             // Entering a company empties the entity manager, so the one that was passed in is no longer known to it.
             $managed = $this->entityManager->getReference(Company::class, $office->getId());
 
             foreach (Tariff::cases() as $tariff) {
-                if ($this->entityManager->getRepository(LicenceType::class)->findOneBy(['code' => $tariff->value]) instanceof LicenceType) {
+                if ($types->findOneBy(['code' => $tariff->value]) instanceof LicenceType) {
                     continue;
                 }
 
                 // The rates are in kwacha.
                 $type = LicenceType::forTariff($tariff, 'ZMW');
                 $type->setCompany($managed);
+                $type->setPriceIndex($index ?? $type->getPriceIndex());
                 $this->entityManager->persist($type);
                 ++$added;
             }

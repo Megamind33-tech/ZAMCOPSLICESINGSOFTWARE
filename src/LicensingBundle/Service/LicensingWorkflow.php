@@ -35,8 +35,6 @@ use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
-use SolidInvoice\LicensingBundle\Tariff\FeeCalculation;
-use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use SolidInvoice\LicensingBundle\Tariff\TariffCalculator;
 use function bin2hex;
 use function random_bytes;
@@ -67,9 +65,9 @@ final readonly class LicensingWorkflow
     }
 
     /**
-     * @param array<array-key, mixed> $given what the applicant says, for a type with a tariff, which then decides the units too
+     * @param array<array-key, mixed> $given what the applicant says, to be checked by the assessor
      */
-    public function apply(Client $client, LicenceType $type, int $units, Actor $by, ?Licence $renews = null, array $given = []): LicenceApplication
+    public function apply(Client $client, LicenceType $type, array $given, Actor $by, ?Licence $renews = null): LicenceApplication
     {
         if (! $type->isActive()) {
             throw LicensingException::because('This licence type is no longer offered.');
@@ -88,20 +86,14 @@ final readonly class LicensingWorkflow
             throw LicensingException::because('Only an active or expired licence can be renewed.');
         }
 
-        $answers = null;
+        $calculation = $this->tariffs->calculate($type, $given);
 
-        if ($type->getTariff() instanceof Tariff) {
-            $calculation = $this->tariffs->calculate($type, $given);
-            $units = $calculation->units;
-            $answers = $calculation->answers;
-        }
-
-        return $this->transaction->run(function () use ($client, $type, $units, $by, $renews, $answers): LicenceApplication {
+        return $this->transaction->run(function () use ($client, $type, $calculation, $by, $renews): LicenceApplication {
             $number = sprintf('ZAM-APP-%06d', $this->sequences->next('application'));
-            $application = new LicenceApplication($number, $client, $type, $units, $renews, $answers);
+            $application = new LicenceApplication($number, $client, $type, $calculation->units, $renews, $calculation->answers);
             $this->entityManager->persist($application);
             $this->entityManager->flush();
-            $this->audit->record('application.created', 'LicenceApplication', $number, $by, ['units' => $units, 'type' => $type->getCode()]);
+            $this->audit->record('application.created', 'LicenceApplication', $number, $by, ['units' => $calculation->units, 'type' => $type->getCode()]);
 
             return $application;
         });
@@ -131,34 +123,24 @@ final readonly class LicensingWorkflow
      * Records the assessor's finding and works out the fee from what they verified. The fee is a
      * snapshot: later tariff changes do not alter an application already assessed.
      *
-     * @param array<array-key, mixed> $answers for a type with a tariff, which then decides the units too
+     * @param array<array-key, mixed> $answers what the assessor found
      */
-    public function assess(LicenceApplication $application, int $verifiedUnits, bool $recommended, string $notes, Actor $assessor, array $answers = []): Assessment
+    public function assess(LicenceApplication $application, array $answers, bool $recommended, string $notes, Actor $assessor): Assessment
     {
-        if ($verifiedUnits < 1) {
-            throw LicensingException::because('Verified units must be at least one.');
-        }
-
         if ('' === trim($notes)) {
             throw LicensingException::because('Assessment notes are required.');
         }
 
-        $calculation = $application->getLicenceType()->getTariff() instanceof Tariff ? $this->tariffs->calculate($application->getLicenceType(), $answers) : null;
+        $calculation = $this->tariffs->calculate($application->getLicenceType(), $answers);
 
-        return $this->transaction->run(function () use ($application, $verifiedUnits, $recommended, $notes, $assessor, $calculation): Assessment {
+        return $this->transaction->run(function () use ($application, $recommended, $notes, $assessor, $calculation): Assessment {
             $this->lock($application);
             $application->transition(ApplicationStatus::Assessed, [ApplicationStatus::Submitted]);
 
-            $type = $application->getLicenceType();
-            $verifiedUnits = $calculation->units ?? $verifiedUnits;
-            $base = $calculation->total ?? $type->getBaseFee();
-            $perUnit = $calculation instanceof FeeCalculation ? BigInteger::zero() : $type->getUnitFee();
-            $total = $base->plus($perUnit->multipliedBy($verifiedUnits));
-
-            $assessment = new Assessment($application, $assessor->id, $assessor->label, $verifiedUnits, $recommended, $notes, $base, $perUnit, $total, $type->getCurrency(), $this->now(), $calculation?->answers, $calculation?->lines);
+            $assessment = new Assessment($application, $assessor->id, $assessor->label, $calculation->units, $recommended, $notes, $calculation->total, BigInteger::zero(), $calculation->total, $application->getLicenceType()->getCurrency(), $this->now(), $calculation->answers, $calculation->lines);
             $this->entityManager->persist($assessment);
             $this->entityManager->flush();
-            $this->audit->record('application.assessed', 'LicenceApplication', $application->getNumber(), $assessor, ['verified_units' => $verifiedUnits, 'recommended' => $recommended, 'fee' => (string) $total]);
+            $this->audit->record('application.assessed', 'LicenceApplication', $application->getNumber(), $assessor, ['verified_units' => $calculation->units, 'recommended' => $recommended, 'fee' => (string) $calculation->total]);
 
             return $assessment;
         });

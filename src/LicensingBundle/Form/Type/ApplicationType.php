@@ -17,10 +17,8 @@ use Doctrine\ORM\QueryBuilder;
 use SolidInvoice\ClientBundle\Form\ClientAutocompleteType;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Repository\LicenceTypeRepository;
-use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
@@ -80,24 +78,11 @@ final class ApplicationType extends AbstractType
      */
     private function ask(FormInterface $form, ?LicenceType $type): void
     {
-        $form->remove('answers')->remove('units');
+        $form->remove('answers');
 
-        if ($type?->getTariff() instanceof Tariff) {
+        if ($type instanceof LicenceType) {
             $form->add('answers', TariffAnswersType::class, ['licence_type' => $type]);
-
-            return;
         }
-
-        if (! $type instanceof LicenceType) {
-            return;
-        }
-
-        $form->add('units', IntegerType::class, [
-            'label' => 'licence.field.declared_units',
-            'help' => 'licence.application.units_help',
-            'attr' => ['min' => 1],
-            'constraints' => [new Assert\NotNull(), new Assert\Range(min: 1, max: 1_000_000)],
-        ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

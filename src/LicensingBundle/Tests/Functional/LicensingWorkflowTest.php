@@ -188,9 +188,9 @@ final class LicensingWorkflowTest extends KernelTestCase
         $type = $this->type();
         $old = $this->flow()->issue($this->paidAndApproved($type), $this->clerk);
 
-        $renewal = $this->flow()->apply($old->getClient(), $type, 1, $this->clerk, $old);
+        $renewal = $this->flow()->apply($old->getClient(), $type, ['units' => 1, 'music_started' => false], $this->clerk, $old);
         $this->flow()->submit($renewal, $this->clerk);
-        $this->flow()->assess($renewal, 1, true, 'Unchanged', $this->assessor);
+        $this->flow()->assess($renewal, ['units' => 1, 'music_started' => false], true, 'Unchanged', $this->assessor);
         $this->flow()->invoice($renewal, $this->clerk);
         $this->pay($renewal);
         $this->flow()->decide($renewal, true, 'Renew', $this->approver);
@@ -228,7 +228,7 @@ final class LicensingWorkflowTest extends KernelTestCase
         $old = $this->flow()->issue($this->paidAndApproved($this->type()), $this->clerk);
 
         $this->expectException(LicensingException::class);
-        $this->flow()->apply($this->client(), $old->getLicenceType(), 1, $this->clerk, $old);
+        $this->flow()->apply($this->client(), $old->getLicenceType(), ['units' => 1, 'music_started' => false], $this->clerk, $old);
     }
 
     public function testExpiryIsIdempotentAndRevokedLicencesStayRevoked(): void
@@ -356,18 +356,18 @@ final class LicensingWorkflowTest extends KernelTestCase
 
     private function assessed(LicenceType $type, int $units, int $verified, bool $recommended = true): LicenceApplication
     {
-        $application = $this->flow()->apply($this->client(), $type, $units, $this->clerk);
+        $application = $this->flow()->apply($this->client(), $type, ['units' => $units, 'music_started' => false], $this->clerk);
         $this->flow()->submit($application, $this->clerk);
-        $this->flow()->assess($application, $verified, $recommended, 'Inspected', $this->assessor);
+        $this->flow()->assess($application, ['units' => $verified, 'music_started' => false], $recommended, 'Inspected', $this->assessor);
 
         return $application;
     }
 
     private function approvedRenewal(Licence $licence): LicenceApplication
     {
-        $renewal = $this->flow()->apply($licence->getClient(), $licence->getLicenceType(), 1, $this->clerk, $licence);
+        $renewal = $this->flow()->apply($licence->getClient(), $licence->getLicenceType(), ['units' => 1, 'music_started' => false], $this->clerk, $licence);
         $this->flow()->submit($renewal, $this->clerk);
-        $this->flow()->assess($renewal, 1, true, 'Unchanged', $this->assessor);
+        $this->flow()->assess($renewal, ['units' => 1, 'music_started' => false], true, 'Unchanged', $this->assessor);
         $this->flow()->decide($renewal, true, 'Renew', $this->approver);
 
         return $renewal;

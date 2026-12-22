@@ -13,7 +13,7 @@
     {{ form_rest(form) }}
 
     {% set calculation = this.fee %}
-    {% if this.licenceType and this.licenceType.tariff %}
+    {% if this.licenceType %}
         <div class="card card-body bg-light mt-3" aria-live="polite">
             <div class="d-flex justify-content-between align-items-baseline gap-3">
                 <strong>{{ 'licence.field.fee'|trans }}</strong>

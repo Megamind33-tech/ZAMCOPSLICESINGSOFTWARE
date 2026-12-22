@@ -42,19 +42,12 @@
                         <div class="datagrid-title">{{ 'licence.field.type'|trans }}</div>
                         <div class="datagrid-content">{{ type.name }}</div>
                     </div>
-                    {% if type.tariff %}
-                        {% for question, answer in tariff_answers(type, application.answers) %}
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ question }}</div>
-                                <div class="datagrid-content">{{ answer }}</div>
-                            </div>
-                        {% endfor %}
-                    {% else %}
+                    {% for question, answer in tariff_answers(type, application.answers) %}
                         <div class="datagrid-item">
-                            <div class="datagrid-title">{{ 'licence.field.declared_units'|trans }}</div>
-                            <div class="datagrid-content">{{ 'licence.units'|trans({'%count%': application.units, '%label%': type.unitLabel}) }}</div>
+                            <div class="datagrid-title">{{ question }}</div>
+                            <div class="datagrid-content">{{ answer }}</div>
                         </div>
-                    {% endif %}
+                    {% endfor %}
                     <div class="datagrid-item">
                         <div class="datagrid-title">{{ 'licence.field.submitted_at'|trans }}</div>
                         <div class="datagrid-content">{{ application.submittedAt ? application.submittedAt|format_date('medium') : '-' }}</div>
@@ -71,19 +64,12 @@
             {% if assessment %}
                 <twig:Ui:Card title="{{ 'licence.assessment.title'|trans }}" class="card mb-3">
                     <div class="datagrid">
-                    {% if type.tariff %}
-                        {% for question, answer in tariff_answers(type, assessment.answers) %}
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ question }}</div>
-                                <div class="datagrid-content">{{ answer }}</div>
-                            </div>
-                        {% endfor %}
-                    {% else %}
+                    {% for question, answer in tariff_answers(type, assessment.answers) %}
                         <div class="datagrid-item">
-                            <div class="datagrid-title">{{ 'licence.field.verified_units'|trans }}</div>
-                            <div class="datagrid-content">{{ 'licence.units'|trans({'%count%': assessment.verifiedUnits, '%label%': type.unitLabel}) }}</div>
+                            <div class="datagrid-title">{{ question }}</div>
+                            <div class="datagrid-content">{{ answer }}</div>
                         </div>
-                    {% endif %}
+                    {% endfor %}
                     <div class="datagrid-item">
                         <div class="datagrid-title">{{ 'licence.field.recommendation'|trans }}</div>
                         <div class="datagrid-content">{{ (assessment.recommended ? 'licence.assessment.recommend' : 'licence.assessment.not_recommend')|trans }}</div>

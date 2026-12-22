@@ -22,10 +22,19 @@ use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\LicensingBundle\Entity\DocumentTemplate;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
+use function array_diff;
 use function array_diff_key;
+use function array_filter;
+use function array_flip;
+use function array_intersect;
+use function array_intersect_key;
 use function array_keys;
+use function array_map;
+use function array_merge;
+use function array_values;
 use function implode;
 use function preg_match;
+use function preg_match_all;
 use function sprintf;
 use function str_replace;
 
@@ -62,6 +71,30 @@ final readonly class DocumentTemplates
         'signatory_title' => 'Authorised Licensing Officer',
         'seal_text' => 'OFFICIAL SEAL',
         'logo_url' => '',
+        'signature_url' => '',
+    ];
+
+    /** What can be changed, by subject. A document only has those that are printed on it. */
+    private const array FIELDS = [
+        'design' => ['title', 'logo_url', 'primary_colour', 'accent_colour'],
+        'wording' => ['body', 'footer'],
+        'signature' => ['signatory_name', 'signatory_title', 'signature_url', 'seal_text'],
+        'organisation' => ['organisation_name', 'organisation_full_name', 'tagline', 'address', 'tel', 'email', 'website', 'ministry_line'],
+        'bank' => ['show_bank_details', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_number', 'bank_branch_code', 'bank_swift', 'tpin'],
+    ];
+
+    private const array NOT_ON_A_RECEIPT = ['body', 'organisation_full_name', 'ministry_line', 'seal_text'];
+
+    private const array NOT_ON_A_LICENCE = ['tagline', 'tel', 'email', ...self::FIELDS['bank']];
+
+    /** The same on every document, unlike the title, colours and wording. */
+    private const array SHARED = ['logo_url', ...self::FIELDS['organisation'], ...self::FIELDS['bank']];
+
+    /** What the wording can take from the record the document is made for. */
+    private const array PLACEHOLDERS = [
+        'receipt' => ['client', 'number', 'date', 'amount', 'invoice_number', 'payment_reference', 'issued_by'],
+        'partial_receipt' => ['client', 'number', 'date', 'allocated', 'invoice_total', 'balance', 'invoice_number', 'payment_reference', 'issued_by'],
+        'licence' => ['client', 'number', 'licence_type', 'units', 'unit_label', 'valid_from', 'valid_until', 'issued_on', 'issued_by'],
     ];
 
     /** @var array<string, array<string, string>> */
@@ -83,6 +116,34 @@ final readonly class DocumentTemplates
     public static function kindDefaults(DocumentKind $kind): array
     {
         return self::KIND_DEFAULTS[$kind->value];
+    }
+
+    /**
+     * @return array<string, list<string>> subject => settings
+     */
+    public static function fields(DocumentKind $kind): array
+    {
+        $unused = DocumentKind::Licence === $kind ? self::NOT_ON_A_LICENCE : self::NOT_ON_A_RECEIPT;
+
+        return array_filter(array_map(static fn (array $fields): array => array_values(array_diff($fields, $unused)), self::FIELDS));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function placeholders(DocumentKind $kind): array
+    {
+        return self::PLACEHOLDERS[$kind->value];
+    }
+
+    /**
+     * Everything the template is made of, whether it was changed or not.
+     *
+     * @return array<string, string>
+     */
+    public static function settingsOf(DocumentTemplate $template): array
+    {
+        return array_merge(self::DEFAULTS, self::kindDefaults($template->getKind()), $template->getSettings());
     }
 
     public function __construct(
@@ -110,8 +171,17 @@ final readonly class DocumentTemplates
             }
         }
 
-        if (isset($settings['logo_url']) && '' !== $settings['logo_url'] && 1 !== preg_match('#^(https://|/)#', $settings['logo_url'])) {
-            throw LicensingException::because('The logo must be an https:// URL or a site-relative path.');
+        foreach (['logo_url', 'signature_url'] as $image) {
+            if (isset($settings[$image]) && '' !== $settings[$image] && 1 !== preg_match('#^(https://|/|data:image/(png|jpeg);base64,)#', $settings[$image])) {
+                throw LicensingException::because(sprintf('The %s must be a PNG or JPEG image, an https:// URL or a site-relative path.', str_replace('_url', '', $image)));
+            }
+        }
+
+        preg_match_all('/\{\{(.*?)}}/s', ($settings['body'] ?? '') . ($settings['footer'] ?? ''), $used);
+        $unknown = array_diff($used[1], self::placeholders($kind));
+
+        if ([] !== $unknown) {
+            throw LicensingException::because(sprintf('The wording uses {{%s}}, which this document does not have.', implode('}}, {{', $unknown)));
         }
 
         return $this->transaction->run(function () use ($kind, $settings, $by): DocumentTemplate {
@@ -133,6 +203,60 @@ final readonly class DocumentTemplates
         });
     }
 
+    /**
+     * Publishes what was changed in the editor. Without a change there is no new version.
+     *
+     * @param array<string, string> $settings
+     * @param bool                  $everywhere whether the other documents get the same logo, organisation and bank details
+     *
+     * @return list<DocumentTemplate> the new versions
+     */
+    public function change(DocumentKind $kind, array $settings, bool $everywhere, Actor $by): array
+    {
+        return $this->transaction->run(function () use ($kind, $settings, $everywhere, $by): array {
+            $published = [];
+
+            foreach ($everywhere ? DocumentKind::cases() : [$kind] as $document) {
+                $now = self::settingsOf($this->current($document));
+                // Only what this document shows was in front of whoever changed it.
+                $shared = array_intersect_key($settings, array_flip(array_intersect(self::SHARED, array_merge(...array_values(self::fields($kind))))));
+                $new = array_merge($now, $document === $kind ? $settings : $shared);
+
+                if ($new !== $now) {
+                    $published[] = $this->publish($document, $new, $by);
+                }
+            }
+
+            return $published;
+        });
+    }
+
+    /**
+     * An earlier version, or 0 for the design the system came with.
+     */
+    public function version(DocumentKind $kind, int $version): ?DocumentTemplate
+    {
+        return 0 === $version ? $this->draft($kind) : $this->entityManager->getRepository(DocumentTemplate::class)->findOneBy(['kind' => $kind, 'version' => $version]);
+    }
+
+    /**
+     * @return list<DocumentTemplate> latest first
+     */
+    public function history(DocumentKind $kind): array
+    {
+        return $this->entityManager->getRepository(DocumentTemplate::class)->findBy(['kind' => $kind], ['version' => 'DESC'], 20);
+    }
+
+    /**
+     * A template that is not saved.
+     *
+     * @param array<string, string> $settings
+     */
+    public function draft(DocumentKind $kind, array $settings = []): DocumentTemplate
+    {
+        return new DocumentTemplate($kind, 0, $settings, 'default', DateTimeImmutable::createFromInterface($this->clock->now()));
+    }
+
     public function current(DocumentKind $kind): DocumentTemplate
     {
         $template = $this->entityManager->getRepository(DocumentTemplate::class)->findOneBy(['kind' => $kind, 'active' => true]);
@@ -141,6 +265,6 @@ final readonly class DocumentTemplates
             return $template;
         }
 
-        return new DocumentTemplate($kind, 0, [], 'default', DateTimeImmutable::createFromInterface($this->clock->now()));
+        return $this->draft($kind);
     }
 }

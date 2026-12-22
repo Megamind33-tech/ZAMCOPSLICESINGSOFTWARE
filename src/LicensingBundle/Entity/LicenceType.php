@@ -19,6 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
 use SolidInvoice\LicensingBundle\Repository\LicenceTypeRepository;
+use SolidInvoice\LicensingBundle\Tariff\Question;
 use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantAwareInterface;
 use Symfony\Bridge\Doctrine\IdGenerator\UlidGenerator;
@@ -142,6 +143,24 @@ class LicenceType implements TenantAwareInterface
     public function getTariff(): ?Tariff
     {
         return $this->tariff;
+    }
+
+    /**
+     * What has to be known to work out the fee.
+     *
+     * @return list<Question>
+     */
+    public function getQuestions(): array
+    {
+        return $this->tariff?->getQuestions() ?? [new Question('units'), ...Tariff::getCommonQuestions()];
+    }
+
+    /**
+     * The question whose answer is how many units the licence covers, if there is one.
+     */
+    public function getUnitsQuestion(): ?string
+    {
+        return $this->tariff instanceof Tariff ? $this->tariff->getUnitsQuestion() : 'units';
     }
 
     /**

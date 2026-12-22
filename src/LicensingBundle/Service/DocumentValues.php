@@ -17,6 +17,7 @@ use Brick\Math\BigInteger;
 use Doctrine\ORM\EntityManagerInterface;
 use Money\Currency;
 use Money\Money;
+use Psr\Clock\ClockInterface;
 use SolidInvoice\ClientBundle\Entity\Address;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Entity\Contact;
@@ -28,6 +29,8 @@ use SolidInvoice\FinanceBundle\Service\AllocationLedger;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
+use SolidInvoice\LicensingBundle\Enum\DocumentKind;
+use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -51,6 +54,7 @@ final readonly class DocumentValues
         private AllocationLedger $ledger,
         private MoneyFormatterInterface $moneyFormatter,
         private UrlGeneratorInterface $urlGenerator,
+        private ClockInterface $clock,
         #[Autowire(env: 'SOLIDINVOICE_APPLICATION_URL')]
         private string $applicationUrl,
     ) {
@@ -120,6 +124,59 @@ final readonly class DocumentValues
         }
 
         return $values;
+    }
+
+    /**
+     * Made-up particulars, to show what a template looks like.
+     *
+     * @return array<string, string>
+     */
+    public function sample(DocumentKind $kind): array
+    {
+        $today = $this->clock->now();
+        $money = fn (int $amount): string => $this->moneyFormatter->format(new Money($amount, new Currency('ZMW')));
+        $values = [
+            'client' => 'Sample Client Limited',
+            'contact_person' => 'Sample Person',
+            'email' => 'client@example.com',
+            'client_contact' => 'Sample Person, client@example.com',
+            'client_address' => '1 Sample Road, Lusaka, Zambia',
+            'issued_by' => 'Name of the issuing officer',
+            'verification_code' => 'sample',
+            'verification_url' => $this->verificationUrl('sample'),
+        ];
+
+        if (DocumentKind::Licence === $kind) {
+            return $values + [
+                'number' => 'ZAM-LIC-000000',
+                'licence_type' => 'Restaurants',
+                'units' => '90',
+                'unit_label' => 'seats',
+                'valid_from' => $today->format(self::DATE),
+                'valid_until' => $today->modify('+12 months -1 day')->format(self::DATE),
+                'issued_on' => $today->format(self::DATE),
+                'status' => LicenceStatus::Active->value,
+            ];
+        }
+
+        $values += [
+            'number' => 'ZAM-RCT-000000',
+            'date' => $today->format(self::DATE),
+            'amount' => $money(125_500),
+            'description' => 'Restaurants licence fee (ZAM-APP-000000), invoice INV-0000',
+            'invoice_number' => 'INV-0000',
+            'payment_reference' => 'SAMPLE-0000',
+            'credit' => '',
+        ];
+
+        return DocumentKind::Receipt === $kind ? $values : [
+            ...$values,
+            'amount' => $money(50_000),
+            'invoice_total' => $money(125_500),
+            'previously_paid' => $money(25_500),
+            'allocated' => $money(50_000),
+            'balance' => $money(50_000),
+        ];
     }
 
     /**

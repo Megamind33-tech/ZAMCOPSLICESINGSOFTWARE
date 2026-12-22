@@ -32,7 +32,7 @@ use function sprintf;
 
 /**
  * Turns an assessed fee into an upstream invoice: one line that explains how the tariff made the
- * fee or, without a tariff, one for the base fee and one for the verified units.
+ * fee. Assessments from before plain tariffs were explained too have a second one for the verified units.
  */
 final readonly class LicenceInvoicer
 {

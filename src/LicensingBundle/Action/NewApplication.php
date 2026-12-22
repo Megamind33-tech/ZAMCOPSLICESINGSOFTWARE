@@ -49,11 +49,11 @@ final class NewApplication extends AbstractController
     public function __invoke(Request $request): Response
     {
         $renews = $this->renews($request);
-        $form = $this->createForm(ApplicationType::class, ['units' => $renews?->getUnits() ?? 1, 'answers' => $this->lastAnswers($renews)], ['licence_type' => $renews?->getLicenceType()]);
+        $form = $this->createForm(ApplicationType::class, ['answers' => $this->lastAnswers($renews)], ['licence_type' => $renews?->getLicenceType()]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var array{client?: Client, type?: LicenceType, units?: int, answers?: array<string, mixed>} $data */
+            /** @var array{client?: Client, type?: LicenceType, answers?: array<string, mixed>} $data */
             $data = $form->getData();
             $client = $renews?->getClient() ?? $data['client'] ?? null;
             $type = $renews?->getLicenceType() ?? $data['type'] ?? null;
@@ -61,7 +61,7 @@ final class NewApplication extends AbstractController
             $application = null;
 
             if ($this->attempt(function () use (&$application, $client, $type, $data, $renews): void {
-                $application = $this->workflow->apply($client, $type, $data['units'] ?? 1, $this->actor->get(), $renews, $data['answers'] ?? []);
+                $application = $this->workflow->apply($client, $type, $data['answers'] ?? [], $this->actor->get(), $renews);
                 $this->workflow->submit($application, $this->actor->get());
             }, 'licence.flash.applied') && $application instanceof LicenceApplication) {
                 return $this->redirectToRoute('_licensing_application_view', ['id' => $application->getId()?->toBase58()]);

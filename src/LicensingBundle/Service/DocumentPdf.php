@@ -27,7 +27,20 @@ final readonly class DocumentPdf
     ) {
     }
 
-    public function generate(string $html): string
+    /**
+     * @param bool $sample prints SAMPLE across it, so that it cannot pass for an issued document
+     */
+    public function generate(string $html, bool $sample = false): string
+    {
+        return $this->build($html, $sample)->Output('', Destination::STRING_RETURN);
+    }
+
+    public function fitsOnePage(string $html): bool
+    {
+        return 1 === $this->build($html, false)->page;
+    }
+
+    private function build(string $html, bool $sample): Mpdf
     {
         $mpdf = new Mpdf([
             'tempDir' => $this->cacheDir . '/pdf',
@@ -40,8 +53,14 @@ final readonly class DocumentPdf
         ]);
         $mpdf->SetDisplayMode('fullpage');
         $mpdf->SetProtection(['print']);
+
+        if ($sample) {
+            $mpdf->SetWatermarkText('SAMPLE');
+            $mpdf->showWatermarkText = true;
+        }
+
         $mpdf->WriteHTML($html);
 
-        return $mpdf->Output('', Destination::STRING_RETURN);
+        return $mpdf;
     }
 }

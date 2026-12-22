@@ -173,6 +173,16 @@ final class TariffTest extends KernelTestCase
         $this->calculator()->calculate($type, ['machines' => 2, 'music_started' => false]);
     }
 
+    public function testAnAddedTariffCanOnlyBeFreeWhenItNeedNotBePaidFor(): void
+    {
+        $free = new LicenceType('SCH', 'Schools', 'ZMW', BigInteger::zero(), BigInteger::zero(), 12, 'school', false);
+        self::assertSame('0', (string) $this->calculator()->calculate($free, ['units' => 1, 'music_started' => false])->total);
+
+        $undecided = new LicenceType('FAIR', 'Fairs', 'ZMW', BigInteger::zero(), BigInteger::zero(), 12, 'stall');
+        $this->expectExceptionMessage('no fee for these answers');
+        $this->calculator()->calculate($undecided, ['units' => 1, 'music_started' => false]);
+    }
+
     public function testInstallingTheTariffsAgainKeepsChangedRates(): void
     {
         $installer = self::getContainer()->get(TariffInstaller::class);
@@ -227,9 +237,9 @@ final class TariffTest extends KernelTestCase
         $clerk = new Actor('u-clerk', 'Clerk');
         $client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'ZMW', 'archived' => null]);
 
-        $application = $flow->apply($client, $type, 1, $clerk, null, $answers);
+        $application = $flow->apply($client, $type, $answers, $clerk);
         $flow->submit($application, $clerk);
-        $flow->assess($application, 1, true, 'Visited', $clerk, $answers);
+        $flow->assess($application, $answers, true, 'Visited', $clerk);
         $flow->invoice($application, $clerk);
         $flow->decide($application, true, 'Fine', new Actor('u-approver', 'Approver'));
 

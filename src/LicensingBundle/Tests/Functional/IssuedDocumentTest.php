@@ -349,9 +349,9 @@ final class IssuedDocumentTest extends WebTestCase
         $this->em->flush();
 
         $flow = self::getContainer()->get(LicensingWorkflow::class);
-        $application = $flow->apply($this->client(), $type, $declared, $this->clerk);
+        $application = $flow->apply($this->client(), $type, ['units' => $declared, 'music_started' => false], $this->clerk);
         $flow->submit($application, $this->clerk);
-        $flow->assess($application, $verified, true, 'Inspected', $this->assessor);
+        $flow->assess($application, ['units' => $verified, 'music_started' => false], true, 'Inspected', $this->assessor);
 
         return $application;
     }

@@ -63,6 +63,20 @@ final class FeeSheet
         return $this->lines;
     }
 
+    /**
+     * A tariff the Chief Licensing Officer added: a base fee and a fee per unit.
+     */
+    public function plain(int $units): void
+    {
+        if ($this->type->getBaseFee()->isPositive()) {
+            $this->add($this->translator->trans('licence.type.base_fee'), '', $this->type->getBaseFee());
+        }
+
+        if ($this->type->getUnitFee()->isPositive()) {
+            $this->add($this->translator->trans('licence.fee.per_unit', ['%unit%' => $this->type->getUnitLabel()]), $units . ' × ' . $this->money($this->type->getUnitFee()), $this->type->getUnitFee()->multipliedBy($units));
+        }
+    }
+
     public function fixed(string $rate): void
     {
         $this->add($this->label($rate), '', $this->rate($rate));

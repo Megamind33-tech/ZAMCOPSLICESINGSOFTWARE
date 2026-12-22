@@ -89,7 +89,7 @@ final class StaffScreensTest extends WebTestCase
         $this->open($path);
         self::assertSelectorTextContains('body', 'Waiting for someone with the role "Assessor"');
         self::assertSelectorNotExists('form[name="assessment"]');
-        $this->browser->request(Request::METHOD_POST, $path, ['assessment' => ['verified_units' => '1', 'recommended' => '1', 'notes' => 'x']]);
+        $this->browser->request(Request::METHOD_POST, $path, ['assessment' => ['answers' => ['units' => '1', 'music_started' => '0'], 'recommended' => '1', 'notes' => 'x']]);
         self::assertSame(ApplicationStatus::Submitted, $this->reload($application)->getStatus());
         $this->open($path);
         $token = $this->token();
@@ -298,7 +298,7 @@ final class StaffScreensTest extends WebTestCase
         $licence = $this->issued();
         $this->browser->clickLink('Renew');
         self::assertSelectorNotExists('[name="application[client]"]');
-        $this->browser->submitForm('Send renewal for assessment', ['application[units]' => '2']);
+        $this->browser->submitForm('Send renewal for assessment', ['application[answers][units]' => '2', 'application[answers][music_started]' => '0']);
         $this->browser->followRedirect();
         self::assertSelectorTextContains('body', 'ZAM-APP-000002');
         self::assertSelectorTextContains('body', $licence->getNumber());
@@ -504,6 +504,38 @@ final class StaffScreensTest extends WebTestCase
         self::assertCount(1, $this->em->getRepository(IssuedDocument::class)->findAll());
     }
 
+    public function testATariffAddedByTheOfficerFollowsTheSameRulesAsTheOthers(): void
+    {
+        $old = $this->licenceType();
+        $this->open('/licensing/types');
+        $this->browser->submit($this->browser->getCrawler()->filter('form[action$="/price-index"]')->form(['index' => '110']));
+        self::assertSame(11_000, $this->reload($old)->getPriceIndex());
+
+        // A tariff that is added later is priced at today's level too.
+        $this->open('/licensing/types/new');
+        $this->browser->submitForm('Save', ['licence_type[code]' => 'FAIR', 'licence_type[name]' => 'Fairs', 'licence_type[base_fee]' => '100', 'licence_type[unit_fee]' => '50', 'licence_type[unit_label]' => 'stall', 'licence_type[validity_months]' => '12']);
+        $type = $this->em->getRepository(LicenceType::class)->findOneBy(['code' => 'FAIR']);
+        self::assertInstanceOf(LicenceType::class, $type);
+        self::assertSame(11_000, $type->getPriceIndex());
+
+        $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => $type->getCurrency(), 'archived' => null]);
+        $this->postApplication($type, ['answers' => ['units' => '3', 'music_started' => '1']]);
+        self::assertSelectorTextContains('body', 'How many (stall)');
+        self::assertSelectorTextContains('body', 'Is this the first time the client registers');
+
+        $this->postApplication($type, ['answers' => ['units' => '3', 'music_started' => '1', 'new_registration' => '0', 'discount' => '1']]);
+        self::assertResponseRedirects();
+        $application = $this->em->getRepository(LicenceApplication::class)->findOneBy([]);
+        self::assertInstanceOf(LicenceApplication::class, $application);
+        $this->assess($application, 2);
+        // (100 + 2 × 50) plus 10%, times two, less 5%.
+        self::assertSelectorTextContains('body', '418.00');
+        self::assertSelectorTextContains('body', 'Music used without a licence');
+
+        $this->press('Create invoice');
+        self::assertSame('41800', (string) $this->reload($application)->getInvoice()?->getTotal()->toBigInteger());
+    }
+
     private function give(User $user, StaffRole ...$roles): void
     {
         $this->membership($user)->setStaffRoles(array_values($roles));
@@ -539,7 +571,7 @@ final class StaffScreensTest extends WebTestCase
 
     private function submitApplication(LicenceType $type, int $units): void
     {
-        $this->postApplication($type, ['units' => (string) $units]);
+        $this->postApplication($type, ['answers' => ['units' => (string) $units, 'music_started' => '0']]);
     }
 
     /**
@@ -572,7 +604,7 @@ final class StaffScreensTest extends WebTestCase
     private function assess(LicenceApplication $application, int $units, bool $recommended = true): void
     {
         $this->open($this->pathOf($application));
-        $this->browser->submitForm('Save assessment', ['assessment[verified_units]' => (string) $units, 'assessment[recommended]' => $recommended ? '1' : '0', 'assessment[notes]' => 'Visited']);
+        $this->browser->submitForm('Save assessment', ['assessment[answers][units]' => (string) $units, 'assessment[recommended]' => $recommended ? '1' : '0', 'assessment[notes]' => 'Visited']);
         $this->browser->followRedirect();
         self::assertSame(ApplicationStatus::Assessed, $this->reload($application)->getStatus());
     }

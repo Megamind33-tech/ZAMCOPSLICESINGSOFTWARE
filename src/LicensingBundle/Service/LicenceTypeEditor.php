@@ -18,7 +18,7 @@ use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
-use SolidInvoice\LicensingBundle\Tariff\Tariff;
+use SolidInvoice\LicensingBundle\Repository\LicenceTypeRepository;
 use function json_encode;
 
 /**
@@ -30,6 +30,7 @@ final readonly class LicenceTypeEditor
         private EntityManagerInterface $entityManager,
         private FinanceTransaction $transaction,
         private AuditTrail $audit,
+        private LicenceTypeRepository $types,
     ) {
     }
 
@@ -40,9 +41,7 @@ final readonly class LicenceTypeEditor
     {
         $this->transaction->run(function () use ($index, $by): void {
             foreach ($this->entityManager->getRepository(LicenceType::class)->findAll() as $type) {
-                if ($type->getTariff() instanceof Tariff) {
-                    $type->setPriceIndex($index);
-                }
+                $type->setPriceIndex($index);
             }
 
             $this->entityManager->flush();
@@ -53,7 +52,13 @@ final readonly class LicenceTypeEditor
     public function save(LicenceType $type, Actor $by): void
     {
         $this->transaction->run(function () use ($type, $by): void {
-            $action = $this->entityManager->contains($type) ? 'licence_type.updated' : 'licence_type.created';
+            $action = 'licence_type.updated';
+
+            if (! $this->entityManager->contains($type)) {
+                $action = 'licence_type.created';
+                $type->setPriceIndex($this->types->getPriceIndex() ?? $type->getPriceIndex());
+            }
+
             $this->entityManager->persist($type);
             $this->entityManager->flush();
             $this->audit->record($action, 'LicenceType', $type->getCode(), $by, [

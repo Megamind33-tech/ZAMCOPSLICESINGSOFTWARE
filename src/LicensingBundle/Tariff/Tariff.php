@@ -231,6 +231,18 @@ enum Tariff: string
                     new Question('car_wash', QuestionKind::Choice, ['car_wash_a', 'car_wash_b']),
                 ],
             },
+            ...self::getCommonQuestions(),
+        ];
+    }
+
+    /**
+     * Asked for every licence, also for the tariffs the Chief Licensing Officer adds.
+     *
+     * @return list<Question>
+     */
+    public static function getCommonQuestions(): array
+    {
+        return [
             new Question('music_started', QuestionKind::YesNo),
             // A new client is not charged double for having started before registering.
             new Question('new_registration', QuestionKind::YesNo, when: ['music_started' => ['1']]),

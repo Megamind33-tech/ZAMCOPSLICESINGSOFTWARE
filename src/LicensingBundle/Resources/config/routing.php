@@ -15,6 +15,7 @@ use SolidInvoice\LicensingBundle\Action\AdvanceApplication;
 use SolidInvoice\LicensingBundle\Action\ConfirmPayment;
 use SolidInvoice\LicensingBundle\Action\DownloadDocument;
 use SolidInvoice\LicensingBundle\Action\EditLicenceType;
+use SolidInvoice\LicensingBundle\Action\EditTemplate;
 use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
@@ -23,8 +24,10 @@ use SolidInvoice\LicensingBundle\Action\SetPriceIndex;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
+use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Symfony\Component\Routing\Requirement\EnumRequirement;
 
 return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
@@ -112,6 +115,20 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_licensing_type_edit', '/licensing/types/{id}')
         ->controller(EditLicenceType::class)
         ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_templates', '/licensing/templates/{kind}')
+        ->controller(EditTemplate::class)
+        ->defaults(['kind' => DocumentKind::Licence->value])
+        ->requirements(['kind' => new EnumRequirement(DocumentKind::class)])
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_template_preview', '/licensing/templates/{kind}/preview')
+        ->controller(EditTemplate::class)
+        ->defaults(['preview' => true])
+        ->requirements(['kind' => new EnumRequirement(DocumentKind::class)])
+        ->methods([Request::METHOD_POST]);
 
     $routingConfigurator
         ->add('_licensing_staff', '/licensing/staff')

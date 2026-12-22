@@ -53,12 +53,13 @@ final readonly class TariffCalculator
      */
     public function calculate(LicenceType $type, array $answers): FeeCalculation
     {
-        $tariff = $type->getTariff() ?? throw LicensingException::because('This licence type has no tariff.');
-        $answers = $this->normalise($tariff, $answers);
+        $tariff = $type->getTariff();
+        $answers = $this->normalise($type, $answers);
         $sheet = new FeeSheet($type, $this->translator, $this->formatter);
-        $this->apply($tariff, $answers, $sheet);
+        $tariff instanceof Tariff ? $this->apply($tariff, $answers, $sheet) : $sheet->plain($this->int($answers, 'units'));
 
-        if (! $sheet->getTotal()->isPositive()) {
+        // Only a type that does not have to be paid for may cost nothing.
+        if (! $sheet->getTotal()->isPositive() && ($tariff instanceof Tariff || $type->isPaymentRequiredBeforeIssue())) {
             throw LicensingException::because('The tariff has no fee for these answers yet. The Chief Licensing Officer has to set it under Tariffs.');
         }
 
@@ -72,7 +73,7 @@ final readonly class TariffCalculator
             $sheet->discount(self::DISCOUNT);
         }
 
-        $units = $tariff->getUnitsQuestion();
+        $units = $type->getUnitsQuestion();
 
         return new FeeCalculation(
             $sheet->getTotal(),
@@ -257,11 +258,11 @@ final readonly class TariffCalculator
      *
      * @return array<string, bool|int|string> money as a string of minor units
      */
-    private function normalise(Tariff $tariff, array $answers): array
+    private function normalise(LicenceType $type, array $answers): array
     {
         $clean = ['new_registration' => false];
 
-        foreach ($tariff->getQuestions() as $question) {
+        foreach ($type->getQuestions() as $question) {
             if (! $question->isAsked($clean)) {
                 continue;
             }
@@ -271,29 +272,29 @@ final readonly class TariffCalculator
                 QuestionKind::Number === $question->kind && is_int($answer) && $answer >= $question->min && $answer <= $question->max => $answer,
                 QuestionKind::YesNo === $question->kind && is_bool($answer) => $answer,
                 QuestionKind::Choice === $question->kind && is_string($answer) && in_array($answer, $question->choices, true) => $answer,
-                QuestionKind::Money === $question->kind && null !== $answer => $this->amount($question, $answer),
+                QuestionKind::Money === $question->kind && null !== $answer => $this->amount($type, $question, $answer),
                 QuestionKind::Date === $question->kind && is_string($answer) && false !== DateTimeImmutable::createFromFormat('!Y-m-d', $answer) => $answer,
-                default => throw $this->unanswered($question),
+                default => throw $this->unanswered($type, $question),
             };
         }
 
         return $clean;
     }
 
-    private function amount(Question $question, mixed $answer): string
+    private function amount(LicenceType $type, Question $question, mixed $answer): string
     {
         if (! $answer instanceof BigNumber && ! is_int($answer) && ! is_string($answer)) {
-            throw $this->unanswered($question);
+            throw $this->unanswered($type, $question);
         }
 
         $amount = BigNumber::of($answer)->toScale(0, RoundingMode::HalfUp)->toBigInteger();
 
-        return $amount->isLessThan($question->min) ? throw $this->unanswered($question) : (string) $amount;
+        return $amount->isLessThan($question->min) ? throw $this->unanswered($type, $question) : (string) $amount;
     }
 
-    private function unanswered(Question $question): LicensingException
+    private function unanswered(LicenceType $type, Question $question): LicensingException
     {
-        return LicensingException::because('Please answer "' . $this->translator->trans('licence.question.' . $question->key) . '".');
+        return LicensingException::because('Please answer "' . $this->translator->trans('licence.question.' . $question->key, ['%unit%' => $type->getUnitLabel()]) . '".');
     }
 
     /**

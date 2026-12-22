@@ -35,7 +35,7 @@ use function is_array;
 use function is_string;
 
 /**
- * The questions of one tariff. A question that depends on an earlier answer comes and goes with it.
+ * The questions of one licence type. A question that depends on an earlier answer comes and goes with it.
  *
  * @extends AbstractType<array<string, mixed>>
  */
@@ -45,10 +45,10 @@ final class TariffAnswersType extends AbstractType
     {
         /** @var LicenceType $type */
         $type = $options['licence_type'];
-        $questions = $type->getTariff()?->getQuestions() ?? [];
+        $questions = $type->getQuestions();
         $currency = new Currency($type->getCurrency());
 
-        $build = static function (FormInterface $form, array $answers) use ($questions, $currency): void {
+        $build = static function (FormInterface $form, array $answers) use ($type, $questions, $currency): void {
             // All taken out first, so that a question that turns up stands in its own place and not at the end.
             foreach ($questions as $question) {
                 $form->remove($question->key);
@@ -56,7 +56,7 @@ final class TariffAnswersType extends AbstractType
 
             foreach ($questions as $question) {
                 if ($question->isAsked($answers)) {
-                    self::ask($form, $question, $currency);
+                    self::ask($form, $question, $currency, $type);
                 }
             }
         };
@@ -94,10 +94,11 @@ final class TariffAnswersType extends AbstractType
     /**
      * @param FormInterface<mixed> $form
      */
-    private static function ask(FormInterface $form, Question $question, Currency $currency): void
+    private static function ask(FormInterface $form, Question $question, Currency $currency, LicenceType $type): void
     {
         $options = [
             'label' => 'licence.question.' . $question->key,
+            'label_translation_parameters' => ['%unit%' => $type->getUnitLabel()],
             'constraints' => [new Assert\NotNull(message: 'licence.answer.required')],
         ];
 

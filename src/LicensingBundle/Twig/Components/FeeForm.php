@@ -19,7 +19,6 @@ use SolidInvoice\LicensingBundle\Exception\LicensingException;
 use SolidInvoice\LicensingBundle\Form\Type\ApplicationType;
 use SolidInvoice\LicensingBundle\Form\Type\AssessmentType;
 use SolidInvoice\LicensingBundle\Tariff\FeeCalculation;
-use SolidInvoice\LicensingBundle\Tariff\Tariff;
 use SolidInvoice\LicensingBundle\Tariff\TariffCalculator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
@@ -72,7 +71,7 @@ final class FeeForm extends AbstractController
         $type = $this->getLicenceType();
         $answers = $this->valueOf('answers');
 
-        if (! $type?->getTariff() instanceof Tariff || ! is_array($answers)) {
+        if (! $type instanceof LicenceType || ! is_array($answers)) {
             return null;
         }
 

@@ -26,4 +26,12 @@ class LicenceTypeRepository extends EntityRepository
     {
         parent::__construct($registry, LicenceType::class);
     }
+
+    /**
+     * The index all tariffs share, or null as long as there are none.
+     */
+    public function getPriceIndex(): ?int
+    {
+        return $this->findOneBy([])?->getPriceIndex();
+    }
 }
