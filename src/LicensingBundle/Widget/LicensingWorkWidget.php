@@ -17,7 +17,9 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use SolidInvoice\DashboardBundle\Widgets\WidgetInterface;
-use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
+use SolidInvoice\FinanceBundle\Entity\ReversalRequest;
+use SolidInvoice\FinanceBundle\Enum\ReversalRequestStatus;
+use SolidInvoice\LicensingBundle\DataGrid\UnconfirmedPaymentsGrid;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
@@ -39,7 +41,7 @@ final readonly class LicensingWorkWidget implements WidgetInterface
     }
 
     /**
-     * @return array{assess: int, approve: int, issue: int, payments: int, ending: int}
+     * @return array{assess: int, approve: int, issue: int, payments: int, reversals: int, ending: int}
      */
     public function getData(): array
     {
@@ -48,6 +50,7 @@ final readonly class LicensingWorkWidget implements WidgetInterface
             'approve' => $this->applications(ApplicationStatus::Assessed),
             'issue' => $this->applications(ApplicationStatus::Approved),
             'payments' => $this->payments(),
+            'reversals' => $this->entityManager->getRepository(ReversalRequest::class)->count(['status' => ReversalRequestStatus::Pending]),
             'ending' => $this->ending(),
         ];
     }
@@ -63,7 +66,7 @@ final readonly class LicensingWorkWidget implements WidgetInterface
     }
 
     /**
-     * The same payments as {@see \SolidInvoice\LicensingBundle\DataGrid\UnconfirmedPaymentsGrid}.
+     * The same payments as {@see UnconfirmedPaymentsGrid}.
      */
     private function payments(): int
     {
@@ -79,7 +82,7 @@ final readonly class LicensingWorkWidget implements WidgetInterface
                 ->select('COUNT(p.id)')
                 ->from(Payment::class, 'p')
                 ->where('p.status = :status')
-                ->andWhere(sprintf('NOT EXISTS (SELECT v.id FROM %s v WHERE v.payment = p)', PaymentVerification::class))
+                ->andWhere(sprintf(UnconfirmedPaymentsGrid::WAITING, 'p'))
                 ->setParameter('status', PaymentStatus::Captured->value)
                 ->getQuery()
                 ->getSingleScalarResult();

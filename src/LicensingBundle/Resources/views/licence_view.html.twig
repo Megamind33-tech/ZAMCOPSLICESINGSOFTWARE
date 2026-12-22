@@ -25,7 +25,11 @@
         </div>
 
         <div class="doc-view-header-actions">
-            {% if document %}
+            {% if unpaid %}
+        <twig:Ui:Alert type="warning" title="{{ 'licence.reversal.licence_unpaid.title'|trans }}">{{ 'licence.reversal.licence_unpaid.help'|trans }}</twig:Ui:Alert>
+    {% endif %}
+
+    {% if document %}
                 <a href="{{ path('_document_download', {id: document.id}) }}" class="btn btn-ghost">
                     {{ ux_icon('tabler:download', {width: 18, height: 18}) }}
                     {{ 'licence.action.download'|trans }}

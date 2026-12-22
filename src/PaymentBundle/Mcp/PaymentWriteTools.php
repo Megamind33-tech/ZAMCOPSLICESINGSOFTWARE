@@ -69,7 +69,7 @@ final readonly class PaymentWriteTools
         ?string $method = null,
         ?string $paid_at = null,
     ): RecordedPaymentOutput {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         $invoice = $this->invoiceRepository->find(UlidParser::parse($invoice_id, 'invoice_id'));
 

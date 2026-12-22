@@ -26,7 +26,9 @@ use SolidInvoice\DataGridBundle\GridBuilder\Column\MoneyColumn;
 use SolidInvoice\DataGridBundle\GridBuilder\Column\StringColumn;
 use SolidInvoice\DataGridBundle\GridBuilder\Query;
 use SolidInvoice\DataGridBundle\Source\ORMSource;
+use SolidInvoice\FinanceBundle\Entity\PaymentAllocation;
 use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
+use SolidInvoice\FinanceBundle\Entity\Reversal;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
@@ -37,6 +39,11 @@ use function sprintf;
 #[AsDataGrid(name: 'licensing_payments_grid', title: 'Payments to confirm')]
 final class UnconfirmedPaymentsGrid extends Grid
 {
+    /** Nobody confirmed it, or it was recorded without an invoice and not all of it is used. The parameter is the alias. */
+    public const string WAITING = '(NOT EXISTS (SELECT verification.id FROM ' . PaymentVerification::class . ' verification WHERE verification.payment = %1$s)'
+        . ' OR (%1$s.invoice IS NULL AND NOT EXISTS (SELECT reversal.id FROM ' . Reversal::class . ' reversal WHERE reversal.payment = %1$s AND reversal.allocation IS NULL)'
+        . ' AND %1$s.totalAmount > (SELECT COALESCE(SUM(allocation.amount), 0) FROM ' . PaymentAllocation::class . ' allocation WHERE allocation.payment = %1$s)))';
+
     public function entityFQCN(): string
     {
         return Payment::class;
@@ -86,7 +93,7 @@ final class UnconfirmedPaymentsGrid extends Grid
             ->leftJoin(ORMSource::ALIAS . '.client', 'client')
             ->leftJoin(ORMSource::ALIAS . '.invoice', 'invoice')
             ->andWhere(ORMSource::ALIAS . '.status = :status')
-            ->andWhere(sprintf('NOT EXISTS (SELECT verification.id FROM %s verification WHERE verification.payment = %s)', PaymentVerification::class, ORMSource::ALIAS))
+            ->andWhere(sprintf(self::WAITING, ORMSource::ALIAS))
             ->setParameter('status', PaymentStatus::Captured->value)
             ->orderBy(ORMSource::ALIAS . '.completed', SortDirection::Descending);
 

@@ -23,6 +23,7 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Entity\Contact;
+use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\InvoiceBundle\Model\Graph;
@@ -184,16 +185,18 @@ final class ManualPaymentManager
      * Cancels a manually recorded payment and reopens its invoice when that leaves it unpaid. Client
      * credit moves back with it: an overpayment's excess is taken back, a credit payment refunded.
      *
+     * @param bool $atAnyAge for a payment whose cancellation somebody else approved
+     *
      * @throws PaymentConflictException
      * @throws MathException
      */
-    public function void(Payment $payment): Payment
+    public function void(Payment $payment, bool $atAnyAge = false): Payment
     {
-        return $this->transactional(function () use ($payment): Payment {
+        return $this->transactional(function () use ($payment, $atAnyAge): Payment {
             // Locked and re-read, so a concurrent void sees this one's cancellation.
             $this->lock($payment);
 
-            return $this->cancel($payment);
+            return $this->cancel($payment, $atAnyAge);
         });
     }
 
@@ -201,7 +204,7 @@ final class ManualPaymentManager
      * @throws PaymentConflictException
      * @throws MathException
      */
-    private function cancel(Payment $payment): Payment
+    private function cancel(Payment $payment, bool $atAnyAge): Payment
     {
         $method = $payment->getMethod();
 
@@ -213,12 +216,46 @@ final class ManualPaymentManager
             throw $this->conflict(PaymentConflict::PaymentNotVoidable, 'payment.void.error.not_captured');
         }
 
+        if ($this->entityManager->getRepository(PaymentVerification::class)->findOneBy(['payment' => $payment]) instanceof PaymentVerification) {
+            throw $this->conflict(PaymentConflict::PaymentNotVoidable, 'payment.void.error.confirmed');
+        }
+
         $completed = $payment->getCompleted();
 
-        if (! $completed instanceof DateTimeInterface || $completed < CarbonImmutable::now()->subDays(self::VOID_WINDOW_DAYS)) {
+        if (! $atAnyAge && (! $completed instanceof DateTimeInterface || $completed < CarbonImmutable::now()->subDays(self::VOID_WINDOW_DAYS))) {
             throw $this->conflict(PaymentConflict::PaymentNotVoidable, 'payment.void.error.too_old', ['%days%' => self::VOID_WINDOW_DAYS]);
         }
 
+        return $this->takeOffInvoice($payment, PaymentStatus::Cancelled);
+    }
+
+    /**
+     * Undoes what a completed payment did to its invoice and to the client's credit, for a confirmed
+     * payment that is reversed. Who may ask for that, and the record of it, are up to the caller.
+     *
+     * @throws PaymentConflictException when the client has already used the credit it added
+     * @throws MathException
+     */
+    public function refund(Payment $payment): Payment
+    {
+        return $this->transactional(function () use ($payment): Payment {
+            $this->lock($payment);
+
+            if ($payment->getStatus() !== PaymentStatus::Captured) {
+                throw $this->conflict(PaymentConflict::PaymentNotVoidable, 'payment.void.error.not_captured');
+            }
+
+            return $this->takeOffInvoice($payment, PaymentStatus::Refunded);
+        });
+    }
+
+    /**
+     * @throws PaymentConflictException
+     * @throws MathException
+     */
+    private function takeOffInvoice(Payment $payment, PaymentStatus $status): Payment
+    {
+        $method = $payment->getMethod();
         $invoice = $payment->getInvoice();
         $client = $payment->getClient();
         $amount = BigInteger::of($payment->getTotalAmount());
@@ -239,7 +276,7 @@ final class ManualPaymentManager
             }
         }
 
-        if ($method->getGatewayName() === self::CREDIT_METHOD) {
+        if ($method?->getGatewayName() === self::CREDIT_METHOD) {
             $creditChange = $creditChange->plus($amount);
         }
 
@@ -256,7 +293,7 @@ final class ManualPaymentManager
             $credit->setValue($credit->getValue()->toBigDecimal()->plus($creditChange));
         }
 
-        $payment->setStatus(PaymentStatus::Cancelled);
+        $payment->setStatus($status);
         // Flushed on its own, so InvoiceSaveListener recomputes the balance without this payment.
         $this->entityManager->flush();
 

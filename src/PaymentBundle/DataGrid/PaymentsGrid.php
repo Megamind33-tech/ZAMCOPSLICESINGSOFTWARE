@@ -16,6 +16,7 @@ namespace SolidInvoice\PaymentBundle\DataGrid;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityNotFoundException;
 use Override;
+use SolidInvoice\CoreBundle\Security\ChecksBilling;
 use SolidInvoice\DataGridBundle\Attributes\AsDataGrid;
 use SolidInvoice\DataGridBundle\Grid;
 use SolidInvoice\DataGridBundle\GridBuilder\Action\Action;
@@ -43,6 +44,8 @@ use function array_key_exists;
 #[AsDataGrid(name: 'payments_grid', title: 'Payments')]
 final class PaymentsGrid extends Grid
 {
+    use ChecksBilling;
+
     public function entityFQCN(): string
     {
         return Payment::class;
@@ -58,9 +61,9 @@ final class PaymentsGrid extends Grid
             StringColumn::new('invoice')
                 ->label('payment.list.grid.invoice_number')
                 ->searchable(false)
-                ->formatValue(static function (Invoice $invoice) {
+                ->formatValue(static function (?Invoice $invoice) {
                     try {
-                        return $invoice->getInvoiceId();
+                        return $invoice?->getInvoiceId();
                     } catch (EntityNotFoundException) {
                         return null;
                     }
@@ -144,9 +147,9 @@ final class PaymentsGrid extends Grid
     // Payments are not created directly - they arrive when a client pays an
     // invoice. So the first-run CTA points at invoice creation (the actual next
     // step) rather than leaving the empty state a dead end with no action.
-    public function getCreateRoute(): string
+    public function getCreateRoute(): ?string
     {
-        return '_invoices_create';
+        return $this->canManageBilling() ? '_invoices_create' : null;
     }
 
     #[Override]

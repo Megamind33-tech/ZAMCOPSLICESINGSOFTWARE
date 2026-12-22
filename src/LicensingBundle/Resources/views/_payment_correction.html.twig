@@ -1,0 +1,104 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# Using a confirmed payment for invoices, and reversing it: asked for by one person, approved by another. #}
+{# @var payment \SolidInvoice\PaymentBundle\Entity\Payment #}
+{# @var correction array{left: \Brick\Math\BigInteger, invoices: list<\SolidInvoice\InvoiceBundle\Entity\Invoice>, allocations: list, receiptDue: bool, parts: list, requests: list, mayDecide: bool} #}
+
+{% set currency = payment.currencyCode %}
+{% set finance = is_granted('STAFF_FINANCE') %}
+{% set pending = correction.requests|find(r => r.isPending) %}
+
+{% if correction.allocations or correction.left.isPositive %}
+    <twig:Ui:Card title="{{ 'licence.allocation.title'|trans }}" class="card mt-3">
+        {% if correction.allocations %}
+            <ul class="list-unstyled">
+                {% for part in correction.allocations %}
+                    <li>{{ 'licence.allocation.used'|trans({'%amount%': part.amount|formatCurrency(currency), '%invoice%': part.allocation.invoice.invoiceId}) }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if correction.left.isPositive %}
+            <p>{{ 'licence.allocation.left'|trans({'%amount%': correction.left|formatCurrency(currency)}) }}</p>
+            {% if finance and correction.invoices %}
+                <form method="post" action="{{ path('_licensing_payment_step', {id: payment.id, step: 'allocate'}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('licence_payment') }}">
+                    <label class="form-label required" for="allocate-invoice">{{ 'licence.allocation.invoice'|trans }}</label>
+                    <select class="form-select mb-2" id="allocate-invoice" name="invoice" required>
+                        <option value="">{{ 'licence.allocation.choose'|trans }}</option>
+                        {% for invoice in correction.invoices %}
+                            <option value="{{ invoice.id.toBase58 }}">{{ 'licence.allocation.option'|trans({'%invoice%': invoice.invoiceId, '%amount%': invoice.balance|formatCurrency(currency)}) }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="text-secondary">{{ 'licence.allocation.help'|trans }}</p>
+                    <button type="submit" class="btn btn-primary">{{ 'licence.allocation.submit'|trans }}</button>
+                </form>
+            {% elseif finance %}
+                <p class="text-secondary mb-0">{{ 'licence.allocation.no_invoices'|trans }}</p>
+            {% endif %}
+        {% endif %}
+        {% if finance and correction.receiptDue %}
+            <form method="post" action="{{ path('_licensing_payment_step', {id: payment.id, step: 'receipt'}) }}" class="mt-3">
+                <input type="hidden" name="_token" value="{{ csrf_token('licence_payment') }}">
+                <p class="text-secondary">{{ 'licence.allocation.receipt_due'|trans }}</p>
+                <button type="submit" class="btn btn-outline-primary">{{ 'licence.allocation.receipt'|trans }}</button>
+            </form>
+        {% endif %}
+    </twig:Ui:Card>
+{% endif %}
+
+{% if correction.requests or (finance and correction.parts) %}
+    <twig:Ui:Card title="{{ 'licence.reversal.title'|trans }}" class="card mt-3">
+        {% for item in correction.requests %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between">
+                    <strong>{{ item.amount|formatCurrency(item.currency) }}{% if item.allocation %} {{ 'licence.allocation.on'|trans({'%invoice%': item.allocation.invoice.invoiceId}) }}{% endif %}</strong>
+                    {{ status_label(item.status) }}
+                </div>
+                <div>{{ item.reason }}</div>
+                <div class="text-secondary">{{ 'licence.reversal.asked'|trans({'%name%': item.requestedByLabel, '%date%': item.requestedAt|format_date('medium')}) }}</div>
+                {% if not item.isPending %}
+                    <div class="text-secondary">{{ ('licence.reversal.done.' ~ item.status.value)|trans({'%name%': item.decidedByLabel, '%date%': item.decidedAt|format_date('medium')}) }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+        {% if pending and correction.mayDecide %}
+            <p>{{ (verified ? 'licence.reversal.effect' : 'licence.reversal.effect_unconfirmed')|trans }}</p>
+            <div class="d-flex gap-2">
+                {% for decision, style in {approve: 'btn-danger', refuse: 'btn-outline-secondary'} %}
+                    <form method="post" action="{{ path('_licensing_reversal_decide', {id: pending.id, decision: decision}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('licence_reversal') }}">
+                        <button type="submit" class="btn {{ style }}">{{ ('licence.reversal.' ~ decision)|trans }}</button>
+                    </form>
+                {% endfor %}
+            </div>
+        {% elseif pending %}
+            <p class="text-secondary mb-0">{{ 'licence.reversal.waiting'|trans }}</p>
+        {% elseif finance and correction.parts %}
+            <p class="text-secondary">{{ (verified ? 'licence.reversal.intro' : 'licence.reversal.intro_unconfirmed')|trans }}</p>
+            <form method="post" action="{{ path('_licensing_payment_step', {id: payment.id, step: 'reverse'}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('licence_payment') }}">
+                {% if correction.parts|length > 1 %}
+                    <label class="form-label required" for="reversal-part">{{ 'licence.reversal.part'|trans }}</label>
+                    <select class="form-select mb-3" id="reversal-part" name="allocation">
+                        {% for part in correction.parts %}
+                            <option value="{{ part.allocation.id.toBase58|default('') }}">{{ (part.allocation ? 'licence.allocation.used' : 'licence.allocation.left')|trans({'%amount%': part.amount|formatCurrency(currency), '%invoice%': part.allocation.invoice.invoiceId|default('')}) }}</option>
+                        {% endfor %}
+                    </select>
+                {% else %}
+                    <input type="hidden" name="allocation" value="{{ (correction.parts|first).allocation.id.toBase58|default('') }}">
+                    <p><strong>{{ (correction.parts|first).amount|formatCurrency(currency) }}</strong></p>
+                {% endif %}
+                <label class="form-label required" for="reversal-reason">{{ 'licence.field.reason'|trans }}</label>
+                <textarea class="form-control mb-3" id="reversal-reason" name="reason" rows="2" required></textarea>
+                <button type="submit" class="btn btn-outline-danger">{{ 'licence.reversal.ask'|trans }}</button>
+            </form>
+        {% endif %}
+    </twig:Ui:Card>
+{% endif %}

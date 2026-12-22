@@ -99,7 +99,7 @@ final readonly class RecurringInvoiceWriteTools
         bool $activate = false,
         ?string $payment_terms = null,
     ): RecurringInvoiceOutput {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         $client = $this->clientRepository->find(UlidParser::parse($client_id, 'client_id'));
 

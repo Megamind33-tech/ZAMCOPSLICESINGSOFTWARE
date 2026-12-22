@@ -35,6 +35,10 @@ final class ArchivedRecurringInvoiceGrid extends BaseRecurringInvoiceGrid
     {
         yield from parent::batchActions();
 
+        if (! $this->canManageBilling()) {
+            return;
+        }
+
         yield BatchAction::new('action.activate')
             ->icon('refresh')
             ->color('success')

@@ -32,13 +32,13 @@ enum StaffRole: string
     /** Checks applications and recommends for or against. */
     case Assessor = 'STAFF_ASSESSOR';
 
-    /** Approves or rejects assessed applications, and revokes licences. */
+    /** Approves or rejects assessed applications, approves payment reversals, and revokes licences. */
     case Approver = 'STAFF_APPROVER';
 
     /** Issues licences for approved applications. */
     case Issuer = 'STAFF_ISSUER';
 
-    /** Raises licence invoices, and confirms payments, which issues the official receipt. */
+    /** Raises and changes invoices, records and confirms payments, and asks for reversals. */
     case Finance = 'STAFF_FINANCE';
 
     public function key(): string

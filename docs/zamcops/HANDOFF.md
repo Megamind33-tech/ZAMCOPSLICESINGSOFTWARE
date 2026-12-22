@@ -139,12 +139,35 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 ### Staff roles (migration `VersionZamcops1_4`, sidebar: Licensing > Staff roles)
 - `StaffRole` (administrator, chief licensing officer, assessor, approver, issuer, finance) is stored on `CompanyUser`, so it is per company and
   ends with the membership. `StaffRoleVoter` reads it from the database on every check; use `is_granted('STAFF_ISSUER')`.
-- Administrator: roles and document design. Chief Licensing Officer: tariffs, fees, price index. Assessor: assess. Approver: approve/reject and revoke. Issuer: issue.
-  Finance: invoice and confirm payments. Recording, renewing and withdrawing applications, and viewing, need no role.
+- Administrator: roles and document design. Chief Licensing Officer: tariffs, fees, price index. Assessor: assess. Approver: approve/reject, decide on reversals, and revoke. Issuer: issue.
+  Finance: create and change invoices, record and confirm payments, ask for reversals. Recording, renewing and withdrawing applications, and viewing, need no role.
 - The first member of a company becomes administrator (`User::addCompany`); the migration gives it to the company owner,
   or else the longest-standing member. The last administrator cannot be removed. Every change is audited.
 - Roles are checked in the actions, not in `LicensingWorkflow`: any new entry point (API, MCP) must check them too.
 - `user_company` is not covered by the tenant filter. Always name the company, as `StaffRoles` does.
+
+### Who may change invoices and payments
+- `BillingVoter::MANAGE` (`MANAGE_BILLING`): Finance with `SOLIDINVOICE_SINGLE_OFFICE`, everyone without it. Deleting a
+  client and accepting a quote count too, as they delete or raise invoices. Clients pay on the public page without it.
+- `BillingAccessListener` closes the pages, live forms and REST endpoints by route, component and resource name;
+  `GraphQlBillingProcessor` the mutations; `McpScopeGuard::requireBilling()` the MCP tools; the lists leave out the actions
+  (`ChecksBilling`). **A new way to change an invoice or payment has to be added there**, and to `BillingAccessTest`.
+
+### Correcting payments (migration `VersionZamcops1_7`)
+- `ReversalDesk`: Finance asks on the payment page, with a reason; another person with the role Approver approves or refuses. A confirmed
+  payment gets a numbered `Reversal`; one nobody confirmed is only cancelled (`ManualPaymentManager::void`, which refuses
+  confirmed payments). Each part (one invoice, or the unused rest) is reversed as a whole.
+- A payment with nothing left is `Refunded` and drops out of the income figures; partial reversals are subtracted
+  (`PaymentRepository::withoutReversals`). It is refused when the client already spent the credit that the payment added.
+- The licence stays valid after a reversal: its page warns that the invoice is unpaid, and an approver decides whether to revoke.
+- Reversing sends no money. Paying a client back happens outside the system.
+- `RecordPayment` records money without an invoice. After confirming, `AdvancePayment` uses it for invoices and issues an
+  updated receipt. Until all of it is used it stays under Payments to confirm (`UnconfirmedPaymentsGrid::WAITING`).
+
+### WhatsApp
+- The buttons open WhatsApp with the message and a link; a person still presses send there. The audit event
+  `client.whatsapp_opened` therefore says that it was opened, never that it was sent.
+- Links to receipts and licences are signed and work for 30 days (`DocumentLink`). Invoices use upstream's public page.
 
 ### One office
 `SOLIDINVOICE_SINGLE_OFFICE` (on; off in the upstream tests): the installation creates the office and its tariffs
@@ -188,12 +211,10 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 - The encryption key file is named after `APP_NAME`. Do not change that constant on a live system.
 
 ## Next work, in priority order
-1. **Reversal screen**: `ReversalService` needs two people (requester and approver), so it needs a request/approve
-   flow. There is also no screen to allocate a payment that was not recorded against an invoice.
-2. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
+1. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
    rates for a lodge without bar and restaurant.
-3. 2FA (upstream has scheb/2fa), API Platform endpoints, reports and statements.
-4. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
+2. 2FA (upstream has scheb/2fa), reports (there is no monthly income report) and statements.
+3. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
 
 ## Known gaps
@@ -202,8 +223,8 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 - A refused licensing or finance operation rolls back the database but not the objects in memory. Do not flush the
   same EntityManager after a failure part-way through; the workflow checks its rules before changing state.
 - The Payments > Receipts page lists every recorded payment; for an unconfirmed one it leads to the confirmation page.
-- Settings and payment methods need the administrator role. Upstream's other pages (invoices, payments, clients, inviting users) are still
-  open to every member. `issue()` refuses an invoice lowered below the assessed fee, but editing it is not blocked.
+- Settings and payment methods need the administrator role. Changing invoices and payments needs Finance. Adding and editing
+  clients, writing quotes and inviting users are still open to every member.
 - Payment verification has no separation of duties yet (the payment recorder is not tracked).
 - Creating the first receipt/reversal sequence row for a company has a small race.
 - Payment to Invoice FK is still upstream's CASCADE; the subscriber and triggers guard it.

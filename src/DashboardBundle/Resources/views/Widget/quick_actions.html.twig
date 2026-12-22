@@ -35,12 +35,14 @@
                 <span class="quick-action-label">{{ 'dashboard.actions.add_client'|trans }}</span>
             </a>
 
+            {% if is_granted('MANAGE_BILLING') %}
             <a href="{{ path('_invoices_create') }}" class="quick-action-btn quick-action-btn--secondary">
                 <span class="quick-action-icon">
                     {{ ux_icon('tabler:file-plus', {width: 24, height: 24}) }}
                 </span>
                 <span class="quick-action-label">{{ 'dashboard.actions.create_invoice'|trans }}</span>
             </a>
+            {% endif %}
         </div>
     </twig:Ui:Card>
 </div>

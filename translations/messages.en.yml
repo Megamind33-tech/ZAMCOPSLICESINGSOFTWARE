@@ -1270,6 +1270,19 @@ licence:
         submit: 'Send for assessment'
         verify: 'Public check'
         withdraw: 'Withdraw application'
+    allocation:
+        choose: 'Choose an invoice'
+        help: 'As much as the invoice still needs is used. The rest stays available.'
+        invoice: 'Use it for an invoice'
+        left: '%amount% not used for an invoice yet'
+        no_invoices: 'This client has no unpaid invoice.'
+        on: 'on invoice %invoice%'
+        option: '%invoice%, %amount% to pay'
+        receipt: 'Issue an updated receipt'
+        receipt_due: 'The receipt does not show yet what this payment was used for.'
+        submit: 'Use for this invoice'
+        title: 'Used for'
+        used: '%amount% used for invoice %invoice%'
     answer:
         choose: 'Choose'
     application:
@@ -1460,8 +1473,11 @@ licence:
             description: 'A licence appears here when an approved application is issued.'
             title: 'No licences yet'
         payments:
-            description: 'Payments you record on an invoice wait here until someone confirms them.'
-            title: 'No payments to confirm'
+            description: 'Payments wait here until someone confirms them and they are used for an invoice.'
+            title: 'No payments waiting'
+        reversals:
+            description: 'Ask for one on the page of the payment.'
+            title: 'No reversals'
         types:
             description: 'Add the tariffs before recording applications.'
             title: 'No tariffs yet'
@@ -1498,9 +1514,15 @@ licence:
         invalid_csrf: 'That page had expired. Please try again.'
         invoiced: 'Invoice created.'
         issued: 'Licence issued.'
+        payment_allocated: 'The payment was used for the invoice.'
         payment_confirmed: 'Payment confirmed and receipt issued.'
+        payment_recorded: 'The payment is recorded. Confirm it once you have seen the money arrive.'
+        receipt_issued: 'The updated receipt is issued.'
         refused: 'Not done: %reason%'
         rejected: 'Application rejected.'
+        reversal_approved: 'The payment was reversed. If a licence was issued for it, decide whether to revoke that licence.'
+        reversal_refused: 'The reversal was refused. Nothing changed.'
+        reversal_requested: 'The reversal now waits for approval by someone else.'
         revoked: 'Licence revoked.'
         roles_saved: 'Roles saved.'
         submitted: 'Application sent for assessment.'
@@ -1513,7 +1535,8 @@ licence:
         applications: 'From application to issued licence.'
         documents: 'Every licence and official receipt, exactly as issued.'
         licences: 'Issued licences and how long they are valid.'
-        payments: 'Check that the money arrived, then confirm it to issue the official receipt.'
+        payments: 'Check that the money arrived, then confirm it to issue the official receipt. Money that is not used for an invoice yet also stays here.'
+        reversals: 'Payments that someone asked to reverse. A second person approves or refuses each one.'
         types: 'The rates every licence fee is worked out from.'
     menu:
         applications: 'Applications'
@@ -1521,6 +1544,7 @@ licence:
         licences: 'Licences'
         main: 'Licensing'
         payments: 'Payments to confirm'
+        reversals: 'Reversals'
         staff: 'Staff roles'
         templates: 'Document design'
         types: 'Tariffs'
@@ -1544,7 +1568,7 @@ licence:
         evidence: 'Evidence reference'
         evidence_help: 'The statement line, deposit slip or transaction number that proves the money arrived.'
         gateway_confirmed: 'Confirmed by the payment provider'
-        intro: 'Confirm only money you have seen arrive. This issues the official receipt and cannot be undone here.'
+        intro: 'Confirm only money you have seen arrive. This issues the official receipt. A mistake can then only be put right with a reversal, which a second person approves.'
         manual_evidence: 'Deposit slip or mobile money message checked'
         method: 'How was it checked?'
         not_confirmed: 'Not confirmed yet'
@@ -1715,10 +1739,36 @@ licence:
         tv_commercial_percent: 'Commercial television: share of airtime revenue'
         tv_community: 'Community or religious television: at least'
         tv_community_percent: 'Community or religious television: share of airtime revenue'
+    record_payment:
+        intro: 'For money that is not for one particular invoice, such as a deposit that covers several. Record any other payment on its invoice.'
+        reference_help: 'The transaction or deposit slip number. Each can be recorded only once for a client.'
+        submit: 'Record the payment'
+        title: 'Record a payment without an invoice'
     renew:
         intro: 'Renewing the %type% licence of %client%, valid until %date%.'
         submit: 'Send renewal for assessment'
         title: 'Renew licence %number%'
+    reversal:
+        approve: 'Approve the reversal'
+        ask: 'Ask for a reversal'
+        asked: 'Asked for by %name% on %date%'
+        decided_by: 'Decided by'
+        done:
+            approved: 'Approved by %name% on %date%'
+            refused: 'Refused by %name% on %date%'
+        effect: 'Approving takes the money off the invoice again, so the invoice becomes unpaid, and marks the receipt as reversed. It does not send money back to the client.'
+        effect_unconfirmed: 'Approving cancels this payment, so the invoice becomes unpaid again.'
+        intro: 'For a payment that was wrong, returned or refunded. Someone else on the staff with the role Approver has to agree. The payment and its receipt stay on record, and checking the receipt will show that the payment was reversed.'
+        intro_unconfirmed: 'For a payment that never arrived or was recorded by mistake. Someone else on the staff with the role Approver has to agree.'
+        licence_unpaid:
+            help: 'The invoice is unpaid again, but the licence is still valid. An approver can revoke it.'
+            title: 'The payment for this licence was reversed'
+        part: 'What to reverse'
+        refuse: 'Refuse'
+        requested_at: 'Asked for on'
+        requested_by: 'Asked for by'
+        title: 'Reversal'
+        waiting: 'Waiting for someone else with the role Approver.'
     revoke:
         confirm: 'The licence stops being valid at once and the public check will say so. This cannot be undone.'
     role:
@@ -1730,10 +1780,10 @@ licence:
         issuer: 'Issuer'
     role_help:
         administrator: 'Gives out roles, and changes the design of licences and receipts.'
-        approver: 'Approves or rejects assessed applications, and revokes licences.'
+        approver: 'Approves or rejects assessed applications, approves payment reversals, and revokes licences.'
         assessor: 'Checks applications and recommends for or against.'
         chief_licensing_officer: 'Adds tariffs, and sets their fees and the price index. Nobody else can.'
-        finance: 'Creates licence invoices, and confirms payments, which issues the official receipt.'
+        finance: 'Creates and changes invoices, records and confirms payments, and asks for reversals. Nobody else can.'
         issuer: 'Issues the licence once an application is approved and paid.'
     staff:
         intro: 'One person can hold several roles, but nobody can approve an application they assessed. Everyone on the staff can record applications and see the records.'
@@ -1828,6 +1878,7 @@ licence:
         ending: 'Licences ending within 30 days'
         issue: 'Approved, not yet issued'
         payments: 'Payments to confirm'
+        reversals: 'Reversals to decide'
         tariffs: 'Tariffs with a fee to decide'
         title: 'Work waiting'
 licensing:
@@ -2364,6 +2415,7 @@ payment:
         title: 'Payment of %amount%'
     void:
         error:
+            confirmed: 'This payment was confirmed and has a receipt. Ask for a reversal on the page of the payment instead.'
             credit_spent: 'The client has already used the credit this payment added, so it cannot be voided.'
             not_captured: 'Only a completed payment can be voided.'
             not_manual: 'Only a manually recorded payment can be voided. Refund an online payment through its gateway.'
@@ -3216,6 +3268,7 @@ status:
     paused: Paused
     pending: Pending
     refunded: Refunded
+    refused: 'Refused'
     rejected: Rejected
     renewed: Renewed
     revoked: Revoked

@@ -28,6 +28,7 @@ use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Form\Type\ConfirmPaymentType;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
+use SolidInvoice\LicensingBundle\Service\PaymentCorrections;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -48,6 +49,7 @@ final class ConfirmPayment extends AbstractController
         private readonly ReceiptIssuer $receipts,
         private readonly ClientRepository $clients,
         private readonly CurrentActor $actor,
+        private readonly PaymentCorrections $corrections,
     ) {
     }
 
@@ -84,6 +86,7 @@ final class ConfirmPayment extends AbstractController
             'documents' => [] === $receipts ? [] : $this->entityManager->getRepository(IssuedDocument::class)->findBy(['receipt' => $receipts], ['issuedAt' => 'ASC']),
             'application' => $invoice instanceof Invoice ? $this->entityManager->getRepository(LicenceApplication::class)->findOneBy(['invoice' => $invoice]) : null,
             'form' => $form,
+            'correction' => $this->corrections->of($payment, $verification),
         ]);
     }
 }

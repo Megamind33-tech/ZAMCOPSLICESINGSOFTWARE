@@ -19,6 +19,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Money\Money;
 use Override;
 use SolidInvoice\CoreBundle\Doctrine\Filter\ArchivableFilter;
+use SolidInvoice\CoreBundle\Security\ChecksBilling;
 use SolidInvoice\DataGridBundle\Grid;
 use SolidInvoice\DataGridBundle\GridBuilder\Action\Action;
 use SolidInvoice\DataGridBundle\GridBuilder\Action\EditAction;
@@ -40,6 +41,8 @@ use SolidInvoice\MoneyBundle\Calculator;
 
 abstract class BaseRecurringInvoiceGrid extends Grid
 {
+    use ChecksBilling;
+
     public function __construct(
         protected readonly RecurringSchedule $schedule,
         protected readonly Calculator $calculator,
@@ -116,13 +119,17 @@ abstract class BaseRecurringInvoiceGrid extends Grid
     {
         return [
             ViewAction::new('_invoices_view_recurring', ['id' => 'id']),
-            EditAction::new('_invoices_edit_recurring', ['id' => 'id']),
+            ...($this->canManageBilling() ? [EditAction::new('_invoices_edit_recurring', ['id' => 'id'])] : []),
         ];
     }
 
     #[Override]
     public function batchActions(): iterable
     {
+        if (! $this->canManageBilling()) {
+            return;
+        }
+
         yield BatchAction::new('action.delete')
             ->icon('trash')
             ->color('danger')
@@ -133,7 +140,7 @@ abstract class BaseRecurringInvoiceGrid extends Grid
 
     public function getCreateRoute(): ?string
     {
-        return '_invoices_create_recurring';
+        return $this->canManageBilling() ? '_invoices_create_recurring' : null;
     }
 
     /**

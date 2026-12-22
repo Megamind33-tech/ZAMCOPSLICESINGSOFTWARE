@@ -15,9 +15,12 @@ namespace SolidInvoice\InvoiceBundle\Tests\Repository;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Psr\Clock\ClockInterface;
+use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
+use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Entity\ReminderType;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
@@ -26,6 +29,8 @@ use SolidInvoice\InvoiceBundle\Test\Factory\InvoiceReminderFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Uid\Ulid;
+use function array_map;
+use function strval;
 
 #[CoversClass(InvoiceRepository::class)]
 final class InvoiceRepositoryTest extends KernelTestCase
@@ -288,5 +293,21 @@ final class InvoiceRepositoryTest extends KernelTestCase
         $month = new DateTimeImmutable('2024-04-15 10:00:00', new DateTimeZone('UTC'));
 
         self::assertSame(0, $this->repository->countCreatedInMonth($month));
+    }
+
+    public function testClientsWithoutTheirOwnCurrencyCountInTheDefaultOne(): void
+    {
+        foreach ([null, 'USD', 'EUR'] as $currency) {
+            $client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => $currency, 'archived' => null]);
+
+            foreach ([InvoiceStatus::Pending, InvoiceStatus::Overdue] as $status) {
+                InvoiceFactory::createOne(['company' => $this->company, 'client' => $client, 'status' => $status, 'archived' => null]);
+            }
+        }
+
+        self::getContainer()->get(EntityManagerInterface::class)->createQuery('UPDATE ' . Invoice::class . ' i SET i.balance = 1000')->execute();
+
+        self::assertEquals(['USD' => '4000', 'EUR' => '2000'], array_map(strval(...), $this->repository->getTotalOutstandingByCurrency('USD')));
+        self::assertEquals(['USD' => '2000', 'EUR' => '1000'], array_map(strval(...), $this->repository->getOverdueAmountByCurrency('USD')));
     }
 }

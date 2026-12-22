@@ -18,10 +18,12 @@
             <p class="empty-title">{{ 'client.invoices.empty.title'|trans }}</p>
             <p class="empty-subtitle text-secondary">{{ 'client.invoices.empty.description'|trans }}</p>
             <div class="empty-action">
+                {% if is_granted('MANAGE_BILLING') %}
                 <a href="{{ path('_invoices_create', {'client': client.id}) }}" class="btn btn-primary">
                     {{ ux_icon('tabler:plus', {width: 16, height: 16}) }}
                     {{ 'client.view.actions.create_invoice'|trans }}
                 </a>
+                {% endif %}
             </div>
         </div>
     {% endif %}

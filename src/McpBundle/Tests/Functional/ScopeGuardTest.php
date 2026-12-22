@@ -25,6 +25,7 @@ use SolidInvoice\McpBundle\Security\McpOAuthAuthenticator;
 use SolidInvoice\McpBundle\Security\McpScope;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 #[CoversClass(McpScopeGuard::class)]
 #[CoversClass(McpSecurityContext::class)]
@@ -76,6 +77,6 @@ final class ScopeGuardTest extends TestCase
 
         $selector = CompanySelectorFactory::create($this->createStub(ManagerRegistry::class));
 
-        return new McpScopeGuard(new McpSecurityContext($stack, $selector));
+        return new McpScopeGuard(new McpSecurityContext($stack, $selector), $this->createStub(AuthorizationCheckerInterface::class));
     }
 }

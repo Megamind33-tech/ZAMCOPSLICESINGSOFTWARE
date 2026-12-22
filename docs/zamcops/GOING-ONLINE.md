@@ -79,6 +79,11 @@ docker compose up -d
 4. Switch off the other online methods, so that the link in an invoice goes straight to mobile money.
 5. Pay one small real invoice from start to end before telling clients.
 
+## Who may do what
+Give every member of staff their roles under Licensing > Staff roles before they start. Only staff with the role Finance
+can create or change invoices, record payments, or delete a client. An administrator needs that role too. A payment
+reversal needs two people: one with the role Finance asks for it, another with the role Approver approves it.
+
 ## Before the first real licence
 - Open a test licence's QR code on a phone: it must show the verification page at the final address.
 - Settings > Email > "Send me a test email", and check that it arrives. The mail account can also be entered there. Set the

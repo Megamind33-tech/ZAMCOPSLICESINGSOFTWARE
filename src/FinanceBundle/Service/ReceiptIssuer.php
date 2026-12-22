@@ -103,6 +103,20 @@ final readonly class ReceiptIssuer
         });
     }
 
+    /**
+     * Whether a payment that was recorded without an invoice has since been used for one, which its receipts do not say yet.
+     */
+    public function isDue(Payment $payment): bool
+    {
+        if ($payment->getInvoice() instanceof Invoice || ! $this->ledger->held($payment)->isPositive()) {
+            return false;
+        }
+
+        $allocatedTotal = $this->allocatedTotal($payment);
+
+        return $allocatedTotal->isPositive() && ! $this->entityManager->getRepository(Receipt::class)->findOneBy(['payment' => $payment, 'allocatedTotal' => $allocatedTotal]) instanceof Receipt;
+    }
+
     private function allocatedTotal(Payment $payment): BigInteger
     {
         return BigInteger::sum(BigInteger::zero(), ...array_map(

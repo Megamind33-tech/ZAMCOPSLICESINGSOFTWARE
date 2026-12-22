@@ -50,9 +50,11 @@
             {{ ux_icon('tabler:file-text', {width: 16, height: 16}) }}
             {{ 'dashboard.create.quote'|trans }}
         </a>
+        {% if is_granted('MANAGE_BILLING') %}
         <a href="{{ path('_invoices_create') }}" class="dropdown-item">
             {{ ux_icon('tabler:file-invoice', {width: 16, height: 16}) }}
             {{ 'dashboard.create.invoice'|trans }}
         </a>
+        {% endif %}
     </div>
 </div>

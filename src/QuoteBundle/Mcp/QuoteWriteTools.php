@@ -189,6 +189,11 @@ final readonly class QuoteWriteTools
     {
         $this->scopeGuard->require(McpScope::Write);
 
+        // Accepting a quote raises an invoice.
+        if ('accept' === $transition) {
+            $this->scopeGuard->requireBilling();
+        }
+
         $quote = $this->quoteRepository->find(UlidParser::parse($quote_id, 'quote_id'));
 
         if (! $quote instanceof Quote) {
@@ -248,7 +253,7 @@ final readonly class QuoteWriteTools
     #[McpOutput(InvoiceOutput::class)]
     public function convertQuoteToInvoice(string $quote_id): InvoiceOutput
     {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         $quote = $this->quoteRepository->find(UlidParser::parse($quote_id, 'quote_id'));
 

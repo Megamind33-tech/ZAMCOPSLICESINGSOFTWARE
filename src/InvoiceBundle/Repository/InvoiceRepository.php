@@ -429,7 +429,7 @@ class InvoiceRepository extends EntityRepository
      * @return array<string, BigInteger>
      * @throws MathException
      */
-    public function getTotalOutstandingByCurrency(): array
+    public function getTotalOutstandingByCurrency(?string $defaultCurrency = null): array
     {
         $qb = $this->createQueryBuilder('i');
 
@@ -440,14 +440,7 @@ class InvoiceRepository extends EntityRepository
             ->setParameter('overdueStatus', InvoiceStatus::Overdue)
             ->groupBy('c.currencyCode');
 
-        $results = [];
-        foreach ($qb->getQuery()->getArrayResult() as $result) {
-            if (null !== $result['currencyCode'] && '' !== $result['currencyCode'] && null !== $result['total']) {
-                $results[$result['currencyCode']] = BigInteger::of($result['total']);
-            }
-        }
-
-        return $results;
+        return $this->totalsPerCurrency($qb->getQuery()->getArrayResult(), $defaultCurrency);
     }
 
     /**
@@ -456,7 +449,7 @@ class InvoiceRepository extends EntityRepository
      * @return array<string, BigInteger>
      * @throws MathException
      */
-    public function getOverdueAmountByCurrency(): array
+    public function getOverdueAmountByCurrency(?string $defaultCurrency = null): array
     {
         $qb = $this->createQueryBuilder('i');
 
@@ -466,14 +459,7 @@ class InvoiceRepository extends EntityRepository
             ->setParameter('status', InvoiceStatus::Overdue)
             ->groupBy('c.currencyCode');
 
-        $results = [];
-        foreach ($qb->getQuery()->getArrayResult() as $result) {
-            if (null !== $result['currencyCode'] && '' !== $result['currencyCode'] && null !== $result['total']) {
-                $results[$result['currencyCode']] = BigInteger::of($result['total']);
-            }
-        }
-
-        return $results;
+        return $this->totalsPerCurrency($qb->getQuery()->getArrayResult(), $defaultCurrency);
     }
 
     /**
@@ -674,5 +660,27 @@ class InvoiceRepository extends EntityRepository
             ->getSingleColumnResult();
 
         return array_values(array_unique(array_map(intval(...), $values)));
+    }
+
+    /**
+     * @param iterable<array{currencyCode: ?string, total: int|string|null}> $rows
+     * @param string|null $defaultCurrency what a client without a currency of its own is billed in
+     *
+     * @return array<string, BigInteger>
+     * @throws MathException
+     */
+    private function totalsPerCurrency(iterable $rows, ?string $defaultCurrency): array
+    {
+        $results = [];
+
+        foreach ($rows as $row) {
+            $currency = null === $row['currencyCode'] || '' === $row['currencyCode'] ? $defaultCurrency : $row['currencyCode'];
+
+            if (null !== $currency && null !== $row['total']) {
+                $results[$currency] = ($results[$currency] ?? BigInteger::zero())->plus(BigInteger::of($row['total']));
+            }
+        }
+
+        return $results;
     }
 }

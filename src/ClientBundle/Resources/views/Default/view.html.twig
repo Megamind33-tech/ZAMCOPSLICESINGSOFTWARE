@@ -56,10 +56,12 @@
                     {{ ux_icon('tabler:file-text', {width: 18, height: 18}) }}
                     {{ 'client.view.actions.create_quote'|trans }}
                 </a>
+                {% if is_granted('MANAGE_BILLING') %}
                 <a href="{{ path('_invoices_create', {'client': client.id}) }}" class="btn btn-primary">
                     {{ ux_icon('tabler:file-invoice', {width: 18, height: 18}) }}
                     {{ 'client.view.actions.create_invoice'|trans }}
                 </a>
+                {% endif %}
                 <div class="dropdown">
                     <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'client.view.more_actions'|trans }}">
                         {{ ux_icon('tabler:dots-vertical', {width: 18, height: 18}) }}
@@ -69,11 +71,13 @@
                             {{ ux_icon('tabler:pencil', {width: 16, height: 16}) }}
                             {{ 'action.edit'|trans }}
                         </a>
+                        {% if is_granted('MANAGE_BILLING') %}
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item text-danger d-flex align-items-center gap-2" href="#" data-bs-toggle="modal" data-bs-target="#delete-client-modal">
                             {{ ux_icon('tabler:trash', {width: 16, height: 16}) }}
                             {{ 'action.delete'|trans }}
                         </a>
+                        {% endif %}
                     </div>
                 </div>
             </div>

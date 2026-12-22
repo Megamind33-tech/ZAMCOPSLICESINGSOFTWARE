@@ -18,6 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Override;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
+use SolidInvoice\CoreBundle\Security\ChecksBilling;
 use SolidInvoice\DataGridBundle\Grid;
 use SolidInvoice\DataGridBundle\GridBuilder\Action\Action;
 use SolidInvoice\DataGridBundle\GridBuilder\Action\EditAction;
@@ -40,6 +41,8 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 abstract class BaseClientGrid extends Grid
 {
+    use ChecksBilling;
+
     public function __construct(
         private readonly string $locale
     ) {
@@ -116,6 +119,11 @@ abstract class BaseClientGrid extends Grid
     #[Override]
     public function batchActions(): iterable
     {
+        // Deleting a client deletes its invoices.
+        if (! $this->canManageBilling()) {
+            return;
+        }
+
         yield BatchAction::new('action.delete')
             ->icon('trash')
             ->color('danger')

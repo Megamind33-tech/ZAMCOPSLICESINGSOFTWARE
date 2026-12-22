@@ -18,6 +18,7 @@ use Psr\Clock\ClockInterface;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
 use SolidInvoice\PaymentBundle\Repository\PaymentRepository;
+use SolidInvoice\SettingsBundle\SystemConfig;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -28,6 +29,7 @@ final readonly class Index
         private PaymentRepository $paymentRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private SystemConfig $config,
     ) {
     }
 
@@ -76,7 +78,7 @@ final readonly class Index
                 InvoiceStatus::Overdue->value => $overdueCount,
             ],
             'total_income' => $this->paymentRepository->getTotalIncome(),
-            'total_outstanding' => $this->invoiceRepository->getTotalOutstandingByCurrency(),
+            'total_outstanding' => $this->invoiceRepository->getTotalOutstandingByCurrency($this->config->getCurrency()->getCode()),
         ];
     }
 }

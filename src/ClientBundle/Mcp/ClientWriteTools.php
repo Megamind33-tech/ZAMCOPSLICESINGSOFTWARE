@@ -118,7 +118,7 @@ final readonly class ClientWriteTools
     #[McpOutput(DeletedOutput::class)]
     public function deleteClient(string $id): DeletedOutput
     {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         $client = $this->findClient($id, 'id');
         $clientId = $client->getId()?->toBase58() ?? $id;

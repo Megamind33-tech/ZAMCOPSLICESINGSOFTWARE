@@ -15,7 +15,7 @@
 
         <div class="row g-3">
             {% set undecided = is_granted('STAFF_CHIEF_LICENSING_OFFICER') ? tariffs_without_fee()|length : 0 %}
-            {% for item in (undecided ? [{label: 'licence.work.tariffs'|trans, count: undecided, icon: 'settings', route: '_licensing_types'}] : [])|merge([
+            {% for item in (undecided ? [{label: 'licence.work.tariffs'|trans, count: undecided, icon: 'settings', route: '_licensing_types'}] : [])|merge(reversals ? [{label: 'licence.work.reversals'|trans, count: reversals, icon: 'arrow-back-up', route: '_licensing_reversals'}] : [])|merge([
                 {label: 'licence.work.assess'|trans, count: assess, icon: 'file-text', route: '_licensing_applications'},
                 {label: 'licence.work.approve'|trans, count: approve, icon: 'checkbox', route: '_licensing_applications'},
                 {label: 'licence.work.payments'|trans, count: payments, icon: 'cash', route: '_licensing_payments'},

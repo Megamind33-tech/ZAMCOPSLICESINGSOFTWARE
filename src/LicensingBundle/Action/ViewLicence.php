@@ -32,7 +32,7 @@ final readonly class ViewLicence
     }
 
     /**
-     * @return array{licence: Licence, document: ?IssuedDocument, renewable: bool, revocable: bool}
+     * @return array{licence: Licence, document: ?IssuedDocument, unpaid: bool, renewable: bool, revocable: bool}
      */
     #[Template('@SolidInvoiceLicensing/licence_view.html.twig')]
     public function __invoke(Licence $licence): array
@@ -42,6 +42,7 @@ final readonly class ViewLicence
         return [
             'licence' => $licence,
             'document' => $this->entityManager->getRepository(IssuedDocument::class)->findOneBy(['licence' => $licence]),
+            'unpaid' => LicenceStatus::Active === $licence->getStatus() && $licence->getLicenceType()->isPaymentRequiredBeforeIssue() && true === $licence->getApplication()->getInvoice()?->getBalance()->isPositive(),
             'renewable' => \in_array($licence->getStatus(), [LicenceStatus::Active, LicenceStatus::Expired], true) && $licence->getLicenceType()->isActive(),
             'revocable' => LicenceStatus::Revoked !== $licence->getStatus() && $this->security->isGranted(StaffRole::Approver->value),
         ];

@@ -127,10 +127,12 @@
                     {{ ux_icon('tabler:x', {width: 18, height: 18}) }}
                     {{ "quote.view.toolbar.decline"|trans }}
                 </a>
+                {% if is_granted('MANAGE_BILLING') %}
                 <a href="{{ path('_transition_quote', {'action' : 'accept', 'id' : quote.id}) }}" class="btn btn-success btn-hero">
                     {{ ux_icon('tabler:check', {width: 18, height: 18}) }}
                     {{ "quote.view.toolbar.accept"|trans }}
                 </a>
+                {% endif %}
                 {% if gated %}
                     {{ send_gate.hint('quote.send.verify_hint') }}
                     <button type="button" class="btn btn-primary btn-hero" disabled aria-describedby="send-gated-hint">

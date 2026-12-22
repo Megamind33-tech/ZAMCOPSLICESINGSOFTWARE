@@ -33,10 +33,12 @@
                 </div>
                 <p class="empty-subtitle text-secondary">{{ 'dashboard.activity.no_activity'|trans }}</p>
                 <div class="empty-action">
+                    {% if is_granted('MANAGE_BILLING') %}
                     <a href="{{ path('_invoices_create') }}" class="btn btn-primary btn-sm">
                         {{ ux_icon('tabler:plus', {width: 16, height: 16}) }}
                         {{ 'dashboard.actions.create_invoice'|trans }}
                     </a>
+                    {% endif %}
                 </div>
             </div>
         {% else %}

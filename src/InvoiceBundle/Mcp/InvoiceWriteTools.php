@@ -120,7 +120,7 @@ final readonly class InvoiceWriteTools
         array $invoice_taxes = [],
         ?string $payment_terms = null,
     ): InvoiceOutput {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         if ($due !== null && $payment_terms !== null && $payment_terms !== PaymentTerms::Custom->value) {
             throw new ToolCallException(sprintf('payment_terms "%s" sets the due date itself. Omit due, or pass payment_terms "custom" to set it yourself.', $payment_terms));
@@ -219,7 +219,7 @@ final readonly class InvoiceWriteTools
     #[McpOutput(InvoiceOutput::class)]
     public function applyInvoiceTransition(string $invoice_id, string $transition): InvoiceOutput
     {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         $invoice = $this->invoiceRepository->find(UlidParser::parse($invoice_id, 'invoice_id'));
 
@@ -252,7 +252,7 @@ final readonly class InvoiceWriteTools
     #[McpOutput(RecurringInvoiceOutput::class)]
     public function applyRecurringTransition(string $recurring_id, string $transition): RecurringInvoiceOutput
     {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         $recurring = $this->recurringInvoiceRepository->find(UlidParser::parse($recurring_id, 'recurring_id'));
 
@@ -284,7 +284,7 @@ final readonly class InvoiceWriteTools
     #[McpOutput(InvoiceOutput::class)]
     public function cloneInvoice(string $invoice_id): InvoiceOutput
     {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         $invoice = $this->invoiceRepository->find(UlidParser::parse($invoice_id, 'invoice_id'));
 
@@ -309,7 +309,7 @@ final readonly class InvoiceWriteTools
     #[McpOutput(ReminderSentOutput::class)]
     public function sendInvoiceReminder(string $invoice_id): ReminderSentOutput
     {
-        $this->scopeGuard->require(McpScope::Write);
+        $this->scopeGuard->requireBilling();
 
         $invoice = $this->invoiceRepository->find(UlidParser::parse($invoice_id, 'invoice_id'));
 

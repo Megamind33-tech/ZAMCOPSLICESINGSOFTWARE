@@ -18,6 +18,7 @@ use SolidInvoice\ClientBundle\Entity\Contact;
 use SolidInvoice\ClientBundle\Enum\ClientStatus;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
 use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
+use SolidInvoice\SettingsBundle\SystemConfig;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -27,6 +28,7 @@ final readonly class Index
         private ClientRepository $clientRepository,
         private InvoiceRepository $invoiceRepository,
         private EntityManagerInterface $entityManager,
+        private SystemConfig $config,
     ) {
     }
 
@@ -53,7 +55,7 @@ final readonly class Index
         $totalContacts = $this->entityManager->getRepository(Contact::class)->count([]);
 
         // Get outstanding amounts by currency
-        $totalOutstanding = $this->invoiceRepository->getTotalOutstandingByCurrency();
+        $totalOutstanding = $this->invoiceRepository->getTotalOutstandingByCurrency($this->config->getCurrency()->getCode());
 
         return [
             'isArchived' => $isArchived,

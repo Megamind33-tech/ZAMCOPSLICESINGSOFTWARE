@@ -87,6 +87,7 @@ final class TranslationCatalogTest extends TestCase
             'licence.payment.',
             'licence.question.',
             'licence.rate.',
+            'licence.reversal.',
             'licence.role.',
             'licence.role_help.',
             'licence.template.fact.',

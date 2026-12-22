@@ -16,6 +16,7 @@ namespace SolidInvoice\InvoiceBundle\Menu;
 use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
 use SolidInvoice\CoreBundle\Icon;
+use SolidInvoice\CoreBundle\Security\BillingVoter;
 use SolidWorx\Platform\PlatformBundle\Attributes\Menu\MenuBuilder;
 
 final class InvoiceMenu
@@ -45,6 +46,7 @@ final class InvoiceMenu
                 'route' => '_invoices_create',
                 'extras' => [
                     'icon' => Icon::INVOICE_ADD,
+                    'role' => BillingVoter::MANAGE,
                 ],
             ],
         );

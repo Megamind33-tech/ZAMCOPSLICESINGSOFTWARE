@@ -32,6 +32,10 @@ final class InvoiceGrid extends BaseInvoiceGrid
     {
         yield from parent::batchActions();
 
+        if (! $this->canManageBilling()) {
+            return;
+        }
+
         yield BatchAction::new('action.archive')
             ->icon('trash')
             ->color('warning')
@@ -59,7 +63,7 @@ final class InvoiceGrid extends BaseInvoiceGrid
 
     public function getCreateRoute(): ?string
     {
-        return '_invoices_create';
+        return $this->canManageBilling() ? '_invoices_create' : null;
     }
 
     #[Override]

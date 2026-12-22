@@ -11,8 +11,11 @@ declare(strict_types=1);
  * with this source code in the file LICENSE.
  */
 
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\LicensingBundle\Action\AdvanceApplication;
+use SolidInvoice\LicensingBundle\Action\AdvancePayment;
 use SolidInvoice\LicensingBundle\Action\ConfirmPayment;
+use SolidInvoice\LicensingBundle\Action\DecideReversal;
 use SolidInvoice\LicensingBundle\Action\DownloadDocument;
 use SolidInvoice\LicensingBundle\Action\EditLicenceType;
 use SolidInvoice\LicensingBundle\Action\EditTemplate;
@@ -21,6 +24,7 @@ use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
 use SolidInvoice\LicensingBundle\Action\OpenDocument;
+use SolidInvoice\LicensingBundle\Action\RecordPayment;
 use SolidInvoice\LicensingBundle\Action\RevokeLicence;
 use SolidInvoice\LicensingBundle\Action\ServeFont;
 use SolidInvoice\LicensingBundle\Action\SetPriceIndex;
@@ -103,8 +107,31 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_payments', '/licensing/payments')
         ->controller(ListRecords::class)
-        ->defaults(['grid' => 'licensing_payments_grid', 'title' => 'licence.menu.payments', 'intro' => 'licence.intro.payments'])
+        ->defaults(['grid' => 'licensing_payments_grid', 'title' => 'licence.menu.payments', 'intro' => 'licence.intro.payments', 'create' => '_licensing_payment_new', 'createRole' => StaffRole::Finance->value, 'createLabel' => 'licence.record_payment.title'])
         ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_payment_new', '/licensing/payments/new')
+        ->controller(RecordPayment::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_payment_step', '/licensing/payments/{id}/{step}')
+        ->controller(AdvancePayment::class)
+        ->requirements(['step' => 'allocate|receipt|reverse'])
+        ->methods([Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_reversals', '/licensing/reversals')
+        ->controller(ListRecords::class)
+        ->defaults(['grid' => 'licensing_reversals_grid', 'title' => 'licence.menu.reversals', 'intro' => 'licence.intro.reversals'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_reversal_decide', '/licensing/reversals/{id}/{decision}')
+        ->controller(DecideReversal::class)
+        ->requirements(['decision' => 'approve|refuse'])
+        ->methods([Request::METHOD_POST]);
 
     $routingConfigurator
         ->add('_licensing_payment_view', '/licensing/payments/{id}')

@@ -17,6 +17,7 @@ use Knp\Menu\ItemInterface;
 use SolidInvoice\CoreBundle\Enum\Menu\MenuPriority;
 use SolidInvoice\CoreBundle\Feature\UpgradePromptProvider;
 use SolidInvoice\CoreBundle\Icon;
+use SolidInvoice\CoreBundle\Security\BillingVoter;
 use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidWorx\Platform\PlatformBundle\Attributes\Menu\MenuBuilder;
 use SolidWorx\Platform\PlatformBundle\Feature\FeatureGate;
@@ -60,6 +61,7 @@ final readonly class RecurringInvoiceMenu
             [
                 'extras' => [
                     'icon' => Icon::RECURRING_INVOICE_ADD,
+                    'role' => BillingVoter::MANAGE,
                 ],
                 'route' => '_invoices_create_recurring',
             ],

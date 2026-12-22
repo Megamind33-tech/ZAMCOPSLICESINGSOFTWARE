@@ -18,7 +18,8 @@
         <h1 class="page-title">{{ (recurring ? "invoice.list.recurring_title" : "invoice.list.title")|trans }}</h1>
     </div>
     <div class="col-auto ms-auto d-print-none">
-        {% if recurring %}
+        {% if not is_granted('MANAGE_BILLING') %}
+        {% elseif recurring %}
             <a class="btn btn-primary" href="{{ path("_invoices_create_recurring") }}">
                 {{ ux_icon('tabler:plus', {width: 18, height: 18}) }}
                 {{ "invoice.action.create_recurring"|trans }}

@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace SolidInvoice\McpBundle\Mcp;
 
 use Mcp\Exception\ToolCallException;
+use SolidInvoice\CoreBundle\Security\BillingVoter;
 use SolidInvoice\McpBundle\Security\McpScope;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * Enforces that the current MCP request carries the required OAuth scope.
@@ -24,7 +26,20 @@ final readonly class McpScopeGuard
 {
     public function __construct(
         private McpSecurityContext $context,
+        private AuthorizationCheckerInterface $authorization,
     ) {
+    }
+
+    /**
+     * @throws ToolCallException unless this person may change invoices and payments
+     */
+    public function requireBilling(): void
+    {
+        $this->require(McpScope::Write);
+
+        if (! $this->authorization->isGranted(BillingVoter::MANAGE)) {
+            throw new ToolCallException('Only staff with the Finance role can change invoices and payments.');
+        }
     }
 
     /**

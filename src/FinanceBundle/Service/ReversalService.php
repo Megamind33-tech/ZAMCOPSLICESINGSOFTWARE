@@ -23,7 +23,11 @@ use SolidInvoice\FinanceBundle\Entity\PaymentAllocation;
 use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\FinanceBundle\Entity\Reversal;
 use SolidInvoice\FinanceBundle\Exception\FinanceException;
+use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\PaymentBundle\Entity\Payment;
+use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
+use SolidInvoice\PaymentBundle\Exception\PaymentConflictException;
+use SolidInvoice\PaymentBundle\Manager\ManualPaymentManager;
 use function sprintf;
 use function trim;
 
@@ -40,6 +44,7 @@ final readonly class ReversalService
         private AllocationLedger $ledger,
         private InvoiceSettlement $settlement,
         private CreditRepository $creditRepository,
+        private ManualPaymentManager $payments,
         private SeparationOfDuties $separationOfDuties,
         private AuditTrail $audit,
         private ClockInterface $clock,
@@ -48,7 +53,7 @@ final readonly class ReversalService
     }
 
     /**
-     * @param PaymentAllocation|null $allocation the allocation to reverse, or null to reverse unallocated credit
+     * @param PaymentAllocation|null $allocation the allocation to reverse, or null to reverse what is not allocated: credit, or the whole of a payment recorded on an invoice
      */
     public function reverse(Payment $payment, ?PaymentAllocation $allocation, BigInteger $amount, string $reason, Actor $requestedBy, Actor $approvedBy, string $idempotencyKey): Reversal
     {
@@ -91,10 +96,16 @@ final readonly class ReversalService
 
             if ($allocation instanceof PaymentAllocation) {
                 $this->settlement->refresh($allocation->getInvoice());
+            } elseif ($payment->getInvoice() instanceof Invoice && $payment->getStatus() === PaymentStatus::Captured) {
+                $this->takeOffInvoice($payment);
             } else {
-                $client = $payment->getClient();
-                \assert($client !== null);
-                $this->creditRepository->deductCredit($client, $amount);
+                $this->takeFromCredit($payment, $amount);
+            }
+
+            // Nothing of it is left, so it no longer counts as money received.
+            if ($this->ledger->held($payment)->isZero()) {
+                $payment->setStatus(PaymentStatus::Refunded);
+                $this->entityManager->flush();
             }
 
             $this->audit->record('payment.reversed', 'payment', (string) $payment->getId(), $approvedBy, [
@@ -113,10 +124,6 @@ final readonly class ReversalService
     {
         if (! $this->entityManager->getRepository(PaymentVerification::class)->findOneBy(['payment' => $payment]) instanceof PaymentVerification) {
             throw FinanceException::because('Only a verified payment can be reversed.');
-        }
-
-        if ($payment->getInvoice() !== null) {
-            throw FinanceException::because('A payment recorded directly against an invoice is reversed with the upstream void action.');
         }
 
         if (trim($reason) === '') {
@@ -140,5 +147,31 @@ final readonly class ReversalService
         if ($amount->isGreaterThan($available)) {
             throw FinanceException::because(sprintf('Only %s can still be reversed, so %s is too much.', $available, $amount));
         }
+
+        if ($payment->getInvoice() instanceof Invoice && ! $amount->isEqualTo($available)) {
+            throw FinanceException::because('A payment recorded on an invoice is reversed as a whole. Record the correct one again afterwards.');
+        }
+    }
+
+    private function takeOffInvoice(Payment $payment): void
+    {
+        try {
+            $this->payments->refund($payment);
+        } catch (PaymentConflictException $e) {
+            throw FinanceException::because($e->getMessage());
+        }
+    }
+
+    private function takeFromCredit(Payment $payment, BigInteger $amount): void
+    {
+        $client = $payment->getClient();
+        \assert($client !== null);
+        $this->entityManager->refresh($client->getCredit(), LockMode::PESSIMISTIC_WRITE);
+
+        if ($client->getCredit()->getValue()->isLessThan($amount)) {
+            throw FinanceException::because('The client has already used this money as credit, so it cannot be reversed.');
+        }
+
+        $this->creditRepository->deductCredit($client, $amount);
     }
 }

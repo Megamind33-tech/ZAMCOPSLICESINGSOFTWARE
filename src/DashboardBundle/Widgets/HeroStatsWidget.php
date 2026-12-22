@@ -47,13 +47,15 @@ final readonly class HeroStatsWidget implements WidgetInterface
         /** @var PaymentRepository $paymentRepository */
         $paymentRepository = $this->manager->getRepository(Payment::class);
 
+        $defaultCurrency = $this->defaultCurrency();
+
         return [
-            'totalOutstanding' => $invoiceRepository->getTotalOutstandingByCurrency(),
+            'totalOutstanding' => $invoiceRepository->getTotalOutstandingByCurrency($defaultCurrency),
             'overdueCount' => $invoiceRepository->getCountByStatus(InvoiceStatus::Overdue),
-            'overdueAmount' => $invoiceRepository->getOverdueAmountByCurrency(),
+            'overdueAmount' => $invoiceRepository->getOverdueAmountByCurrency($defaultCurrency),
             'paymentsThisMonth' => $paymentRepository->getPaymentsThisMonth(),
             'totalRevenue' => $paymentRepository->getTotalIncome(),
-            'defaultCurrency' => $this->defaultCurrency(),
+            'defaultCurrency' => $defaultCurrency,
         ];
     }
 

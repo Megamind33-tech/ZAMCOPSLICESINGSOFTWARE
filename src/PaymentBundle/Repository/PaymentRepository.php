@@ -75,7 +75,7 @@ class PaymentRepository extends EntityRepository
             }
         }
 
-        return $results;
+        return $this->withoutReversals($results);
     }
 
     /**
@@ -358,7 +358,9 @@ class PaymentRepository extends EntityRepository
             return BigInteger::zero();
         }
 
-        return BigInteger::of($result[0]['total']);
+        $currency = (string) $result[0]['currencyCode'];
+
+        return $this->withoutReversals([$currency => BigInteger::of($result[0]['total'])], $client)[$currency];
     }
 
     /**
@@ -371,7 +373,7 @@ class PaymentRepository extends EntityRepository
     {
         $qb = $this->createQueryBuilder('p');
 
-        $qb->select('p.totalAmount', 'p.created', 'p.currencyCode')
+        $qb->select('p.totalAmount', 'p.created', 'p.currencyCode', sprintf('(SELECT COALESCE(SUM(r.amount), 0) FROM %s r WHERE r.payment = p) AS reversed', Reversal::class))
             ->where('p.created >= :date')
             ->andWhere('p.status = :status')
             ->setParameter('date', new DateTime(sprintf('-%d months', $months)))
@@ -399,7 +401,7 @@ class PaymentRepository extends EntityRepository
 
             $results[$month][$currency] ??= BigInteger::zero();
 
-            $results[$month][$currency] = $results[$month][$currency]->plus(BigNumber::of($result['totalAmount']));
+            $results[$month][$currency] = $results[$month][$currency]->plus(BigNumber::of($result['totalAmount']))->minus(BigNumber::of($result['reversed']));
         }
 
         return $results;
@@ -434,6 +436,41 @@ class PaymentRepository extends EntityRepository
             }
         }
 
-        return $results;
+        return $this->withoutReversals($results, from: $startOfMonth, until: $endOfMonth);
+    }
+
+    /**
+     * Takes off what was reversed of payments that are still held in part. A payment reversed as a
+     * whole is Refunded, so it is not counted to begin with.
+     *
+     * @param array<string, BigInteger> $totals
+     *
+     * @return array<string, BigInteger>
+     */
+    private function withoutReversals(array $totals, ?Client $client = null, ?DateTimeInterface $from = null, ?DateTimeInterface $until = null): array
+    {
+        $qb = $this->getEntityManager()->createQueryBuilder()
+            ->select('SUM(r.amount) as total', 'p.currencyCode')
+            ->from(Reversal::class, 'r')
+            ->join('r.payment', 'p')
+            ->where('p.status = :status')
+            ->groupBy('p.currencyCode')
+            ->setParameter('status', PaymentStatus::Captured->value);
+
+        if ($client instanceof Client) {
+            $qb->andWhere('p.client = :client')->setParameter('client', $client->getId(), UlidType::NAME);
+        }
+
+        if ($from instanceof DateTimeInterface && $until instanceof DateTimeInterface) {
+            $qb->andWhere('p.created >= :start')->andWhere('p.created <= :end')->setParameter('start', $from)->setParameter('end', $until);
+        }
+
+        foreach ($qb->getQuery()->getArrayResult() as $reversed) {
+            if (isset($totals[$reversed['currencyCode']])) {
+                $totals[$reversed['currencyCode']] = $totals[$reversed['currencyCode']]->minus((string) $reversed['total']);
+            }
+        }
+
+        return $totals;
     }
 }
