@@ -40,6 +40,19 @@ affiliate:
         title: 'Earn up to %earnings% a year for every customer you refer'
     prompt:
         not_now: 'Not now'
+bank_transfer:
+    account_name: 'Account name'
+    account_number: 'Account number'
+    bank: 'Bank'
+    branch_code: 'Branch code'
+    choose: 'How do you want to pay?'
+    how: 'Transfer the money to this account from your bank. We confirm it when it has arrived, and then send your official receipt.'
+    reference: 'Payment reference'
+    reference_help: 'Give this reference with the transfer, so that we know what it is for.'
+    swift: 'SWIFT code'
+    tab: 'Bank transfer'
+    tab_mobile: 'Mobile money'
+    title: 'Pay by bank transfer'
 billing:
     discount: Discount
     due_date: 'Due Date'

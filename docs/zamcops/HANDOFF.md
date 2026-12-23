@@ -245,6 +245,12 @@ and upstream's setup checklist is off the dashboard. A user who is not a member 
 - Notifications arrive at `/lenco/webhook` (`/webhook/...` belongs to Symfony). Only mobile money is built: no cards or
   bank transfer through Lenco. Tested against a stand-in only; try it with Lenco's test system before going live.
 
+### Bank transfer
+- `BankDetails` is the one source of the account clients pay into: the template of the *receipt* (Licensing > Templates).
+  It is on unpaid invoices (PDF, email, web page) and on `/pay/{uuid}?by=bank`, with the invoice number as reference.
+- The page only tells; it records nothing. Finance records and confirms the transfer when the money is in the account.
+- Switching off the payment method `bank_transfer` hides all of it, and also stops staff recording transfers.
+
 ### Company deletion
 Refused (with a message, not an error page) once a company has a confirmed payment or any audit event, because
 upstream's delete would otherwise cascade through payments. See `CompanyRepository::deleteCompany`.

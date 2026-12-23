@@ -23,6 +23,7 @@ use SolidInvoice\FinanceBundle\Lenco\MobileMoney;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Model\Graph;
 use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
+use SolidInvoice\LicensingBundle\Service\BankDetails;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,7 +33,7 @@ use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
  * The page behind the payment link in an invoice email: the client gives a phone number and
- * approves the payment on that phone. Open to anyone who has the link.
+ * approves the payment on that phone, or sees the account for a bank transfer. Open to anyone who has the link.
  */
 final class PayByMobileMoney extends AbstractController
 {
@@ -42,6 +43,7 @@ final class PayByMobileMoney extends AbstractController
         private readonly CompanySelector $companySelector,
         private readonly WorkflowInterface $invoiceStateMachine,
         private readonly MobileMoney $mobileMoney,
+        private readonly BankDetails $bankDetails,
     ) {
     }
 
@@ -58,11 +60,18 @@ final class PayByMobileMoney extends AbstractController
 
         $method = $this->mobileMoney->method();
 
-        if (null === $method || ! $this->invoiceStateMachine->can($invoice, Graph::TRANSITION_PAY)) {
+        $bank = $this->bankDetails->rows();
+
+        if ((null === $method && [] === $bank) || ! $this->invoiceStateMachine->can($invoice, Graph::TRANSITION_PAY)) {
             return $this->redirectToRoute('_view_invoice_external', ['uuid' => $uuid]);
         }
 
         $balance = $invoice->getBalance()->toBigInteger();
+
+        if (null === $method || ([] !== $bank && 'bank' === $request->query->getString('by'))) {
+            return $this->render('@SolidInvoiceFinance/bank.html.twig', ['invoice' => $invoice, 'bank' => $bank, 'choice' => null !== $method]);
+        }
+
         $wanted = $request->query->getInt('amount');
         $form = $this->createForm(MobileMoneyType::class, ['amount' => $wanted > 0 && $balance->isGreaterThan($wanted) ? BigNumber::of($wanted) : $balance]);
         $form->handleRequest($request);
@@ -83,6 +92,7 @@ final class PayByMobileMoney extends AbstractController
         return $this->render('@SolidInvoiceFinance/pay.html.twig', [
             'invoice' => $invoice,
             'form' => $form,
+            'choice' => [] !== $bank,
             'sandbox' => (bool) ($method->getConfig()['sandbox'] ?? false),
         ]);
     }

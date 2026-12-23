@@ -22,6 +22,7 @@ use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\InvoiceBundle\Model\Graph;
 use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
 use SolidInvoice\InvoiceBundle\Test\Factory\InvoiceFactory;
+use SolidInvoice\LicensingBundle\Service\BankDetails;
 use SolidInvoice\PaymentBundle\Action\Prepare;
 use SolidInvoice\PaymentBundle\Repository\PaymentMethodRepository;
 use SolidInvoice\SettingsBundle\SystemConfig;
@@ -59,6 +60,7 @@ final class PrepareTest extends KernelTestCase
             self::getContainer()->get(CompanySelector::class),
             $invoiceRepository,
             self::getContainer()->get(SystemConfig::class),
+            self::getContainer()->get(BankDetails::class),
         );
 
         $action->setDoctrine(self::getContainer()->get('doctrine'));

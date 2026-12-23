@@ -153,6 +153,17 @@
         {{ email.divider('lg') }}
         {{ email.button('invoice.pay_now'|trans([], 'email'), url('_payments_create', {'uuid': invoice.uuid}), 'primary', 'large') }}
     {% endif %}
+    {%- set bank = bank_details() -%}
+    {%- if bank and invoice.status.value not in ['paid', 'cancelled'] %}
+        {{ email.divider('md') }}
+        {{ email.info_row('bank_transfer.title'|trans, '', true) }}
+        {% for label, value in bank %}
+            {{ email.spacer('xs') }}
+            {{ email.info_row(label|trans, value) }}
+        {% endfor %}
+        {{ email.spacer('xs') }}
+        {{ email.info_row('bank_transfer.reference'|trans, invoice.invoiceId, true) }}
+    {%- endif %}
 
     {% block signoff %}{% endblock %}
 

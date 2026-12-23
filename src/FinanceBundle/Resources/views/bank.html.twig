@@ -1,0 +1,40 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# @var invoice \SolidInvoice\InvoiceBundle\Entity\Invoice #}
+{# @var bank array<string, string> #}
+{# @var choice bool #}
+
+{% extends '@SolidInvoiceFinance/layout.html.twig' %}
+
+{% block head_title %}{{ 'bank_transfer.title'|trans }} · {{ company_name() }}{% endblock %}
+
+{% block pay %}
+    {% if choice %}{{ include('@SolidInvoiceFinance/_ways.html.twig', {by: 'bank'}) }}{% endif %}
+    <twig:Ui:Card title="{{ 'bank_transfer.title'|trans }}">
+        <dl class="row mb-4">
+            <dt class="col-5">{{ 'label.invoice'|trans }}</dt>
+            <dd class="col-7"><a href="{{ path('_view_invoice_external', {uuid: invoice.uuid}) }}">{{ invoice.invoiceId }}</a></dd>
+            <dt class="col-5">{{ 'label.client'|trans }}</dt>
+            <dd class="col-7">{{ invoice.client.name }}</dd>
+            <dt class="col-5">{{ 'mobile_money.to_pay'|trans }}</dt>
+            <dd class="col-7 fw-bold">{{ invoice.balance|formatCurrency(invoice.currency) }}</dd>
+        </dl>
+
+        <p>{{ 'bank_transfer.how'|trans }}</p>
+        <dl class="row mb-0">
+            {% for label, value in bank %}
+                <dt class="col-5">{{ label|trans }}</dt>
+                <dd class="col-7">{{ value }}</dd>
+            {% endfor %}
+            <dt class="col-5">{{ 'bank_transfer.reference'|trans }}</dt>
+            <dd class="col-7"><strong>{{ invoice.invoiceId }}</strong><br><span class="text-secondary small">{{ 'bank_transfer.reference_help'|trans }}</span></dd>
+        </dl>
+    </twig:Ui:Card>
+{% endblock pay %}

@@ -282,6 +282,10 @@
             </div>
             {% endif %}
 
+            {% if bank_details() and invoice.status.value not in ['paid', 'cancelled'] %}
+                <div class="card mt-3"><div class="card-body">{{ inv.bank_details(invoice) }}</div></div>
+            {% endif %}
+
             </div>
         </div>
     </div>

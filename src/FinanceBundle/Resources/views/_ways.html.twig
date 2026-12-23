@@ -1,0 +1,25 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# Shown when a client can pay in more than one way. #}
+{# @var by 'mobile'|'bank' #}
+
+<nav class="mb-3" aria-label="{{ 'bank_transfer.choose'|trans }}">
+    <p class="fw-bold text-center mb-2">{{ 'bank_transfer.choose'|trans }}</p>
+    <div class="btn-group w-100">
+        <a class="btn {{ by == 'mobile' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('_mobile_money_pay', {uuid: invoice.uuid}) }}"{% if by == 'mobile' %} aria-current="page"{% endif %}>
+            {{ ux_icon('tabler:device-mobile', {width: 18, height: 18}) }}
+            {{ 'bank_transfer.tab_mobile'|trans }}
+        </a>
+        <a class="btn {{ by == 'bank' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('_mobile_money_pay', {uuid: invoice.uuid, by: 'bank'}) }}"{% if by == 'bank' %} aria-current="page"{% endif %}>
+            {{ ux_icon('tabler:building-bank', {width: 18, height: 18}) }}
+            {{ 'bank_transfer.tab'|trans }}
+        </a>
+    </div>
+</nav>

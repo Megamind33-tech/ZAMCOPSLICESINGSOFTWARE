@@ -26,6 +26,7 @@ use SolidInvoice\CoreBundle\Traits\SaveableTrait;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Model\Graph;
 use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
+use SolidInvoice\LicensingBundle\Service\BankDetails;
 use SolidInvoice\PaymentBundle\Config\ConfigProvider;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
@@ -83,6 +84,7 @@ final class Prepare
         private readonly CompanySelector $companySelector,
         private readonly InvoiceRepository $invoiceRepository,
         private readonly SystemConfig $config,
+        private readonly BankDetails $bankDetails,
     ) {
     }
 
@@ -125,6 +127,15 @@ final class Prepare
 
         $this->companySelector->switchCompany($invoice->getCompany()->getId());
 
+        // A client who follows the payment link goes straight to the page for mobile money and bank transfers.
+        if (! $isAuthenticated && $request->isMethod(Request::METHOD_GET)) {
+            $methods = $this->paymentMethodRepository->getAvailablePaymentMethods(false);
+
+            if ([] === $methods ? [] !== $this->bankDetails->rows() : 1 === count($methods) && self::MOBILE_MONEY === $methods[0]->getFactoryName()) {
+                return new RedirectResponse($this->router->generate('_mobile_money_pay', ['uuid' => $uuid]));
+            }
+        }
+
         if ($this->paymentMethodRepository->getTotalMethodsConfigured($isAuthenticated) < 1) {
             $url = $isAuthenticated
                 ? $this->router->generate('_invoices_view', ['id' => $invoice->getId()])
@@ -136,15 +147,6 @@ final class Prepare
                     yield self::FLASH_DANGER => 'payment.create.exception.no_payment_methods';
                 }
             };
-        }
-
-        // Nothing to choose from: a client who follows the payment link goes straight to mobile money.
-        if (! $isAuthenticated && $request->isMethod(Request::METHOD_GET)) {
-            $methods = $this->paymentMethodRepository->getAvailablePaymentMethods(false);
-
-            if (1 === count($methods) && self::MOBILE_MONEY === $methods[0]->getFactoryName()) {
-                return new RedirectResponse($this->router->generate('_mobile_money_pay', ['uuid' => $uuid]));
-            }
         }
 
         $preferredChoices = $this->paymentMethodRepository->findBy(['gatewayName' => 'credit']);

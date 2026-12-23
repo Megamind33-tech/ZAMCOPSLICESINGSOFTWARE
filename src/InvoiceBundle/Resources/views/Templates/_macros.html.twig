@@ -261,6 +261,19 @@
             </tr>
         </table>
     {% endif %}
+    {{ _self.bank_details(invoice) }}
+{% endmacro %}
+
+{# Where to send a bank transfer. Plain on purpose: it has to fit every template. #}
+{% macro bank_details(invoice) %}
+    {% set bank = bank_details() %}
+    {% if bank and invoice.status.value not in ['paid', 'cancelled'] %}
+        <div style="margin-top: 16px; font-size: 9pt; line-height: 1.5;">
+            <strong>{{ 'bank_transfer.title'|trans }}</strong>
+            {% for label, value in bank %}<br>{{ label|trans }}: {{ value }}{% endfor %}
+            <br>{{ 'bank_transfer.reference'|trans }}: <strong>{{ invoice.invoiceId }}</strong>
+        </div>
+    {% endif %}
 {% endmacro %}
 
 {#

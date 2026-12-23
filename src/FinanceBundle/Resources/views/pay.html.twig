@@ -10,10 +10,12 @@
 {# @var invoice \SolidInvoice\InvoiceBundle\Entity\Invoice #}
 {# @var form \Symfony\Component\Form\FormView #}
 {# @var sandbox bool #}
+{# @var choice bool #}
 
 {% extends '@SolidInvoiceFinance/layout.html.twig' %}
 
 {% block pay %}
+    {% if choice %}{{ include('@SolidInvoiceFinance/_ways.html.twig', {by: 'mobile'}) }}{% endif %}
     <twig:Ui:Card title="{{ 'mobile_money.title'|trans }}">
         {% if sandbox %}
             <twig:Ui:Alert type="warning" icon="tabler:alert-triangle">{{ 'mobile_money.test_mode'|trans }}</twig:Ui:Alert>
