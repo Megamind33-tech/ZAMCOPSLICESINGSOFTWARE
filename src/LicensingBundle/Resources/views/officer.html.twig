@@ -1,0 +1,84 @@
+{#
+ # This file is part of SolidInvoice project.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% set heading = officer ? (officer == 'nobody' ? 'licence.officer.nobody'|trans : names[officer] ?? 'licence.officer.left'|trans) : 'licence.officer.own'|trans %}
+
+{% block title %}{{ heading }}{% endblock title %}
+
+{% block page_title %}
+    <div class="col">
+        <h1 class="page-title">{{ heading }}</h1>
+    </div>
+{% endblock %}
+
+{% block content %}
+    {% if officer %}
+        <p><a href="{{ path('_licensing_officers') }}">{{ 'licence.officer.all'|trans }}</a></p>
+    {% endif %}
+    <p class="text-secondary">{{ 'licence.officer.explain'|trans }}</p>
+
+    {% if group.sums %}
+        <twig:Ui:Card class="card mb-3">
+            {% include '@SolidInvoiceLicensing/_officer_sums.html.twig' %}
+        </twig:Ui:Card>
+    {% endif %}
+
+    {% if group.clients is empty %}
+        <twig:Ui:Card class="card mb-3">
+            <p class="text-secondary mb-0">{{ 'licence.officer.empty'|trans }}</p>
+        </twig:Ui:Card>
+    {% else %}
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ mayGive ? csrf_token('client_officer') }}">
+            <twig:Ui:Card class="card mb-3">
+                <div class="table-responsive">
+                    <table class="table table-vcenter mb-0">
+                        <thead>
+                            <tr>
+                                {% if mayGive %}<th class="w-1"><span class="visually-hidden">{{ 'licence.officer.choose'|trans }}</span></th>{% endif %}
+                                <th>{{ 'label.client'|trans }}</th>
+                                {% for column in ['month', 'total', 'owed'] %}<th class="text-end">{{ ('licence.officer.' ~ column)|trans }}</th>{% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for client in group.clients %}
+                                <tr>
+                                    {% if mayGive %}<td><input class="form-check-input" type="checkbox" name="clients[]" value="{{ client.id }}" aria-label="{{ client.name }}"></td>{% endif %}
+                                    <td><a href="{{ path('_clients_view', {id: client.id}) }}">{{ client.name }}</a></td>
+                                    {% for column in ['month', 'total', 'owed'] %}
+                                        <td class="text-end text-nowrap">{% for currency, sums in client.sums %}{{ sums[column]|formatCurrency(currency) }}{% if not loop.last %}<br>{% endif %}{% else %}-{% endfor %}</td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </twig:Ui:Card>
+
+            {% if mayGive %}
+                <twig:Ui:Card class="card mb-3">
+                    <div class="d-flex flex-wrap align-items-end gap-2">
+                        <div>
+                            <label class="form-label" for="give-to">{{ 'licence.officer.give_to'|trans }}</label>
+                            <select class="form-select" id="give-to" name="officer" required>
+                                <option value="">{{ 'licence.officer.choose_officer'|trans }}</option>
+                                {% for id, name in names|filter((name, id) => id != officer) %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+                                {% if officer != 'nobody' %}<option value="nobody">{{ 'licence.officer.nobody'|trans }}</option>{% endif %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">{{ 'licence.officer.give'|trans }}</button>
+                    </div>
+                </twig:Ui:Card>
+            {% endif %}
+        </form>
+    {% endif %}
+{% endblock %}

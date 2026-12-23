@@ -16,6 +16,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use SolidInvoice\CoreBundle\Doctrine\Filter\ArchivableFilter;
 use SolidInvoice\CoreBundle\Doctrine\Filter\CompanyEnabledFilter;
+use SolidInvoice\CoreBundle\Doctrine\Filter\OwnClientsFilter;
 use SolidInvoice\CoreBundle\Doctrine\Function\ToNumberFunction;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use SolidInvoice\CoreBundle\Doctrine\Type\QuantityType;
@@ -64,6 +65,11 @@ return App::config([
                         ],
                     ],
                     'filters' => [
+                        // Switched on for each request by OwnClients.
+                        'own_clients' => [
+                            'class' => OwnClientsFilter::class,
+                            'enabled' => false,
+                        ],
                         'company_enabled' => [
                             'class' => CompanyEnabledFilter::class,
                             'enabled' => true,

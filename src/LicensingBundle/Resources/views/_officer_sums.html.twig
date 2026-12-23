@@ -1,0 +1,24 @@
+{#
+ # This file is part of SolidInvoice project.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{% for currency, sums in group.sums %}
+    <dl class="row g-3 {{ loop.last ? 'mb-0' : 'mb-3' }}">
+        <div class="col-6 col-lg-3">
+            <dt class="text-secondary fw-normal">{{ 'licence.officer.clients'|trans }}</dt>
+            <dd class="h2 mb-0">{{ group.clients|length }}</dd>
+        </div>
+        {% for column in ['month', 'total', 'owed'] %}
+            <div class="col-6 col-lg-3">
+                <dt class="text-secondary fw-normal">{{ ('licence.officer.' ~ column)|trans }}</dt>
+                <dd class="h2 mb-0 text-nowrap">{{ sums[column]|formatCurrency(currency) }}</dd>
+            </div>
+        {% endfor %}
+    </dl>
+{% endfor %}

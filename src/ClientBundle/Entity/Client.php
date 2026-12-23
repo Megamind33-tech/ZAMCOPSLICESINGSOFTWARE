@@ -103,9 +103,10 @@ use function in_array;
 )]
 #[ORM\Table(name: Client::TABLE_NAME)]
 #[ORM\UniqueConstraint(columns: ['name', 'company_id'])]
+#[ORM\Index(name: 'idx_clients_officer', columns: ['officer_id'])]
 #[ORM\Entity(repositoryClass: ClientRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-#[UniqueEntity('name')]
+#[UniqueEntity('name', repositoryMethod: 'findOfAllOfficers')]
 #[ORM\AssociationOverrides([new ORM\AssociationOverride(name: 'tenant', inversedBy: 'clients')])]
 #[WithinPlanClientLimit]
 class Client implements Stringable, TenantAwareInterface
@@ -168,6 +169,12 @@ class Client implements Stringable, TenantAwareInterface
     private ?string $currencyCode = null;
 
     private Currency $currency;
+
+    /**
+     * The officer who looks after this client. Only an id: a client outlives the user account.
+     */
+    #[ORM\Column(name: 'officer_id', type: UlidType::NAME, nullable: true)]
+    private ?Ulid $officerId = null;
 
     /**
      * Null falls back to the company default.
@@ -269,6 +276,18 @@ class Client implements Stringable, TenantAwareInterface
         $this->taxIdentifiers = new ArrayCollection();
 
         $this->setCredit(new Credit());
+    }
+
+    public function getOfficerId(): ?Ulid
+    {
+        return $this->officerId;
+    }
+
+    public function setOfficerId(?Ulid $officerId): self
+    {
+        $this->officerId = $officerId;
+
+        return $this;
     }
 
     public function getId(): ?Ulid

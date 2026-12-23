@@ -1,0 +1,21 @@
+{#
+ # This file is part of SolidInvoice project.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{% if group %}
+<div class="col-12 mb-4">
+    <twig:Ui:Card>
+        <twig:block name="header">
+            <h3 class="card-title mb-0">{{ 'licence.officer.own'|trans }}</h3>
+            <a class="ms-auto" href="{{ path('_licensing_officers') }}">{{ 'licence.officer.show'|trans }}</a>
+        </twig:block>
+        {% include '@SolidInvoiceLicensing/_officer_sums.html.twig' %}
+    </twig:Ui:Card>
+</div>
+{% endif %}

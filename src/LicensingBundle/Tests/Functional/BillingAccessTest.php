@@ -73,7 +73,7 @@ final class BillingAccessTest extends WebTestCase
     {
         $this->officer = $this->person(StaffRole::Assessor, StaffRole::Issuer, StaffRole::Approver);
         $this->finance = $this->person(StaffRole::Finance);
-        $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'USD', 'name' => 'Mosi Lodge', 'archived' => null]);
+        $this->client = ClientFactory::createOne(['company' => $this->company, 'currencyCode' => 'USD', 'name' => 'Mosi Lodge', 'archived' => null, 'officerId' => $this->officer->getId()]);
         $this->invoice = InvoiceFactory::createOne(['company' => $this->company, 'client' => $this->client, 'status' => InvoiceStatus::Pending, 'due' => new DateTimeImmutable('+30 days'), 'archived' => null]);
 
         $this->tokens = [$this->officer->getEmail() => $this->tokenOf($this->officer), $this->finance->getEmail() => $this->tokenOf($this->finance)];

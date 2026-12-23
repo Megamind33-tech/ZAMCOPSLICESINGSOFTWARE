@@ -15,14 +15,20 @@ namespace SolidInvoice\NotificationBundle\Notification;
 
 use Psr\Log\LoggerInterface;
 use ReflectionObject;
+use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\CoreBundle\Company\CompanySelectorInterface;
 use SolidInvoice\CoreBundle\Entity\Company;
 use SolidInvoice\CoreBundle\Repository\CompanyRepository;
+use SolidInvoice\CoreBundle\Security\OwnClients;
 use SolidInvoice\CoreBundle\Traits\FlashErrorTrait;
+use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\InvoiceBundle\Entity\RecurringInvoice;
 use SolidInvoice\NotificationBundle\Attribute\AsNotification;
 use SolidInvoice\NotificationBundle\Configurator\ConfiguratorInterface;
 use SolidInvoice\NotificationBundle\Exception\InvalidNotificationMessageException;
 use SolidInvoice\NotificationBundle\Repository\UserNotificationRepository;
+use SolidInvoice\PaymentBundle\Entity\Payment;
+use SolidInvoice\QuoteBundle\Entity\Quote;
 use SolidInvoice\UserBundle\Entity\User;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
@@ -53,6 +59,7 @@ class NotificationManager
         private readonly CompanyRepository $companyRepository,
         #[Autowire(param: 'solidworx_platform.security.email_verification.enabled')]
         private readonly bool $emailVerificationEnabled,
+        private readonly ?OwnClients $ownClients = null,
     ) {
     }
 
@@ -126,10 +133,11 @@ class NotificationManager
             $recipients[$user->getId()->toString()] ??= [$user, ['email']];
         }
 
+        $client = $this->client($message);
         $hasTransportFailure = false;
 
         foreach ($recipients as [$user, $channels]) {
-            if ($channels === [] || ! $this->canReceive($user)) {
+            if ($channels === [] || ! $this->canReceive($user) || ($client instanceof Client && $this->ownClients?->looksAfter($user, $client) === false)) {
                 continue;
             }
 
@@ -150,6 +158,26 @@ class NotificationManager
         if ($hasTransportFailure) {
             $this->addFlashError('notification.send_failed');
         }
+    }
+
+    /**
+     * The client a message is about. An officer hears about their own clients only.
+     */
+    private function client(NotificationMessage $message): ?Client
+    {
+        foreach ($message->getParameters() as $subject) {
+            $client = match (true) {
+                $subject instanceof Payment => $subject->getClient() ?? $subject->getInvoice()?->getClient(),
+                $subject instanceof Invoice, $subject instanceof RecurringInvoice, $subject instanceof Quote => $subject->getClient(),
+                default => $subject,
+            };
+
+            if ($client instanceof Client) {
+                return $client;
+            }
+        }
+
+        return null;
     }
 
     /**

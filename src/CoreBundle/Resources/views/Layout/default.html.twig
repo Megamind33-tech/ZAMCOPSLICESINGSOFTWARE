@@ -28,10 +28,12 @@
         {{ ux_icon('tabler:lock', {width: 16, height: 16}) }}
         {{ 'layout.api_keys'|trans }}
     </a>
+    {% if is_granted('VIEW_INCOME') %}
     <a href="{{ path('_export_list') }}" class="dropdown-item">
         {{ ux_icon('tabler:database-export', {width: 16, height: 16}) }}
         {{ 'layout.data_export'|trans }}
     </a>
+    {% endif %}
     <div class="dropdown-divider"></div>
     <twig:Ui:Security:LogoutLink />
 {% endblock user_menu_items %}

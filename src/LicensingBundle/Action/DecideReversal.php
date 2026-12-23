@@ -15,6 +15,7 @@ namespace SolidInvoice\LicensingBundle\Action;
 
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
+use SolidInvoice\CoreBundle\Security\IncomeVoter;
 use SolidInvoice\FinanceBundle\Entity\ReversalRequest;
 use SolidInvoice\FinanceBundle\Service\ReversalDesk;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
@@ -52,6 +53,11 @@ final class DecideReversal extends AbstractController
             'approve' === $decision
                 ? $this->attempt(fn () => $this->desk->approve($reversal, $by), 'licence.flash.reversal_approved')
                 : $this->attempt(fn () => $this->desk->refuse($reversal, $by), 'licence.flash.reversal_refused');
+        }
+
+        // The payment of another officer's client is open to an approver until it is decided.
+        if (! $this->isGranted(IncomeVoter::VIEW)) {
+            return $this->redirectToRoute('_licensing_reversals');
         }
 
         return $this->redirectToRoute('_licensing_payment_view', ['id' => $reversal->getPayment()->getId()?->toBase58()]);

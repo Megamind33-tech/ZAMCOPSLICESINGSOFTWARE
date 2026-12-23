@@ -18,6 +18,7 @@ use SolidInvoice\CoreBundle\Entity\ExportJob;
 use SolidInvoice\CoreBundle\Export\Enum\ExportStatus;
 use SolidInvoice\CoreBundle\Export\Security\Voter\ExportJobVoter;
 use SolidInvoice\CoreBundle\Repository\ExportJobRepository;
+use SolidInvoice\CoreBundle\Security\IncomeVoter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -29,6 +30,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Ulid;
 
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
+#[IsGranted(IncomeVoter::VIEW)]
 final readonly class DownloadExport
 {
     public function __construct(

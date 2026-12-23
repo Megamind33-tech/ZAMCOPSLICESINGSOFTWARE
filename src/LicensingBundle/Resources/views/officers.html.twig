@@ -1,0 +1,61 @@
+{#
+ # This file is part of SolidInvoice project.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% block title %}{{ 'licence.menu.officers'|trans }}{% endblock title %}
+
+{% block page_title %}
+    <div class="col">
+        <h1 class="page-title">{{ 'licence.menu.officers'|trans }}</h1>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <p class="text-secondary">{{ 'licence.officer.explain'|trans }}</p>
+
+    <twig:Ui:Card class="card mb-3">
+        <div class="table-responsive">
+            <table class="table table-vcenter mb-0">
+                <thead>
+                    <tr>
+                        <th>{{ 'licence.officer.officer'|trans }}</th>
+                        <th class="text-end">{{ 'licence.officer.clients'|trans }}</th>
+                        {% for column in ['month', 'total', 'owed'] %}<th class="text-end">{{ ('licence.officer.' ~ column)|trans }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for id, group in groups %}
+                        <tr>
+                            <td><a href="{{ path('_licensing_officers', {officer: id}) }}">{{ id == 'nobody' ? 'licence.officer.nobody'|trans : names[id] ?? 'licence.officer.left'|trans }}</a></td>
+                            <td class="text-end">{{ group.clients|length }}</td>
+                            {% for column in ['month', 'total', 'owed'] %}
+                                <td class="text-end text-nowrap">{% for currency, sums in group.sums %}{{ sums[column]|formatCurrency(currency) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+                            {% endfor %}
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-secondary">{{ 'licence.officer.empty'|trans }}</td></tr>
+                    {% endfor %}
+                </tbody>
+                {% if totals %}
+                    <tfoot>
+                        <tr class="fw-medium">
+                            <td>{{ 'licence.officer.office'|trans }}</td>
+                            <td class="text-end">{{ groups|reduce((count, group) => count + group.clients|length, 0) }}</td>
+                            {% for column in ['month', 'total', 'owed'] %}
+                                <td class="text-end text-nowrap">{% for currency, sums in totals %}{{ sums[column]|formatCurrency(currency) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+                            {% endfor %}
+                        </tr>
+                    </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </twig:Ui:Card>
+{% endblock %}

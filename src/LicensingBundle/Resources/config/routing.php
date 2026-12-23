@@ -24,6 +24,7 @@ use SolidInvoice\LicensingBundle\Action\IncomeReportPage;
 use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
+use SolidInvoice\LicensingBundle\Action\OfficerPage;
 use SolidInvoice\LicensingBundle\Action\OpenDocument;
 use SolidInvoice\LicensingBundle\Action\RecordPayment;
 use SolidInvoice\LicensingBundle\Action\RevokeLicence;
@@ -191,6 +192,12 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->defaults(['month' => null, 'format' => 'html'])
         ->requirements(['month' => '20\d\d-(0[1-9]|1[0-2])', 'format' => 'html|csv|pdf'])
         ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_officers', '/licensing/officers/{officer}')
+        ->controller(OfficerPage::class)
+        ->defaults(['officer' => null])
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
 
     $routingConfigurator
         ->add('_licensing_staff', '/licensing/staff')

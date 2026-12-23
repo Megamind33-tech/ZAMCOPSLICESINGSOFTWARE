@@ -19,6 +19,7 @@ use SolidInvoice\CoreBundle\Export\Enum\ExportFormat;
 use SolidInvoice\CoreBundle\Export\Message\RequestCompanyExport;
 use SolidInvoice\CoreBundle\Repository\CompanyRepository;
 use SolidInvoice\CoreBundle\Repository\ExportJobRepository;
+use SolidInvoice\CoreBundle\Security\IncomeVoter;
 use SolidInvoice\UserBundle\Entity\User;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,6 +35,7 @@ use Symfony\Component\Uid\Ulid;
 use ValueError;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+#[IsGranted(IncomeVoter::VIEW)]
 final readonly class RequestExport
 {
     public const string CSRF_TOKEN_ID = 'export.request';

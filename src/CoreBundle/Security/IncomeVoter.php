@@ -24,7 +24,8 @@ use function array_any;
 
 /**
  * Who may see what the office earns: the income report, and the totals on the dashboard and above the lists of
- * invoices, payments and clients. The amount of a single invoice or payment is open to all staff.
+ * invoices, payments and clients. They also see the clients of all
+ * officers; see OwnClients.
  *
  * @see \SolidInvoice\LicensingBundle\Tests\Functional\IncomeReportTest
  *
@@ -34,7 +35,7 @@ final class IncomeVoter extends Voter
 {
     public const string VIEW = 'VIEW_INCOME';
 
-    private const array ROLES = [StaffRole::Administrator, StaffRole::GeneralManager, StaffRole::ChiefLicensingOfficer, StaffRole::Finance];
+    public const array ROLES = [StaffRole::Administrator, StaffRole::GeneralManager, StaffRole::ChiefLicensingOfficer, StaffRole::Finance];
 
     public function __construct(
         private readonly AccessDecisionManagerInterface $decisions,

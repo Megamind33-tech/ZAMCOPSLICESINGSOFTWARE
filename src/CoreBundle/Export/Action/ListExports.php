@@ -16,6 +16,7 @@ namespace SolidInvoice\CoreBundle\Export\Action;
 use SolidInvoice\CoreBundle\Entity\ExportJob;
 use SolidInvoice\CoreBundle\Export\Enum\ExportFormat;
 use SolidInvoice\CoreBundle\Repository\ExportJobRepository;
+use SolidInvoice\CoreBundle\Security\IncomeVoter;
 use SolidInvoice\UserBundle\Entity\User;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -23,6 +24,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+#[IsGranted(IncomeVoter::VIEW)]
 final readonly class ListExports
 {
     public function __construct(

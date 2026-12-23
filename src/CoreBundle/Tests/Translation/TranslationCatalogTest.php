@@ -84,6 +84,7 @@ final class TranslationCatalogTest extends TestCase
             'licence.basis.',
             'licence.choice.',
             'licence.designer.',
+            'licence.officer.',
             'licence.payment.',
             'licence.question.',
             'licence.rate.',

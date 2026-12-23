@@ -14,6 +14,7 @@ declare(strict_types=1);
 use SolidInvoice\DashboardBundle\Checklist\ChecklistItemInterface;
 use SolidInvoice\LicensingBundle\SolidInvoiceLicensingBundle;
 use SolidInvoice\LicensingBundle\Widget\LicensingWorkWidget;
+use SolidInvoice\LicensingBundle\Widget\OwnClientsWidget;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -41,4 +42,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services
         ->set(LicensingWorkWidget::class)
         ->tag('dashboard.widget', ['priority' => 250, 'location' => 'top']);
+
+    $services
+        ->set(OwnClientsWidget::class)
+        ->tag('dashboard.widget', ['priority' => 240, 'location' => 'top']);
 };

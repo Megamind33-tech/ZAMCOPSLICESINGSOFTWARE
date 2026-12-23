@@ -14,12 +14,16 @@ declare(strict_types=1);
 namespace SolidInvoice\FinanceBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SolidInvoice\CoreBundle\Doctrine\Filter\OwnClientsFilter;
 use Throwable;
 
 /**
  * Runs a financial operation atomically. Unlike EntityManager::wrapInTransaction, a failed
  * operation (typically a rejected business rule) rolls back but leaves the EntityManager usable,
  * so one bad request in a batch does not take down the rest.
+ *
+ * It works on complete records, also for an officer who only sees their own clients: a balance is never worked out
+ * from a part of them. What somebody may start is checked before.
  */
 final readonly class FinanceTransaction
 {
@@ -41,7 +45,7 @@ final readonly class FinanceTransaction
         $connection->beginTransaction();
 
         try {
-            $result = $operation();
+            $result = OwnClientsFilter::without($this->entityManager, $operation);
             $connection->commit();
 
             return $result;

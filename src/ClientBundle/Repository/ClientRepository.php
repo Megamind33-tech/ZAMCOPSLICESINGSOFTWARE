@@ -20,9 +20,11 @@ use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Enum\ClientStatus;
+use SolidInvoice\CoreBundle\Doctrine\Filter\OwnClientsFilter;
 use SolidInvoice\CoreBundle\Util\ArrayUtil;
 use SolidWorx\Platform\PlatformBundle\Repository\EntityRepository;
 use SortDirection;
+use Symfony\Component\Uid\Ulid;
 
 /**
  * @extends EntityRepository<Client>
@@ -213,13 +215,37 @@ class ClientRepository extends EntityRepository
         }
     }
 
+    public function findIncludingArchived(Ulid $id): ?Client
+    {
+        $filters = $this->getEntityManager()->getFilters();
+        $filters->suspend('archivable');
+
+        try {
+            return $this->find($id);
+        } finally {
+            $filters->restore('archivable');
+        }
+    }
+
+    /**
+     * To tell whether a name is taken: by a client of another officer as well.
+     *
+     * @param array<string, mixed> $criteria
+     *
+     * @return list<Client>
+     */
+    public function findOfAllOfficers(array $criteria): array
+    {
+        return OwnClientsFilter::without($this->getEntityManager(), fn (): array => $this->findBy($criteria));
+    }
+
     public function findOneByNameIncludingArchived(string $name): ?Client
     {
         $filters = $this->getEntityManager()->getFilters();
         $filters->disable('archivable');
 
         try {
-            return $this->findOneBy(['name' => $name]);
+            return $this->findOfAllOfficers(['name' => $name])[0] ?? null;
         } finally {
             $filters->enable('archivable');
         }

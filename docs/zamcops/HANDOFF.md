@@ -144,6 +144,15 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 - The first member of a company becomes administrator (`User::addCompany`); the migration gives it to the company owner,
   or else the longest-standing member. The last administrator cannot be removed. Every change is audited.
 - Roles are checked in the actions, not in `LicensingWorkflow`: any new entry point (API, MCP) must check them too.
+- Own clients (migration `VersionZamcops1_9`, `clients.officer_id`): in office mode everybody without `VIEW_INCOME` sees only
+  the clients they look after and those clients' records. `OwnClients` switches the Doctrine filter `OwnClientsFilter` on
+  for each request, right after the firewall, so pages, lists, exports, API and MCP all follow it. Commands and pages
+  that are open to the public do not. A new entity that belongs to a client must be added to `OwnClientsFilter::RECORDS`.
+- Approvers and issuers also see the clients that wait for their step, and those they decided on or issued for.
+- `FinanceTransaction` and number generation work on complete records (`OwnClientsFilter::without()`).
+- Whoever registers a client looks after them, unless they see all clients. Administrators and the Chief Licensing Officer
+  hand clients over at Licensing > Officers and clients (audited). Collected amounts go with the client.
+- Notifications about a client go to their officer and to those who see all clients.
 - `user_company` is not covered by the tenant filter. Always name the company, as `StaffRoles` does.
 
 ### Who may change invoices and payments
@@ -186,7 +195,7 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
 - `Report/IncomeReport` works it out, a year at a time; `IncomeReportFile` makes the spreadsheet (CSV) and the PDF. `IncomeVoter` says
   who sees it: Administrator, General Manager, Chief Licensing Officer and Finance.
   The same people alone see the office's totals on the dashboard, above the lists of invoices, payments and clients
-  (`is_granted('VIEW_INCOME')`) and through MCP (`McpScopeGuard::requireIncome()`). Single amounts are open to all staff.
+  (`is_granted('VIEW_INCOME')`) and through MCP (`McpScopeGuard::requireIncome()`). Only they can export all data.
 - Money counts when it was **confirmed** and a reversal when it was **approved**, so the income of a past month never changes.
   Invoices count by the date on them, unless they are drafts or cancelled: cancelling one does lower an earlier month.
 - Payments from client credit are left out: that money counted when it came in. The dashboard's figures are upstream's, and

@@ -17,6 +17,7 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use SolidInvoice\CoreBundle\Doctrine\Filter\OwnClientsFilter;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use function assert;
 
@@ -67,7 +68,7 @@ final readonly class AutoIncrementIdGenerator implements IdGeneratorInterface
                 );
             }
 
-            $lastId = $this->registry
+            $lastId = OwnClientsFilter::without($em, fn (): mixed => $this->registry
                 ->getRepository($entity::class)
                 ->createQueryBuilder('e')
                 ->select(sprintf('MAX(ABS(TO_NUMBER(%s)))', $field))
@@ -75,7 +76,7 @@ final readonly class AutoIncrementIdGenerator implements IdGeneratorInterface
                 // as 0), and an unnumbered document has one.
                 ->where(sprintf("%s <> ''", $field))
                 ->getQuery()
-                ->getSingleScalarResult();
+                ->getSingleScalarResult());
         } catch (NonUniqueResultException | NoResultException) {
             $lastId = 0;
         } finally {
