@@ -98,6 +98,7 @@ final class TariffAnswersType extends AbstractType
     {
         $options = [
             'label' => 'licence.question.' . $question->key,
+            'help' => 'discount' === $question->key ? 'licence.question.discount_help' : null,
             'label_translation_parameters' => ['%unit%' => $type->getUnitLabel()],
             'constraints' => [new Assert\NotNull(message: 'licence.answer.required')],
         ];

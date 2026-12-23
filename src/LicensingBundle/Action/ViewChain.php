@@ -21,9 +21,12 @@ use SolidInvoice\LicensingBundle\Form\Type\ChainType;
 use SolidInvoice\LicensingBundle\Form\Type\ShopType;
 use SolidInvoice\LicensingBundle\Service\Chains;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
+use SolidInvoice\LicensingBundle\Service\ShopSheet;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -40,6 +43,7 @@ final class ViewChain extends AbstractController
 
     public function __construct(
         private readonly Chains $chains,
+        private readonly ShopSheet $sheet,
         private readonly CurrentActor $actor,
         private readonly FormFactoryInterface $forms,
     ) {
@@ -56,7 +60,12 @@ final class ViewChain extends AbstractController
         $existing = $this->forms->createNamedBuilder('existing', FormType::class)
             ->add('client', ClientAutocompleteType::class, ['label' => 'label.client', 'constraints' => new Assert\NotNull()])
             ->getForm();
+        $upload = $this->forms->createNamedBuilder('shops', FormType::class)
+            // The type is only a guess from the first bytes. Whether it can be read shows soon enough.
+            ->add('file', FileType::class, ['label' => 'licence.chain.upload.file', 'attr' => ['accept' => '.xlsx'], 'constraints' => [new Assert\NotNull(), new Assert\File(maxSize: '2M', extensions: ['xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream']], extensionsMessage: 'licence.chain.not_excel')]])
+            ->getForm();
         $by = $this->actor->get();
+        $problems = [];
 
         foreach ([$shop, $billing, $existing] as $form) {
             $form->handleRequest($request);
@@ -78,6 +87,20 @@ final class ViewChain extends AbstractController
             }
         }
 
+        $upload->handleRequest($request);
+
+        if ($upload->isSubmitted() && $upload->isValid()) {
+            $file = $upload->get('file')->getData();
+            $result = $this->sheet->import($client, $file instanceof UploadedFile ? $file->getPathname() : '', $by);
+            $problems = $result['problems'];
+
+            if ([] === $problems) {
+                $this->addFlash('success', $this->translator->trans('licence.flash.shops_uploaded', ['%added%' => $result['added'], '%known%' => $result['known']]));
+
+                return $this->redirectToRoute('_licensing_chain_view', ['id' => $client->getId()]);
+            }
+        }
+
         $rows = $this->chains->overview($client);
 
         return $this->render('@SolidInvoiceLicensing/chain.html.twig', [
@@ -87,6 +110,8 @@ final class ViewChain extends AbstractController
             'shop' => $shop,
             'billing' => $billing,
             'existing' => $existing,
-        ]);
+            'upload' => $upload,
+            'problems' => $problems,
+        ], [] === $problems ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

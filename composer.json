@@ -59,6 +59,7 @@
         "nelmio/cors-bundle": "^2.6",
         "nesbot/carbon": "^3.13",
         "nyholm/psr7": "^1.8",
+        "openspout/openspout": "^5.16",
         "pagerfanta/doctrine-orm-adapter": "^4.8",
         "pagerfanta/twig": "^4.8",
         "payum/authorize-net-aim": "^1.7",

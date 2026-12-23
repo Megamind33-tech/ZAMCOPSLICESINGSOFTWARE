@@ -133,6 +133,26 @@
             </twig:Ui:Card>
         </div>
         <div class="col-lg-5">
+            <twig:Ui:Card title="{{ 'licence.chain.upload.title'|trans }}" class="card mb-3">
+                <ol class="ps-3">
+                    <li><a href="{{ path('_licensing_shop_template') }}">{{ 'licence.chain.upload.template'|trans }}</a></li>
+                    <li>{{ 'licence.chain.upload.fill'|trans }}</li>
+                    <li>{{ 'licence.chain.upload.send'|trans }}</li>
+                </ol>
+                {% if problems is not empty %}
+                    <twig:Ui:Alert type="danger">
+                        <div>{{ 'licence.chain.upload.nothing_added'|trans }}</div>
+                        <ul class="mb-0 ps-3">
+                            {% for problem in problems|slice(0, 20) %}<li>{{ problem }}</li>{% endfor %}
+                            {% if problems|length > 20 %}<li>{{ 'licence.chain.upload.more'|trans({'%count%': problems|length - 20}) }}</li>{% endif %}
+                        </ul>
+                    </twig:Ui:Alert>
+                {% endif %}
+                {{ form_start(upload) }}
+                {{ form_rest(upload) }}
+                <button type="submit" class="btn btn-outline-primary">{{ 'licence.chain.upload.submit'|trans }}</button>
+                {{ form_end(upload) }}
+            </twig:Ui:Card>
             <twig:Ui:Card title="{{ 'licence.chain.billing.label'|trans }}" class="card mb-3">
                 {{ form_start(billing) }}
                 {{ form_widget(billing.billing) }}

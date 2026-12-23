@@ -49,6 +49,7 @@ final readonly class TariffCalculator
 
     /**
      * Whether a shop belongs to a chain, which has a higher minimum fee, is known and not a matter of opinion.
+     * A chain pays the full fee of each of its shops, without a discount (owner's decision).
      *
      * @param array<array-key, mixed> $answers
      *
@@ -56,7 +57,11 @@ final readonly class TariffCalculator
      */
     public static function withChain(?Client $client, LicenceType $type, array $answers): array
     {
-        return Tariff::Shops === $type->getTariff() && true === $client?->isPartOfChain() ? ['chain_store' => true] + $answers : $answers;
+        if (true !== $client?->isPartOfChain()) {
+            return $answers;
+        }
+
+        return ['discount' => false, ...(Tariff::Shops === $type->getTariff() ? ['chain_store' => true] : [])] + $answers;
     }
 
     /**

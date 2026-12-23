@@ -33,6 +33,7 @@ use SolidInvoice\LicensingBundle\Action\RecordPayment;
 use SolidInvoice\LicensingBundle\Action\RevokeLicence;
 use SolidInvoice\LicensingBundle\Action\ServeFont;
 use SolidInvoice\LicensingBundle\Action\SetPriceIndex;
+use SolidInvoice\LicensingBundle\Action\ShopTemplate;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewChain;
@@ -112,6 +113,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_licensing_chains', '/licensing/chains')
         ->controller(ListChains::class)
         ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_shop_template', '/licensing/chains/shops.xlsx')
+        ->controller(ShopTemplate::class)
+        ->methods([Request::METHOD_GET]);
 
     $routingConfigurator
         ->add('_licensing_chain_view', '/licensing/chains/{id}')

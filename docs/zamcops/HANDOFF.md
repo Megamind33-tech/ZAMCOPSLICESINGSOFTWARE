@@ -253,7 +253,11 @@ and upstream's setup checklist is off the dashboard. A user who is not a member 
   use `findBy(['invoice' => ...])`, and distinct rows in reports. When it is paid in full, each shop gets its own licence, sent
   to the manager and to the head office. A part payment releases none of them. The receipt goes to the head office.
 - `ChainBilling::Separately`: each shop gets its own invoice, receipt and licence, sent to its manager only.
-- The tariff question whether a shop is part of a chain is answered by the system for chains and their shops.
+- The tariff question whether a shop is part of a chain is answered by the system for chains and their shops. A chain pays the
+  full fee of each shop: no lower price for paying together and never the 5% discount (owner's decision,
+  `TariffCalculator::withChain()`).
+- `ShopSheet` reads the shops of a chain from an Excel file (openspout, MIT), at most 200 a file. It adds all of them or, when
+  a row is wrong, none. Shops of the chain that exist already are skipped, never changed. Its columns are the fields of `ShopType`.
 - With `Together`, the shops have the officer of the chain (`ClientOfficers`). A shop that left the chain can have an invoice its
   officer may not see: use `LicenceApplicationRepository::findVisibleInvoice()` on pages.
 

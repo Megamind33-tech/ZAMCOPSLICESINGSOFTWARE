@@ -60,6 +60,7 @@ licence:
         required: 'Please answer this.'
     chain:
         mobile_invalid: 'This is not a complete mobile number.'
+        not_excel: 'Choose an Excel workbook (.xlsx).'
     fee:
         negative: 'A fee cannot be negative.'
 mobile_money:

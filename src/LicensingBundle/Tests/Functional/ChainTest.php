@@ -16,6 +16,8 @@ namespace SolidInvoice\LicensingBundle\Tests\Functional;
 use Brick\Math\BigInteger;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use PHPUnit\Framework\Attributes\Group;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Enum\ChainBilling;
@@ -55,14 +57,23 @@ use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Test\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Zenstruck\Mailer\Test\InteractsWithMailer;
 use Zenstruck\Mailer\Test\TestEmail;
+use function array_fill;
 use function array_map;
 use function array_values;
+use function count;
+use function file_put_contents;
+use function is_string;
 use function iterator_to_array;
 use function sort;
+use function sys_get_temp_dir;
+use function unlink;
 
 /**
  * Chains of shops, whose head office pays for all of them at once or which leave it to each shop.
@@ -196,6 +207,63 @@ final class ChainTest extends WebTestCase
         self::assertFalse($this->workflow()->apply($this->client('Corner Shop', 'corner@example.com'), $type, $answers, $this->clerk)->getAnswers()['chain_store']);
     }
 
+    public function testAChainGetsNoDiscount(): void
+    {
+        $this->pays(ChainBilling::Together);
+        $kitwe = $this->approved($this->shop('Kitwe'), 100_000, ['discount' => true]);
+        self::assertFalse($kitwe->getAnswers()['discount']);
+        $this->approved($this->client('Corner Shop', 'corner@example.com'), 95_000, ['discount' => true]);
+    }
+
+    public function testManyShopsAreAddedFromAnExcelFile(): void
+    {
+        $this->pays(ChainBilling::Together);
+        $this->shop('Kitwe');
+        $this->browser->loginUser($this->person('Finance', StaffRole::Finance));
+        $this->browser->request('GET', '/licensing/chains/shops.xlsx');
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=shops.xlsx');
+        $response = $this->browser->getResponse();
+        self::assertInstanceOf(BinaryFileResponse::class, $response);
+
+        // Excel stores a mobile number as a number, and without its first zero.
+        $head = ['Name of the shop', 'Street or shopping centre', 'Town', "Manager's first name", "Manager's last name", "Manager's email", "Manager's mobile number"];
+        $kitwe = ['Kwacha Stores KITWE', '', '', 'Somebody', 'Else', 'else@kwacha.example', ''];
+        $ndola = ['Kwacha Stores Ndola', 'Broadway', 'Ndola', 'Ruth', 'Zulu', 'ruth@kwacha.example', 977_123_456];
+        $solwezi = ['Kwacha Stores Solwezi', '', 'Solwezi', 'Moses', '', 'moses@kwacha.example', '+260 966 123 456'];
+
+        $this->client('Mosi Lodge', 'mosi@example.com');
+        $this->upload([$head, $ndola, [], ['Kwacha Stores Choma', '', '', '', '', 'nobody', '12'], $ndola, ['Mosi Lodge', '', '', 'A', '', 'a@example.com', '']]);
+        self::assertResponseStatusCodeSame(422);
+        $said = $this->browser->getCrawler()->filter('.page-body .alert')->text();
+
+        foreach (["Row 4: Manager's first name: This value should not be blank", "Row 4: Manager's email: This value is not a valid email", "Row 4: Manager's mobile number: This is not a complete mobile number", 'Row 5: Kwacha Stores Ndola is in row 2 already', 'Row 6: There is already a client called Mosi Lodge'] as $problem) {
+            self::assertStringContainsString($problem, $said);
+        }
+
+        self::assertSame(['Kwacha Stores Kitwe'], $this->shops());
+
+        $before = count($this->mailer()->sentEmails()->all());
+        $this->upload([$head, $kitwe, $ndola, $solwezi]);
+        self::assertResponseRedirects();
+        self::assertCount($before, $this->mailer()->sentEmails()->all(), 'Nobody wants a message for every shop.');
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('.page-body', 'Shops added: 2. Already registered: 1.');
+        self::assertSelectorTextContains('.page-body', 'ruth@kwacha.example');
+        self::assertSame(['Kwacha Stores Kitwe', 'Kwacha Stores Ndola', 'Kwacha Stores Solwezi'], $this->shops());
+        self::assertSame(['+260 966 123 456', '0977123456'], $this->em->getConnection()->fetchFirstColumn('SELECT value FROM custom_field_value ORDER BY value'));
+
+        $this->upload([$head]);
+        self::assertSelectorTextContains('.page-body .alert', 'There are no shops in the file');
+        $this->upload([['Shop', 'Place'], ['Kwacha Stores Mongu', 'Mongu']]);
+        self::assertSelectorTextContains('.page-body .alert', 'The file could not be read');
+        $this->upload([$head, ...array_fill(0, 201, $solwezi)]);
+        self::assertSelectorTextContains('.page-body .alert', 'at most');
+        $this->upload('PK but not a workbook');
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(3, $this->shops());
+    }
+
     public function testStaffRunAChainFromItsPage(): void
     {
         $this->browser->loginUser($this->person('Finance', StaffRole::Finance));
@@ -280,7 +348,7 @@ final class ChainTest extends WebTestCase
         self::assertSame($john->getId()->toBase58(), $kitwe->getOfficerId()->toBase58());
 
         // Whoever approved a shop can still open it once the head office has the invoice.
-        $application = $this->approved($kitwe, 100_000, $grace);
+        $application = $this->approved($kitwe, 100_000, approver: $grace);
         $this->workflow()->invoiceTogether($this->chain, [$application], $this->clerk);
         $chains = self::getContainer()->get(Chains::class);
         $page = '/licensing/applications/' . $application->getId();
@@ -295,6 +363,41 @@ final class ChainTest extends WebTestCase
         $officers->give([(string) $kitwe->getId()?->toBase58()], $mary->getId()->toBase58(), $this->clerk);
         $this->open($mary, $page);
         self::assertSelectorTextContains('.page-body', 'which another officer looks after');
+    }
+
+    /**
+     * @param list<list<int|string>>|string $content
+     */
+    private function upload(array | string $content): void
+    {
+        $path = new Filesystem()->tempnam(sys_get_temp_dir(), 'test', '.xlsx');
+
+        if (is_string($content)) {
+            file_put_contents($path, $content);
+        } else {
+            $writer = new Writer();
+            $writer->openToFile($path);
+            $writer->addRows(array_map(Row::fromValues(...), $content));
+            $writer->close();
+        }
+
+        $this->browser->request('GET', '/licensing/chains/' . $this->chain->getId());
+        $form = $this->browser->getCrawler()->selectButton('Upload shops')->form();
+        $file = $form['shops[file]'];
+        self::assertInstanceOf(FileFormField::class, $file);
+        $file->upload($path);
+        $this->browser->submit($form);
+        unlink($path);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function shops(): array
+    {
+        self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
+
+        return array_map(static fn (Client $shop): string => (string) $shop->getName(), self::getContainer()->get(Chains::class)->shops($this->chain));
     }
 
     private function open(User $user, string $page, int $status = 200): void
@@ -365,11 +468,14 @@ final class ChainTest extends WebTestCase
         return $this->workflow()->apply($client, $this->type, ['units' => 1, 'music_started' => false], $this->clerk);
     }
 
-    private function approved(Client $client, int $fee, ?User $approver = null): LicenceApplication
+    /**
+     * @param array<string, bool> $answers
+     */
+    private function approved(Client $client, int $fee, array $answers = [], ?User $approver = null): LicenceApplication
     {
         $application = $this->apply($client);
         $this->workflow()->submit($application, $this->clerk);
-        $assessment = $this->workflow()->assess($application, ['units' => 1, 'music_started' => false], true, 'Seen', $this->clerk);
+        $assessment = $this->workflow()->assess($application, ['units' => 1, 'music_started' => false] + $answers, true, 'Seen', $this->clerk);
         self::assertSame((string) $fee, (string) $assessment->getTotalFee());
         $this->workflow()->decide($application, true, 'In order', new Actor($approver?->getId()->toBase58() ?? 'u-approver', 'Approver'));
 

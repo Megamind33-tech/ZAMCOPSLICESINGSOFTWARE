@@ -44,6 +44,8 @@ class NotificationManager
 {
     use FlashErrorTrait;
 
+    private bool $quiet = false;
+
     /**
      * @param ServiceLocator<ConfiguratorInterface> $transportConfigurations
      */
@@ -63,8 +65,29 @@ class NotificationManager
     ) {
     }
 
+    /**
+     * For work on many records at once, which would otherwise send everybody a message about each of them.
+     *
+     * @param callable(): void $operation
+     */
+    public function quietly(callable $operation): void
+    {
+        $before = $this->quiet;
+        $this->quiet = true;
+
+        try {
+            $operation();
+        } finally {
+            $this->quiet = $before;
+        }
+    }
+
     public function sendNotification(NotificationMessage $message): void
     {
+        if ($this->quiet) {
+            return;
+        }
+
         $attributes = new ReflectionObject($message)
             ->getAttributes(AsNotification::class);
 
