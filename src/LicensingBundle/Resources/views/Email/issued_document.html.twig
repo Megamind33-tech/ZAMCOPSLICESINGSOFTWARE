@@ -36,8 +36,37 @@
         {% endif %}
     {% endfor %}
 
+    {% set next = document.kind.value == 'licence' ? null : licence_next(document) %}
+    {% if next %}
+        {{ email.divider('md') }}
+        {% apply inky_to_html %}
+            <row>
+                <columns>
+                    <p style="font-weight: 600; color: #1e293b; margin: 0 0 8px 0; Margin: 0 0 8px 0;">{{ 'issued_document.next.title'|trans({}, 'email') }}</p>
+                    <p style="color: #1e293b; font-size: 16px; line-height: 1.5; margin: 0 0 16px 0; Margin: 0 0 16px 0;">{{ ('issued_document.next.' ~ next.step)|trans({}, 'email') }}</p>
+                </columns>
+            </row>
+        {% endapply %}
+        {% if next.step == 'pay' %}
+            {{ email.info_row('issued_document.next.left'|trans({}, 'email'), next.left|formatCurrency(next.invoice.currency), true) }}
+            {% set bank = bank_details() %}
+            {% if bank %}
+                {{ email.spacer('xs') }}
+                {{ email.info_row('bank_transfer.title'|trans, '') }}
+                {% for label, value in bank %}
+                    {{ email.spacer('xs') }}
+                    {{ email.info_row(label|trans, value) }}
+                {% endfor %}
+                {{ email.spacer('xs') }}
+                {{ email.info_row('bank_transfer.reference'|trans, next.invoice.invoiceId) }}
+            {% endif %}
+            {{ email.spacer('md') }}
+            {{ email.button('issued_document.next.pay_button'|trans({}, 'email'), next.link, 'primary', 'large') }}
+        {% endif %}
+    {% endif %}
+
     {{ email.divider('lg') }}
-    {{ email.button('issued_document.check'|trans({}, 'email'), checkPath, 'primary', 'large') }}
+    {{ email.button('issued_document.check'|trans({}, 'email'), checkPath, next and next.step == 'pay' ? 'secondary' : 'primary', 'large') }}
     {{ email.spacer('md') }}
 {%- endblock -%}
 

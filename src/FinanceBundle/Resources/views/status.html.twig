@@ -18,6 +18,11 @@
             <twig:Ui:Alert type="success" icon="tabler:circle-check" title="{{ 'mobile_money.received.title'|trans({'%amount%': payment.totalAmount|formatCurrency(payment.currencyCode)}) }}">
                 {{ (invoice ? 'mobile_money.received.text' : 'mobile_money.received.credit')|trans }}
             </twig:Ui:Alert>
+            {% set next = invoice ? licence_next(invoice) : null %}
+            {% if next %}
+                <p>{{ {pay: 'mobile_money.next.pay', wait: 'mobile_money.next.wait', coming: 'mobile_money.next.coming'}[next.step]|trans({'%amount%': next.left|formatCurrency(invoice.currency)}) }}</p>
+                {% if next.step == 'pay' %}<p><a class="btn btn-primary w-100" href="{{ next.link }}">{{ 'mobile_money.next.pay_button'|trans }}</a></p>{% endif %}
+            {% endif %}
         {% elseif payment.status.value == 'pending' %}
             <div class="text-center py-3" role="status">
                 <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>

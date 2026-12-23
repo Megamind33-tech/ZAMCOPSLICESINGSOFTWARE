@@ -2043,6 +2043,11 @@ mobile_money:
         text: 'The request was turned down or ran out of time. No payment was recorded.'
         title: 'The payment did not go through'
     network: 'Mobile money network'
+    next:
+        coming: 'Your licence follows in an email of its own.'
+        pay: 'This was a part payment. Still to be paid: %amount%. We email your licence when the whole amount is paid and your application is approved.'
+        pay_button: 'Pay the rest'
+        wait: 'We email your licence as soon as the last checks on your application are done.'
     phone: 'Phone number'
     phone_help: 'The number with the mobile money account that pays.'
     received:
@@ -3533,6 +3538,7 @@ whatsapp:
 
             Here is your %organisation% statement from %from% to %until%. Download it here within %days% days:
             %link%
+        to_licence: 'Still to be paid: %amount%. We send your licence when the whole amount is paid and your application is approved. See how to pay: %link%'
     no_number: 'To send this on WhatsApp, the client needs a mobile number.'
     not_a_number: 'WhatsApp could not be opened, because that is not a number of this client.'
     opened: 'WhatsApp was last opened for %number% by %name% on %date%'

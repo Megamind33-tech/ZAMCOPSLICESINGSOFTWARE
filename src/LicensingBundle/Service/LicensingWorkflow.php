@@ -61,6 +61,7 @@ final readonly class LicensingWorkflow
         private PaymentVerificationRepository $verifications,
         private ClockInterface $clock,
         private TariffCalculator $tariffs,
+        private LicenceAutomation $automation,
     ) {
     }
 
@@ -189,43 +190,57 @@ final readonly class LicensingWorkflow
             $this->entityManager->flush();
             $this->audit->record($approve ? 'application.approved' : 'application.rejected', 'LicenceApplication', $application->getNumber(), $approver, ['reason' => $reason]);
 
+            if ($approve) {
+                $this->automation->queue($application);
+            }
+
             return $decision;
         });
     }
 
-    public function issue(LicenceApplication $application, Actor $issuer): Licence
+    /**
+     * Issues the licence once the application is approved and its invoice paid in full and confirmed. Until then it
+     * does nothing. The approver is the officer named on the licence: theirs is the last decision made by a person.
+     */
+    public function issueWhenReady(LicenceApplication $application): ?Licence
     {
-        return $this->transaction->run(function () use ($application, $issuer): Licence {
+        return $this->transaction->run(function () use ($application): ?Licence {
+            $this->lock($application);
+
+            // Even for a type that may be issued before payment: without one, staff decide when.
+            if (ApplicationStatus::Approved !== $application->getStatus() || null !== $this->whyUnpaid($application)) {
+                return null;
+            }
+
+            $decision = $this->entityManager->getRepository(Decision::class)->findOneBy(['application' => $application, 'approved' => true]);
+
+            if (! $decision instanceof Decision) {
+                return null;
+            }
+
+            return $this->issue($application, new Actor($decision->getDecidedById(), $decision->getDecidedByLabel()), new Actor('system', 'System'));
+        });
+    }
+
+    /**
+     * @param Actor      $issuer the officer named on the licence
+     * @param Actor|null $by     who did it, when that is not the issuer
+     */
+    public function issue(LicenceApplication $application, Actor $issuer, ?Actor $by = null): Licence
+    {
+        $by ??= $issuer;
+
+        return $this->transaction->run(function () use ($application, $issuer, $by): Licence {
             $this->lock($application);
 
             if (ApplicationStatus::Approved !== $application->getStatus()) {
                 throw LicensingException::because(sprintf('Application %s is %s: only an approved application can be issued a licence.', $application->getNumber(), $application->getStatus()->value));
             }
 
-            if ($application->getLicenceType()->isPaymentRequiredBeforeIssue()) {
-                $invoice = $application->getInvoice();
+            $unpaid = $application->getLicenceType()->isPaymentRequiredBeforeIssue() ? $this->whyUnpaid($application) : null;
 
-                if (null === $invoice) {
-                    throw LicensingException::because('This licence type requires payment before issue, but the application has not been invoiced.');
-                }
-
-                // Locked so that a reversal cannot reopen the invoice while the licence is being issued.
-                $this->entityManager->refresh($invoice, LockMode::PESSIMISTIC_WRITE);
-
-                // Full payment only: a part payment, however large, never releases a licence. Overpaying leaves a negative balance.
-                if (InvoiceStatus::Paid !== $invoice->getStatus() || $invoice->getBalance()->isPositive()) {
-                    throw LicensingException::because('This licence type requires payment in full before issue, and the invoice is not fully paid.');
-                }
-
-                // An unpaid invoice can still be edited, so check that it was not lowered below the assessed fee.
-                if ($invoice->getTotal()->toBigInteger()->isLessThan($this->assessmentOf($application)->getTotalFee())) {
-                    throw LicensingException::because('The invoice is for less than the assessed licence fee.');
-                }
-
-                // Recording a payment marks the invoice paid, but only a confirmed one is known to have arrived.
-                if ([] !== $this->verifications->findUnconfirmedPayments($invoice)) {
-                    throw LicensingException::because('The invoice shows as paid, but a payment on it has not been confirmed yet.');
-                }
+            if (null !== $unpaid) {
+                throw LicensingException::because($unpaid);
             }
 
             $today = $this->now()->setTime(0, 0);
@@ -269,8 +284,8 @@ final readonly class LicensingWorkflow
 
             $this->entityManager->persist($licence);
             $this->entityManager->flush();
-            $this->audit->record('licence.issued', 'Licence', $number, $issuer, ['application' => $application->getNumber(), 'valid_until' => $until->format('Y-m-d')]);
-            $this->documents->issueLicence($licence, $issuer);
+            $this->audit->record('licence.issued', 'Licence', $number, $by, ['application' => $application->getNumber(), 'valid_until' => $until->format('Y-m-d')]);
+            $this->documents->issueLicence($licence, $by);
 
             return $licence;
         });
@@ -312,6 +327,31 @@ final readonly class LicensingWorkflow
 
             return $count;
         });
+    }
+
+    /**
+     * Why the invoice does not count as paid yet, or null when it does.
+     */
+    private function whyUnpaid(LicenceApplication $application): ?string
+    {
+        $invoice = $application->getInvoice();
+
+        if (null === $invoice) {
+            return 'This licence type requires payment before issue, but the application has not been invoiced.';
+        }
+
+        // Locked so that a reversal cannot reopen the invoice while the licence is being issued.
+        $this->entityManager->refresh($invoice, LockMode::PESSIMISTIC_WRITE);
+
+        return match (true) {
+            // Full payment only: a part payment, however large, never releases a licence. Overpaying leaves a negative balance.
+            InvoiceStatus::Paid !== $invoice->getStatus() || $invoice->getBalance()->isPositive() => 'This licence type requires payment in full before issue, and the invoice is not fully paid.',
+            // An unpaid invoice can still be edited, so check that it was not lowered below the assessed fee.
+            $invoice->getTotal()->toBigInteger()->isLessThan($this->assessmentOf($application)->getTotalFee()) => 'The invoice is for less than the assessed licence fee.',
+            // Recording a payment marks the invoice paid, but only a confirmed one is known to have arrived.
+            [] !== $this->verifications->findUnconfirmedPayments($invoice) => 'The invoice shows as paid, but a payment on it has not been confirmed yet.',
+            default => null,
+        };
     }
 
     private function assessmentOf(LicenceApplication $application): Assessment

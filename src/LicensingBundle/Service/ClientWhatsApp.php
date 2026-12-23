@@ -62,6 +62,7 @@ final readonly class ClientWhatsApp
         private CustomFieldValueRepository $fieldValues,
         private PaymentMethodRepository $paymentMethods,
         private DocumentLink $documentLink,
+        private LicenceProgress $progress,
         private UrlGeneratorInterface $router,
         private MoneyFormatterInterface $money,
         private TranslatorInterface $translator,
@@ -166,10 +167,16 @@ final readonly class ClientWhatsApp
         ];
 
         if ($subject instanceof IssuedDocument) {
-            return $this->translator->trans('whatsapp.message.' . $subject->getKind()->value, $parameters + [
+            $message = $this->translator->trans('whatsapp.message.' . $subject->getKind()->value, $parameters + [
                 '%number%' => $subject->getNumber(),
                 '%link%' => $this->documentLink->to($subject),
                 '%days%' => DocumentLink::DAYS,
+            ]);
+            $next = $this->progress->next($subject);
+
+            return 'pay' !== ($next['step'] ?? null) ? $message : $message . "\n\n" . $this->translator->trans('whatsapp.message.to_licence', [
+                '%amount%' => $this->money->format(new Money((string) $next['left'], $next['invoice']->getCurrency())),
+                '%link%' => $next['link'],
             ]);
         }
 

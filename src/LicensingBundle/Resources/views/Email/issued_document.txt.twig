@@ -13,4 +13,19 @@
 {{ ('issued_document.' ~ fact)|trans({}, 'email') }}: {{ document.facts[fact] }}
 {% endfor %}
 
+{% set next = document.kind.value == 'licence' ? null : licence_next(document) %}
+{% if next %}
+{{ 'issued_document.next.title'|trans({}, 'email') }}
+{{ ('issued_document.next.' ~ next.step)|trans({}, 'email') }}
+{% if next.step == 'pay' %}
+{{ 'issued_document.next.left'|trans({}, 'email') }}: {{ next.left|formatCurrency(next.invoice.currency) }}
+{{ 'issued_document.next.pay_button'|trans({}, 'email') }}: {{ next.link }}
+{% for label, value in bank_details() %}
+{{ label|trans }}: {{ value }}
+{% if loop.last %}{{ 'bank_transfer.reference'|trans }}: {{ next.invoice.invoiceId }}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endif %}
+
 {{ 'issued_document.check'|trans({}, 'email') }}: {{ url('_document_verify', {code: document.verificationCode}) }}

@@ -17,6 +17,7 @@ use SolidInvoice\CoreBundle\Export\Message\RequestCompanyExport;
 use SolidInvoice\CoreBundle\Telemetry\Message\SendTelemetryMessage;
 use SolidInvoice\CronBundle\Messenger\SentrySchedulerMiddleware;
 use SolidInvoice\InvoiceBundle\Message\SendInvoiceReminderMessage;
+use SolidInvoice\LicensingBundle\Message\IssueLicence;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
 use SolidInvoice\QuoteBundle\Message\ExpireQuotes;
 use SolidInvoice\SaasBundle\Message\SendOnboardingEmailMessage;
@@ -59,6 +60,7 @@ return App::config([
                 // Queued in the transaction that raises the invoice or issues the document, and retried
                 // when the mail server is down.
                 SendToClient::class => ['async'],
+                IssueLicence::class => ['async'],
                 // Quote expiry runs one message per company, so the daily cron only lists companies.
                 ExpireQuotes::class => ['async'],
                 // Full company data exports are long-running and email the user on completion,

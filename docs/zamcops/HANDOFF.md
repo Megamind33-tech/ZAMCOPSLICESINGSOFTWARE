@@ -245,6 +245,15 @@ and upstream's setup checklist is off the dashboard. A user who is not a member 
 - Notifications arrive at `/lenco/webhook` (`/webhook/...` belongs to Symfony). Only mobile money is built: no cards or
   bank transfer through Lenco. Tested against a stand-in only; try it with Lenco's test system before going live.
 
+### Licence after payment
+- The licence is issued by itself once the application is approved and the invoice is paid in full with confirmed money (owner's
+  decision). `LicenceAutomation` queues `IssueLicence` when a receipt is issued, an invoice is settled or an application is
+  approved; `LicensingWorkflow::issueWhenReady()` decides. It runs after the payment is saved, so it can never undo one.
+- The approver is named on such a licence; the audit event `licence.issued` has "System" as its actor. The role Issuer still
+  issues by hand, for example for a type that may be issued before payment.
+- `LicenceProgress` (`licence_next` in Twig) says what the client still has to do: pay the rest, wait for approval, or
+  nothing. It is in the receipt email, the WhatsApp message of a part payment and the page after a mobile money payment.
+
 ### Bank transfer
 - `BankDetails` is the one source of the account clients pay into: the template of the *receipt* (Licensing > Templates).
   It is on unpaid invoices (PDF, email, web page) and on `/pay/{uuid}?by=bank`, with the invoice number as reference.

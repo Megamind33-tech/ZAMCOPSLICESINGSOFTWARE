@@ -146,6 +146,13 @@ issued_document:
         partial_receipt: 'Dear %client%, thank you for your payment. Your receipt for this part payment is attached to this email.'
         receipt: 'Dear %client%, thank you for your payment. Your official receipt is attached to this email.'
     licence_type: 'Licence'
+    next:
+        coming: 'Your licence follows in an email of its own.'
+        left: 'Still to be paid'
+        pay: 'This was a part payment. To get your licence, please pay the rest. We email the licence as soon as the whole amount is paid and your application is approved.'
+        pay_button: 'Pay the rest'
+        title: 'How to get your licence'
+        wait: 'We email your licence as soon as the last checks on your application are done.'
     number: 'Number'
     subject:
         licence: 'Your ZAMCOPS licence %number%'
