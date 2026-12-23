@@ -53,9 +53,12 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Twig\Environment;
 use Zenstruck\Mailer\Test\InteractsWithMailer;
 use Zenstruck\Mailer\Test\TestEmail;
+use function count;
 use function iterator_to_array;
+use function number_format;
 
 #[Group('functional')]
 final class ClientMailTest extends WebTestCase
@@ -118,6 +121,29 @@ final class ClientMailTest extends WebTestCase
         self::assertCount(2, $this->toClient());
         $this->browser->followRedirect();
         self::assertSelectorTextContains('body', 'The email is on its way');
+    }
+
+    public function testAPartlyPaidInvoiceSaysWhatIsLeft(): void
+    {
+        $this->contact('owner@mosi.example');
+        $invoice = $this->invoiced();
+        $total = (int) (string) $invoice->getTotal();
+        $this->recordPayment($invoice, 30_000);
+        $this->work();
+        $sent = count($this->toClient());
+
+        self::getContainer()->get(ClientMail::class)->queue($invoice);
+        $this->work();
+        $this->em->refresh($invoice);
+        self::assertSame($total - 30_000, (int) (string) $invoice->getBalance());
+
+        $left = number_format(($total - 30_000) / 100, 2);
+        self::assertCount($sent + 1, $this->toClient());
+        $this->toClient()[$sent]->assertHtmlContains($left)->assertHtmlContains('300.00');
+
+        $pdf = self::getContainer()->get(Environment::class)->render('@SolidInvoiceInvoice/Pdf/invoice.html.twig', ['invoice' => $invoice]);
+        self::assertStringContainsString($left, $pdf);
+        self::assertStringContainsString('300.00', $pdf);
     }
 
     public function testAReceiptIsEmailedOnceThePaymentIsConfirmedAndNotBefore(): void
@@ -229,9 +255,9 @@ final class ClientMailTest extends WebTestCase
         return $invoice;
     }
 
-    private function recordPayment(Invoice $invoice): Payment
+    private function recordPayment(Invoice $invoice, ?int $amount = null): Payment
     {
-        $payment = PaymentFactory::createOne(['company' => $this->company, 'client' => $this->client, 'invoice' => $invoice, 'method' => PaymentMethodFactory::createOne(['company' => $this->company, 'name' => 'Bank transfer', 'gatewayName' => 'bank_transfer', 'factoryName' => 'offline', 'internal' => true, 'enabled' => true]), 'totalAmount' => (int) (string) $invoice->getBalance(), 'currencyCode' => 'ZMW', 'status' => PaymentStatus::Captured, 'completed' => new DateTimeImmutable()]);
+        $payment = PaymentFactory::createOne(['company' => $this->company, 'client' => $this->client, 'invoice' => $invoice, 'method' => PaymentMethodFactory::createOne(['company' => $this->company, 'name' => 'Bank transfer', 'gatewayName' => 'bank_transfer', 'factoryName' => 'offline', 'internal' => true, 'enabled' => true]), 'totalAmount' => $amount ?? (int) (string) $invoice->getBalance(), 'currencyCode' => 'ZMW', 'status' => PaymentStatus::Captured, 'completed' => new DateTimeImmutable()]);
         self::getContainer()->get(EventDispatcherInterface::class)->dispatch(new PaymentCompleteEvent($payment), PaymentEvents::PAYMENT_COMPLETE);
 
         return $payment;
