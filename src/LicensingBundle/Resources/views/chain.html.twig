@@ -1,0 +1,152 @@
+{#
+ # This file is part of SolidInvoice project.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% set together = chain.chainBilling.value == 'together' %}
+{% set may_invoice = together and ready > 0 and is_granted('STAFF_FINANCE') %}
+
+{% block title %}{{ chain.name }}{% endblock title %}
+
+{% block page_title %}
+    <div class="col">
+        <h1 class="page-title">{{ 'licence.chain.title'|trans({'%chain%': chain.name}) }}</h1>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <p><a href="{{ path('_licensing_chains') }}">{{ 'licence.chain.all'|trans }}</a> &middot; <a href="{{ path('_clients_view', {id: chain.id}) }}">{{ 'licence.chain.open_client'|trans }}</a></p>
+    <p class="text-secondary">{{ ('licence.chain.explain_' ~ chain.chainBilling.value)|trans }}</p>
+
+    <form method="post" id="chain-invoice" action="{{ path('_licensing_chain_step', {id: chain.id, step: 'invoice'}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('licence_chain') }}">
+    </form>
+    <twig:Ui:Card title="{{ 'licence.chain.shops'|trans }}" class="card mb-3">
+        {% if rows is empty %}
+            <p class="text-secondary mb-0">{{ 'licence.chain.no_shops'|trans }}</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-vcenter mb-0">
+                    <thead>
+                        <tr>
+                            {% if may_invoice %}<th class="w-1"><span class="visually-hidden">{{ 'licence.officer.choose'|trans }}</span></th>{% endif %}
+                            <th>{{ 'licence.chain.shop'|trans }}</th>
+                            <th>{{ 'licence.chain.manager'|trans }}</th>
+                            <th>{{ 'licence.chain.application'|trans }}</th>
+                            <th>{{ 'licence.chain.licence'|trans }}</th>
+                            <th class="w-1"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            {% set manager = row.client.contacts|first %}
+                            <tr>
+                                {% if may_invoice %}
+                                    <td>
+                                        {% for item in row.applications|filter(item => item.ready) %}
+                                            <input class="form-check-input" type="checkbox" form="chain-invoice" name="applications[]" value="{{ item.application.id }}" checked aria-label="{{ row.client.name }}, {{ item.application.number }}">
+                                        {% endfor %}
+                                    </td>
+                                {% endif %}
+                                <td><a href="{{ path('_clients_view', {id: row.client.id}) }}">{{ row.client.name }}</a></td>
+                                <td>{% if manager %}{{ manager.firstName }} {{ manager.lastName }}<div class="text-secondary">{{ manager.email }}</div>{% else %}-{% endif %}</td>
+                                <td>
+                                    {% for item in row.applications %}
+                                        <div>
+                                            <a href="{{ path('_licensing_application_view', {id: item.application.id}) }}">{{ item.application.number }}</a>
+                                            {{ status_label(item.application.status) }}
+                                            {% if item.fee %}<span class="text-nowrap">{{ item.fee.totalFee|formatCurrency(item.fee.currency) }}</span>{% endif %}
+                                            {% if item.invoice %}<div><a href="{{ path('_invoices_view', {id: item.invoice.id}) }}">{{ 'licence.chain.invoiced'|trans({'%number%': item.invoice.invoiceId}) }}</a> {{ invoice_label(item.invoice.status) }}</div>{% endif %}
+                                        </div>
+                                    {% else %}
+                                        -
+                                    {% endfor %}
+                                </td>
+                                <td>
+                                    {% for licence in row.licences %}
+                                        <div>
+                                            <a href="{{ path('_licensing_licence_view', {id: licence.id}) }}">{{ licence.number }}</a>
+                                            {{ status_label(licence.status) }}
+                                            <span class="text-secondary text-nowrap">{{ 'licence.chain.until'|trans({'%date%': licence.validUntil|format_date('medium')}) }}</span>
+                                        </div>
+                                    {% else %}
+                                        <span class="text-nowrap">{{ 'licence.chain.no_licence'|trans }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-nowrap gap-2 justify-content-end">
+                                        {% if row.applications is empty %}
+                                            {% if row.licences is empty %}
+                                                <a class="btn btn-sm btn-outline-primary text-nowrap" href="{{ path('_licensing_application_new', {client: row.client.id}) }}">{{ 'licence.application.new'|trans }}</a>
+                                            {% else %}
+                                                <a class="btn btn-sm btn-outline-primary" href="{{ path('_licensing_application_new', {renews: (row.licences|last).id.toBase58}) }}">{{ 'licence.action.renew'|trans }}</a>
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if row.client.id != chain.id %}
+                                            <form method="post" action="{{ path('_licensing_chain_step', {id: chain.id, step: 'leave'}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('licence_chain') }}">
+                                                <input type="hidden" name="shop" value="{{ row.client.id }}">
+                                                <button type="submit" class="btn btn-sm btn-ghost-danger text-nowrap">{{ 'licence.chain.remove'|trans }}</button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if may_invoice %}
+                <button type="submit" form="chain-invoice" class="btn btn-primary mt-3">{{ 'licence.chain.invoice'|trans({'%chain%': chain.name}) }}</button>
+            {% elseif together and ready > 0 %}
+                <p class="text-secondary mt-3 mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.finance'|trans}) }}</p>
+            {% elseif together %}
+                <p class="text-secondary mt-3 mb-0">{{ 'licence.chain.nothing_ready'|trans }}</p>
+            {% endif %}
+        {% endif %}
+    </twig:Ui:Card>
+
+    <div class="row row-cards">
+        <div class="col-lg-7">
+            <twig:Ui:Card title="{{ 'licence.chain.add_shop'|trans }}" class="card mb-3">
+                {{ form_start(shop) }}
+                {{ form_errors(shop) }}
+                {{ form_row(shop.name) }}
+                <div class="row">
+                    <div class="col-md-6">{{ form_row(shop.street) }}</div>
+                    <div class="col-md-6">{{ form_row(shop.city) }}</div>
+                    <div class="col-md-6">{{ form_row(shop.first_name) }}</div>
+                    <div class="col-md-6">{{ form_row(shop.last_name) }}</div>
+                    <div class="col-md-6">{{ form_row(shop.email) }}</div>
+                    <div class="col-md-6">{{ form_row(shop.mobile) }}</div>
+                </div>
+                {{ form_rest(shop) }}
+                <button type="submit" class="btn btn-primary">{{ 'licence.chain.add_shop'|trans }}</button>
+                {{ form_end(shop) }}
+            </twig:Ui:Card>
+        </div>
+        <div class="col-lg-5">
+            <twig:Ui:Card title="{{ 'licence.chain.billing.label'|trans }}" class="card mb-3">
+                {{ form_start(billing) }}
+                {{ form_widget(billing.billing) }}
+                {{ form_rest(billing) }}
+                <p class="text-secondary mt-2">{{ 'licence.chain.billing.help'|trans }}</p>
+                <button type="submit" class="btn btn-outline-primary">{{ 'action.save'|trans }}</button>
+                {{ form_end(billing) }}
+            </twig:Ui:Card>
+            <twig:Ui:Card title="{{ 'licence.chain.add_existing'|trans }}" class="card mb-3">
+                {{ form_start(existing) }}
+                {{ form_rest(existing) }}
+                <button type="submit" class="btn btn-outline-primary">{{ 'licence.chain.add_shop'|trans }}</button>
+                {{ form_end(existing) }}
+            </twig:Ui:Card>
+        </div>
+    </div>
+{% endblock %}

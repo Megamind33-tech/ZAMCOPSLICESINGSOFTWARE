@@ -55,10 +55,10 @@
                         <div class="datagrid-content"><a href="{{ path('_invoices_view', {id: payment.invoice.id}) }}">{{ payment.invoice.invoiceId }}</a></div>
                     </div>
                     {% endif %}
-                    {% if application %}
+                    {% if applications %}
                     <div class="datagrid-item">
                         <div class="datagrid-title">{{ 'licence.field.application_number'|trans }}</div>
-                        <div class="datagrid-content"><a href="{{ path('_licensing_application_view', {id: application.id}) }}">{{ application.number }}</a></div>
+                        <div class="datagrid-content">{% for application in applications %}<a href="{{ path('_licensing_application_view', {id: application.id}) }}">{{ application.number }}</a>{{ loop.last ? '' : ', ' }}{% endfor %}</div>
                     </div>
                     {% endif %}
                 </div>

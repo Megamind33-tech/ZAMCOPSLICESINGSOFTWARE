@@ -19,6 +19,7 @@ use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
+use SolidInvoice\LicensingBundle\Repository\LicenceApplicationRepository;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -28,6 +29,7 @@ final readonly class ViewLicence
         private EntityManagerInterface $entityManager,
         private ClientRepository $clients,
         private Security $security,
+        private LicenceApplicationRepository $applications,
     ) {
     }
 
@@ -42,7 +44,7 @@ final readonly class ViewLicence
         return [
             'licence' => $licence,
             'document' => $this->entityManager->getRepository(IssuedDocument::class)->findOneBy(['licence' => $licence]),
-            'unpaid' => LicenceStatus::Active === $licence->getStatus() && $licence->getLicenceType()->isPaymentRequiredBeforeIssue() && true === $licence->getApplication()->getInvoice()?->getBalance()->isPositive(),
+            'unpaid' => LicenceStatus::Active === $licence->getStatus() && $licence->getLicenceType()->isPaymentRequiredBeforeIssue() && true === $this->applications->findVisibleInvoice($licence->getApplication())?->getBalance()->isPositive(),
             'renewable' => \in_array($licence->getStatus(), [LicenceStatus::Active, LicenceStatus::Expired], true) && $licence->getLicenceType()->isActive(),
             'revocable' => LicenceStatus::Revoked !== $licence->getStatus() && $this->security->isGranted(StaffRole::Approver->value),
         ];

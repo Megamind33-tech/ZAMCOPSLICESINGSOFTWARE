@@ -10,7 +10,8 @@
 {% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
 
 {% set type = application.licenceType %}
-{% set invoice = application.invoice %}
+{% set chain = chain_of(application.client) %}
+{% set payer = chain_payer(application.client) %}
 {# Not `status`: the card component has a property of that name, which would hide it. #}
 {% set stage = application.status.value %}
 
@@ -38,6 +39,12 @@
                         <div class="datagrid-title">{{ 'label.client'|trans }}</div>
                         <div class="datagrid-content"><a href="{{ path('_clients_view', {id: application.client.id}) }}">{{ application.client.name }}</a></div>
                     </div>
+                    {% if chain %}
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">{{ 'licence.chain.chain'|trans }}</div>
+                        <div class="datagrid-content"><a href="{{ path('_licensing_chain_view', {id: chain.id}) }}">{{ chain.name }}</a></div>
+                    </div>
+                    {% endif %}
                     <div class="datagrid-item">
                         <div class="datagrid-title">{{ 'licence.field.type'|trans }}</div>
                         <div class="datagrid-content">{{ type.name }}</div>
@@ -138,7 +145,7 @@
                     {% endif %}
                 {% elseif stage == 'approved' %}
                     {% if type.paymentRequiredBeforeIssue and not paid %}
-                        <p class="mb-0">{{ (invoice ? 'licence.next.awaiting_payment' : 'licence.next.invoice_first')|trans }}</p>
+                        <p class="mb-0">{{ (invoice or hidden ? 'licence.next.awaiting_payment' : 'licence.next.invoice_first')|trans }}</p>
                     {% elseif not is_granted('STAFF_ISSUER') %}
                         <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.issuer'|trans}) }}</p>
                     {% else %}
@@ -166,7 +173,7 @@
                 {% endif %}
             </twig:Ui:Card>
 
-            {% if assessment and (invoice or stage in ['assessed', 'approved']) %}
+            {% if assessment and (invoice or hidden or stage in ['assessed', 'approved']) %}
                 <twig:Ui:Card title="{{ 'label.invoice'|trans }}" class="card mb-3">
                     {% if invoice %}
                         <div class="datagrid">
@@ -194,6 +201,11 @@
                                 <a class="alert-link" href="{{ path('_licensing_payment_view', {id: payment.id}) }}">{{ (is_granted('STAFF_FINANCE') ? 'licence.action.confirm_payment' : 'licence.action.open_payment')|trans }}</a>
                             </twig:Ui:Alert>
                         {% endfor %}
+                    {% elseif hidden %}
+                        <p class="mb-0">{{ 'licence.chain.invoice_elsewhere'|trans }}</p>
+                    {% elseif payer %}
+                        <p>{{ 'licence.chain.payer'|trans({'%chain%': payer.name}) }}</p>
+                        <a class="btn btn-outline-primary" href="{{ path('_licensing_chain_view', {id: payer.id}) }}">{{ 'licence.chain.open'|trans }}</a>
                     {% else %}
                         <p class="text-secondary">{{ 'licence.next.not_invoiced'|trans }}</p>
                         {% if is_granted('STAFF_FINANCE') %}

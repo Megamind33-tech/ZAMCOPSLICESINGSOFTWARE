@@ -26,12 +26,14 @@ use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Repository\PaymentMethodRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Attribute\AsTwigFunction;
+use function array_any;
+use function count;
 use function in_array;
 
 /**
  * What a client who has paid still has to do, or wait for, before they get their licence.
  *
- * @phpstan-type Next array{step: 'pay'|'wait'|'coming', left: BigInteger, invoice: Invoice, link: string}
+ * @phpstan-type Next array{step: 'pay'|'wait'|'coming', shops: bool, left: BigInteger, invoice: Invoice, link: string}
  *
  * @see \SolidInvoice\LicensingBundle\Tests\Functional\AutomaticLicenceTest
  */
@@ -70,9 +72,9 @@ final readonly class LicenceProgress
      */
     private function of(Invoice $invoice): ?array
     {
-        $application = $this->entityManager->getRepository(LicenceApplication::class)->findOneBy(['invoice' => $invoice]);
+        $applications = $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice, 'status' => [ApplicationStatus::Assessed, ApplicationStatus::Approved, ApplicationStatus::Issued]]);
 
-        if (! $application instanceof LicenceApplication || ! in_array($application->getStatus(), [ApplicationStatus::Assessed, ApplicationStatus::Approved, ApplicationStatus::Issued], true)) {
+        if ([] === $applications) {
             return null;
         }
 
@@ -82,9 +84,11 @@ final readonly class LicenceProgress
         return [
             'step' => match (true) {
                 $isOpen && $left->isPositive() => 'pay',
-                ApplicationStatus::Assessed === $application->getStatus(), [] !== $this->verifications->findUnconfirmedPayments($invoice) => 'wait',
+                array_any($applications, static fn (LicenceApplication $application): bool => ApplicationStatus::Assessed === $application->getStatus()), [] !== $this->verifications->findUnconfirmedPayments($invoice) => 'wait',
                 default => 'coming',
             },
+            // A head office gets a licence for each of its shops.
+            'shops' => $applications[0]->getClient() !== $invoice->getClient() || count($applications) > 1,
             'left' => $left,
             'invoice' => $invoice,
             // Without mobile money, the invoice itself says where to pay.

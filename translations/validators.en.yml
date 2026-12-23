@@ -58,6 +58,8 @@ invoice:
 licence:
     answer:
         required: 'Please answer this.'
+    chain:
+        mobile_invalid: 'This is not a complete mobile number.'
     fee:
         negative: 'A fee cannot be negative.'
 mobile_money:

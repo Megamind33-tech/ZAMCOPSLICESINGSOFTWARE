@@ -84,7 +84,7 @@ final class ConfirmPayment extends AbstractController
             'payment' => $payment,
             'verification' => $verification,
             'documents' => [] === $receipts ? [] : $this->entityManager->getRepository(IssuedDocument::class)->findBy(['receipt' => $receipts], ['issuedAt' => 'ASC']),
-            'application' => $invoice instanceof Invoice ? $this->entityManager->getRepository(LicenceApplication::class)->findOneBy(['invoice' => $invoice]) : null,
+            'applications' => $invoice instanceof Invoice ? $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice], ['number' => 'ASC']) : [],
             'form' => $form,
             'correction' => $this->corrections->of($payment, $verification),
         ]);

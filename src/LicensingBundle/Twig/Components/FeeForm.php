@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Twig\Components;
 
+use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
@@ -66,6 +67,13 @@ final class FeeForm extends AbstractController
         return $this->assessing?->getLicenceType() ?? $this->type ?? ($chosen instanceof LicenceType ? $chosen : null);
     }
 
+    private function getClient(): ?Client
+    {
+        $chosen = $this->valueOf('client');
+
+        return $this->assessing?->getClient() ?? ($chosen instanceof Client ? $chosen : null);
+    }
+
     public function getFee(): ?FeeCalculation
     {
         $type = $this->getLicenceType();
@@ -76,7 +84,7 @@ final class FeeForm extends AbstractController
         }
 
         try {
-            return $this->calculator->calculate($type, $answers);
+            return $this->calculator->calculate($type, TariffCalculator::withChain($this->getClient(), $type, $answers));
         } catch (LicensingException $exception) {
             $this->missing = $exception->getMessage();
 

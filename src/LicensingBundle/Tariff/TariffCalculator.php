@@ -17,6 +17,7 @@ use Brick\Math\BigInteger;
 use Brick\Math\BigNumber;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
+use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
 use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
@@ -44,6 +45,18 @@ final readonly class TariffCalculator
         private TranslatorInterface $translator,
         private MoneyFormatterInterface $formatter,
     ) {
+    }
+
+    /**
+     * Whether a shop belongs to a chain, which has a higher minimum fee, is known and not a matter of opinion.
+     *
+     * @param array<array-key, mixed> $answers
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function withChain(?Client $client, LicenceType $type, array $answers): array
+    {
+        return Tariff::Shops === $type->getTariff() && true === $client?->isPartOfChain() ? ['chain_store' => true] + $answers : $answers;
     }
 
     /**

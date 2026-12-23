@@ -32,6 +32,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Money\Currency;
 use SolidInvoice\ApiBundle\State\Processor\ClientArchiveProcessor;
+use SolidInvoice\ClientBundle\Enum\ChainBilling;
 use SolidInvoice\ClientBundle\Enum\ClientStatus;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
 use SolidInvoice\ClientBundle\Validator\Constraints\WithinPlanClientLimit;
@@ -177,6 +178,19 @@ class Client implements Stringable, TenantAwareInterface
     private ?Ulid $officerId = null;
 
     /**
+     * The chain this client is a shop of. It is the client who is the head office.
+     */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(name: 'chain_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Client $chain = null;
+
+    /**
+     * Only a chain has this: who pays for its shops.
+     */
+    #[ORM\Column(name: 'chain_billing', type: Types::STRING, length: 20, nullable: true, enumType: ChainBilling::class)]
+    private ?ChainBilling $chainBilling = null;
+
+    /**
      * Null falls back to the company default.
      */
     #[ORM\Column(name: 'payment_terms', type: Types::STRING, length: 25, nullable: true, enumType: PaymentTerms::class)]
@@ -288,6 +302,38 @@ class Client implements Stringable, TenantAwareInterface
         $this->officerId = $officerId;
 
         return $this;
+    }
+
+    public function getChain(): ?self
+    {
+        return $this->chain;
+    }
+
+    public function setChain(?self $chain): self
+    {
+        $this->chain = $chain;
+
+        return $this;
+    }
+
+    public function getChainBilling(): ?ChainBilling
+    {
+        return $this->chainBilling;
+    }
+
+    public function setChainBilling(?ChainBilling $chainBilling): self
+    {
+        $this->chainBilling = $chainBilling;
+
+        return $this;
+    }
+
+    /**
+     * Whether it is a chain or one of its shops, which have a minimum fee of their own.
+     */
+    public function isPartOfChain(): bool
+    {
+        return $this->chain instanceof self || $this->chainBilling instanceof ChainBilling;
     }
 
     public function getId(): ?Ulid

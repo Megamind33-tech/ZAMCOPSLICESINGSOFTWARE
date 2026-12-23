@@ -49,7 +49,7 @@ final class NewApplication extends AbstractController
     public function __invoke(Request $request): Response
     {
         $renews = $this->renews($request);
-        $form = $this->createForm(ApplicationType::class, ['answers' => $this->lastAnswers($renews)], ['licence_type' => $renews?->getLicenceType()]);
+        $form = $this->createForm(ApplicationType::class, ['client' => $this->chosen($request), 'answers' => $this->lastAnswers($renews)], ['licence_type' => $renews?->getLicenceType()]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -82,6 +82,14 @@ final class NewApplication extends AbstractController
 
         // Whether music is used without a licence has to be asked again.
         return array_diff_key($assessment?->getAnswers() ?? [], ['music_started' => true, 'new_registration' => true, 'discount' => true]);
+    }
+
+    /** Coming from the page of a chain, the shop is chosen already. */
+    private function chosen(Request $request): ?Client
+    {
+        $id = $request->query->getString('client');
+
+        return Ulid::isValid($id) ? $this->clients->find(Ulid::fromString($id)) : null;
     }
 
     private function renews(Request $request): ?Licence

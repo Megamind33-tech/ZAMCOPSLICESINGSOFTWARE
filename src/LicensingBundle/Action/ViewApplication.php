@@ -27,6 +27,7 @@ use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Form\Type\AssessmentType;
 use SolidInvoice\LicensingBundle\Form\Type\DecisionType;
+use SolidInvoice\LicensingBundle\Repository\LicenceApplicationRepository;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
 use SolidInvoice\LicensingBundle\Service\LicensingWorkflow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -46,6 +47,7 @@ final class ViewApplication extends AbstractController
         private readonly LicensingWorkflow $workflow,
         private readonly PaymentVerificationRepository $verifications,
         private readonly ClientRepository $clients,
+        private readonly LicenceApplicationRepository $applications,
         private readonly CurrentActor $actor,
     ) {
     }
@@ -71,12 +73,14 @@ final class ViewApplication extends AbstractController
             return $this->redirectToRoute('_licensing_application_view', ['id' => $application->getId()?->toBase58()]);
         }
 
-        $invoice = $application->getInvoice();
+        $invoice = $this->applications->findVisibleInvoice($application);
         $unconfirmed = $invoice instanceof Invoice ? $this->verifications->findUnconfirmedPayments($invoice) : [];
         $paid = $invoice instanceof Invoice && InvoiceStatus::Paid === $invoice->getStatus() && ! $invoice->getBalance()->isPositive();
 
         return $this->render('@SolidInvoiceLicensing/application_view.html.twig', [
             'application' => $application,
+            'invoice' => $invoice,
+            'hidden' => ! $invoice instanceof Invoice && $application->getInvoice() instanceof Invoice,
             'assessment' => $assessment,
             'assessedByMe' => $assessedByMe,
             'decision' => $this->entityManager->getRepository(Decision::class)->findOneBy(['application' => $application]),

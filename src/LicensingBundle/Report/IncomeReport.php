@@ -212,6 +212,8 @@ final readonly class IncomeReport
     {
         $rows = $this->entityManager->createQueryBuilder()
             ->select('i.id', 'i.invoiceDate AS date', 'i.invoiceId AS number', 'i.total AS amount', 'i.balance', 'i.status', 'c.name AS client', 'c.currencyCode AS currency', 't.name AS type')
+            // The applications of a chain share an invoice. They are all of one licence type, so distinct rows are one per invoice.
+            ->distinct()
             ->from(Invoice::class, 'i')
             ->join('i.client', 'c')
             ->leftJoin(LicenceApplication::class, 'a', 'WITH', 'a.invoice = i')
@@ -239,7 +241,8 @@ final readonly class IncomeReport
     private function payments(DateTimeImmutable $from, DateTimeImmutable $until): array
     {
         $rows = $this->received($from, $until)
-            ->select('p.id', 'v.verifiedAt AS date', 'p.reference', 'p.totalAmount AS amount', 'p.currencyCode AS currency', 'c.name AS client', 'm.name AS method', 'IDENTITY(p.invoice) AS invoice', 't.name AS type')
+            ->distinct()
+            ->select('p.id', 'v.id AS verification', 'v.verifiedAt AS date', 'p.reference', 'p.totalAmount AS amount', 'p.currencyCode AS currency', 'c.name AS client', 'm.name AS method', 'IDENTITY(p.invoice) AS invoice', 't.name AS type')
             ->join('p.client', 'c')
             ->leftJoin(LicenceApplication::class, 'a', 'WITH', 'a.invoice = p.invoice')
             ->leftJoin('a.licenceType', 't')
@@ -251,7 +254,8 @@ final readonly class IncomeReport
         [$used, $numbers] = [[], []];
 
         foreach ($this->received($from, $until)
-            ->select('p.id', 'l.amount', 't.name AS type')
+            ->distinct()
+            ->select('p.id', 'l.id AS part', 'l.amount', 't.name AS type')
             ->join(PaymentAllocation::class, 'l', 'WITH', 'l.payment = p')
             ->leftJoin(LicenceApplication::class, 'a', 'WITH', 'a.invoice = l.invoice')
             ->leftJoin('a.licenceType', 't')
@@ -290,7 +294,8 @@ final readonly class IncomeReport
     private function reversals(DateTimeImmutable $from, DateTimeImmutable $until): array
     {
         $rows = $this->between($this->entityManager->createQueryBuilder(), 'r.reversedAt', $from, $until)
-            ->select('p.id', 'r.reversedAt AS date', 'r.number', 'r.amount', 'r.currency', 'r.reason', 'c.name AS client', 'm.name AS method', 'IDENTITY(p.invoice) AS invoice', 'IDENTITY(r.allocation) AS allocation', 't.name AS type', 'lt.name AS allocated_type')
+            ->distinct()
+            ->select('p.id', 'r.id AS reversal', 'r.reversedAt AS date', 'r.number', 'r.amount', 'r.currency', 'r.reason', 'c.name AS client', 'm.name AS method', 'IDENTITY(p.invoice) AS invoice', 'IDENTITY(r.allocation) AS allocation', 't.name AS type', 'lt.name AS allocated_type')
             ->from(Reversal::class, 'r')
             ->join('r.payment', 'p')
             ->join('p.client', 'c')

@@ -148,11 +148,14 @@ issued_document:
     licence_type: 'Licence'
     next:
         coming: 'Your licence follows in an email of its own.'
+        coming_shops: 'The licence of each shop follows in an email of its own, to you and to the manager of the shop.'
         left: 'Still to be paid'
         pay: 'This was a part payment. To get your licence, please pay the rest. We email the licence as soon as the whole amount is paid and your application is approved.'
         pay_button: 'Pay the rest'
+        pay_shops: 'This was a part payment. To get the licences of your shops, please pay the rest. We email the licence of each shop as soon as the whole amount is paid.'
         title: 'How to get your licence'
         wait: 'We email your licence as soon as the last checks on your application are done.'
+        wait_shops: 'We email the licence of each shop as soon as the last checks are done.'
     number: 'Number'
     subject:
         licence: 'Your ZAMCOPS licence %number%'

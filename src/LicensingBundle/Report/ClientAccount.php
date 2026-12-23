@@ -161,7 +161,9 @@ final readonly class ClientAccount
     private function invoices(Client $client): array
     {
         $rows = $this->entityManager->createQueryBuilder()
-            ->select('i.invoiceDate AS date', 'i.invoiceId AS number', 'i.total', 'i.balance', 'i.status', 't.name AS type')
+            // The applications of a chain share an invoice.
+            ->distinct()
+            ->select('i.id', 'i.invoiceDate AS date', 'i.invoiceId AS number', 'i.total', 'i.balance', 'i.status', 't.name AS type')
             ->from(Invoice::class, 'i')
             ->leftJoin(LicenceApplication::class, 'a', 'WITH', 'a.invoice = i')
             ->leftJoin('a.licenceType', 't')

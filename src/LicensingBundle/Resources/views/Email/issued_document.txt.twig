@@ -16,7 +16,7 @@
 {% set next = document.kind.value == 'licence' ? null : licence_next(document) %}
 {% if next %}
 {{ 'issued_document.next.title'|trans({}, 'email') }}
-{{ ('issued_document.next.' ~ next.step)|trans({}, 'email') }}
+{{ ('issued_document.next.' ~ next.step ~ (next.shops ? '_shops'))|trans({}, 'email') }}
 {% if next.step == 'pay' %}
 {{ 'issued_document.next.left'|trans({}, 'email') }}: {{ next.left|formatCurrency(next.invoice.currency) }}
 {{ 'issued_document.next.pay_button'|trans({}, 'email') }}: {{ next.link }}

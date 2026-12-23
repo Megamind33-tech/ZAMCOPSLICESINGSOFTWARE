@@ -41,6 +41,13 @@
                             <span>{{ client.currencyCode }}</span>
                         </span>
                     {% endif %}
+                    {% set chain = client.chainBilling ? client : chain_of(client) %}
+                    {% if chain %}
+                        <a href="{{ path('_licensing_chain_view', {id: chain.id}) }}" class="client-hero-meta-item">
+                            {{ ux_icon('tabler:building-store', {width: 16, height: 16}) }}
+                            <span>{{ client.chainBilling ? 'licence.chain.shops'|trans : 'licence.chain.shop_of'|trans({'%chain%': chain.name}) }}</span>
+                        </a>
+                    {% endif %}
                     {% for identifier in tax_identifiers(client) %}
                         <span class="client-hero-meta-item">
                             {{ ux_icon('tabler:receipt-tax', {width: 16, height: 16}) }}

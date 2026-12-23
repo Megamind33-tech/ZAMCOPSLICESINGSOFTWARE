@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\LicensingBundle\Action\AdvanceApplication;
+use SolidInvoice\LicensingBundle\Action\AdvanceChain;
 use SolidInvoice\LicensingBundle\Action\AdvancePayment;
 use SolidInvoice\LicensingBundle\Action\ConfirmPayment;
 use SolidInvoice\LicensingBundle\Action\DecideReversal;
@@ -21,6 +22,7 @@ use SolidInvoice\LicensingBundle\Action\EditLicenceType;
 use SolidInvoice\LicensingBundle\Action\EditTemplate;
 use SolidInvoice\LicensingBundle\Action\EmailClient;
 use SolidInvoice\LicensingBundle\Action\IncomeReportPage;
+use SolidInvoice\LicensingBundle\Action\ListChains;
 use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
@@ -33,6 +35,7 @@ use SolidInvoice\LicensingBundle\Action\ServeFont;
 use SolidInvoice\LicensingBundle\Action\SetPriceIndex;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
+use SolidInvoice\LicensingBundle\Action\ViewChain;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
 use SolidInvoice\LicensingBundle\Action\ViewStatement;
 use SolidInvoice\LicensingBundle\Action\WhatsAppClient;
@@ -103,6 +106,22 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_application_step', '/licensing/applications/{id}/{step}')
         ->controller(AdvanceApplication::class)
+        ->methods([Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_chains', '/licensing/chains')
+        ->controller(ListChains::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_chain_view', '/licensing/chains/{id}')
+        ->controller(ViewChain::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_chain_step', '/licensing/chains/{id}/{step}')
+        ->controller(AdvanceChain::class)
+        ->requirements(['step' => 'invoice|leave'])
         ->methods([Request::METHOD_POST]);
 
     $routingConfigurator

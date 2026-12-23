@@ -182,26 +182,31 @@ final class OwnClientsFilter extends SQLFilter
 
     private function clients(): string
     {
-        $sql = sprintf('SELECT id FROM %s WHERE %s', Client::TABLE_NAME, $this->isOfficer());
         $steps = $this->getParameter('steps');
+        $others = [];
 
         if (str_contains($steps, StaffRole::Approver->value)) {
-            $sql .= $this->waiting(ApplicationStatus::Assessed)
-                . sprintf(' UNION SELECT a.client_id FROM %s a INNER JOIN %s d ON d.application_id = a.id WHERE d.decided_by_id = %s', LicenceApplication::TABLE_NAME, Decision::TABLE_NAME, $this->getParameter('actor'))
-                . sprintf(" UNION SELECT p.client FROM %s p INNER JOIN %s r ON r.payment_id = p.id WHERE p.client IS NOT NULL AND r.status = '%s'", Payment::TABLE_NAME, ReversalRequest::TABLE_NAME, ReversalRequestStatus::Pending->value);
+            $others[] = $this->waiting(ApplicationStatus::Assessed);
+            $others[] = sprintf('SELECT a.client_id FROM %s a INNER JOIN %s d ON d.application_id = a.id WHERE d.decided_by_id = %s', LicenceApplication::TABLE_NAME, Decision::TABLE_NAME, $this->getParameter('actor'));
+            $others[] = sprintf("SELECT p.client FROM %s p INNER JOIN %s r ON r.payment_id = p.id WHERE p.client IS NOT NULL AND r.status = '%s'", Payment::TABLE_NAME, ReversalRequest::TABLE_NAME, ReversalRequestStatus::Pending->value);
         }
 
         if (str_contains($steps, StaffRole::Issuer->value)) {
-            $sql .= $this->waiting(ApplicationStatus::Approved)
-                . sprintf(' UNION SELECT client_id FROM %s WHERE issued_by_id = %s', Licence::TABLE_NAME, $this->getParameter('actor'));
+            $others[] = $this->waiting(ApplicationStatus::Approved);
+            $others[] = sprintf('SELECT client_id FROM %s WHERE issued_by_id = %s', Licence::TABLE_NAME, $this->getParameter('actor'));
         }
 
-        return $sql;
+        // With a shop comes the head office that pays for it.
+        if ([] !== $others) {
+            $others[] = sprintf('SELECT chain_id FROM %s WHERE chain_id IS NOT NULL AND id IN (%s)', Client::TABLE_NAME, implode(' UNION ', $others));
+        }
+
+        return implode(' UNION ', [sprintf('SELECT id FROM %s WHERE %s', Client::TABLE_NAME, $this->isOfficer()), ...$others]);
     }
 
     private function waiting(ApplicationStatus $status): string
     {
-        return sprintf(" UNION SELECT client_id FROM %s WHERE status = '%s'", LicenceApplication::TABLE_NAME, $status->value);
+        return sprintf("SELECT client_id FROM %s WHERE status = '%s'", LicenceApplication::TABLE_NAME, $status->value);
     }
 
     /**

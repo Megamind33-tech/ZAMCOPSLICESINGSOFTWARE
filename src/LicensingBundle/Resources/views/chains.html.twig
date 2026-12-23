@@ -1,0 +1,63 @@
+{#
+ # This file is part of SolidInvoice project.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% block title %}{{ 'licence.menu.chains'|trans }}{% endblock title %}
+
+{% block page_title %}
+    <div class="col">
+        <h1 class="page-title">{{ 'licence.menu.chains'|trans }}</h1>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <p class="text-secondary">{{ 'licence.chain.intro'|trans }}</p>
+
+    <div class="row row-cards">
+        <div class="col-lg-7">
+            <twig:Ui:Card class="card mb-3">
+                {% if chains %}
+                    <div class="table-responsive">
+                        <table class="table table-vcenter mb-0">
+                            <thead>
+                                <tr>
+                                    <th>{{ 'licence.chain.head_office'|trans }}</th>
+                                    <th class="text-end">{{ 'licence.chain.shops'|trans }}</th>
+                                    <th>{{ 'licence.chain.billing.label'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for chain in chains %}
+                                    <tr>
+                                        <td><a href="{{ path('_licensing_chain_view', {id: chain.client.id}) }}">{{ chain.client.name }}</a></td>
+                                        <td class="text-end">{{ chain.shops }}</td>
+                                        <td>{{ ('licence.chain.billing.' ~ chain.client.chainBilling.value)|trans }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-secondary mb-0">{{ 'licence.chain.empty'|trans }}</p>
+                {% endif %}
+            </twig:Ui:Card>
+        </div>
+        <div class="col-lg-5">
+            <twig:Ui:Card title="{{ 'licence.chain.new'|trans }}" class="card mb-3">
+                <p class="text-secondary">{{ 'licence.chain.new_help'|trans }}</p>
+                {{ form_start(form) }}
+                {{ form_rest(form) }}
+                <button type="submit" class="btn btn-primary">{{ 'licence.chain.create'|trans }}</button>
+                {{ form_end(form) }}
+            </twig:Ui:Card>
+        </div>
+    </div>
+{% endblock %}

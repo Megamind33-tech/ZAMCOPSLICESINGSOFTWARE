@@ -28,6 +28,7 @@ final class LicensingMenu
 
         $section->addChild('licence.menu.applications', ['route' => '_licensing_applications', 'extras' => ['icon' => 'file-text']]);
         $section->addChild('licence.menu.licences', ['route' => '_licensing_licences', 'extras' => ['icon' => 'shield-check']]);
+        $section->addChild('licence.menu.chains', ['route' => '_licensing_chains', 'extras' => ['icon' => 'building-store']]);
         $section->addChild('licence.menu.payments', ['route' => '_licensing_payments', 'extras' => ['icon' => 'cash']]);
         $section->addChild('licence.menu.reversals', ['route' => '_licensing_reversals', 'extras' => ['icon' => 'arrow-back-up']]);
         $section->addChild('licence.menu.officers', ['route' => '_licensing_officers', 'extras' => ['icon' => 'address-book']]);

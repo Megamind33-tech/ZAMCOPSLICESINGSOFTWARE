@@ -205,7 +205,12 @@ final readonly class DocumentValues
 
     private function describe(Invoice $invoice): string
     {
-        $application = $this->entityManager->getRepository(LicenceApplication::class)->findOneBy(['invoice' => $invoice]);
+        $applications = $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice]);
+        $application = $applications[0] ?? null;
+
+        if (count($applications) > 1) {
+            return sprintf('%s licence fees of %d premises, invoice %s', $applications[0]->getLicenceType()->getName(), count($applications), $invoice->getInvoiceId());
+        }
 
         return $application instanceof LicenceApplication
             ? sprintf('%s licence fee (%s), invoice %s', $application->getLicenceType()->getName(), $application->getNumber(), $invoice->getInvoiceId())

@@ -69,9 +69,8 @@ final readonly class LicenceAutomation
     private function consider(Invoice ...$invoices): void
     {
         foreach ($invoices as $invoice) {
-            $application = $this->entityManager->getRepository(LicenceApplication::class)->findOneBy(['invoice' => $invoice]);
-
-            if ($application instanceof LicenceApplication) {
+            // The invoice of a chain is for several shops, and each of them gets its own licence.
+            foreach ($this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice], ['number' => 'ASC']) as $application) {
                 $this->queue($application);
             }
         }

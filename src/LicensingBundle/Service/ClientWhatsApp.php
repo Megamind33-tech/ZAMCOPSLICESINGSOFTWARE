@@ -63,6 +63,7 @@ final readonly class ClientWhatsApp
         private PaymentMethodRepository $paymentMethods,
         private DocumentLink $documentLink,
         private LicenceProgress $progress,
+        private Chains $chains,
         private UrlGeneratorInterface $router,
         private MoneyFormatterInterface $money,
         private TranslatorInterface $translator,
@@ -94,22 +95,24 @@ final readonly class ClientWhatsApp
     {
         $numbers = [];
 
-        foreach ($this->clientOf($subject)?->getContacts() ?? [] as $contact) {
-            if (! $contact->getId() instanceof Ulid) {
-                continue;
-            }
+        foreach ($this->chains->readers($subject) as $client) {
+            foreach ($client->getContacts() as $contact) {
+                if (! $contact->getId() instanceof Ulid) {
+                    continue;
+                }
 
-            $values = [];
+                $values = [];
 
-            foreach ($this->fieldValues->findForRecord(CustomFieldTarget::CONTACT, $contact->getId()) as $value) {
-                $values[(string) $value->getField()?->getFieldKey()] = (string) $value->getValue();
-            }
+                foreach ($this->fieldValues->findForRecord(CustomFieldTarget::CONTACT, $contact->getId()) as $value) {
+                    $values[(string) $value->getField()?->getFieldKey()] = (string) $value->getValue();
+                }
 
-            foreach (self::PHONE_FIELDS as $field) {
-                $number = self::normalise($values[$field] ?? '');
+                foreach (self::PHONE_FIELDS as $field) {
+                    $number = self::normalise($values[$field] ?? '');
 
-                if (null !== $number) {
-                    $numbers[$number] ??= trim($contact->getFirstName() . ' ' . $contact->getLastName());
+                    if (null !== $number) {
+                        $numbers[$number] ??= trim($contact->getFirstName() . ' ' . $contact->getLastName());
+                    }
                 }
             }
         }
@@ -174,7 +177,7 @@ final readonly class ClientWhatsApp
             ]);
             $next = $this->progress->next($subject);
 
-            return 'pay' !== ($next['step'] ?? null) ? $message : $message . "\n\n" . $this->translator->trans('whatsapp.message.to_licence', [
+            return 'pay' !== ($next['step'] ?? null) ? $message : $message . "\n\n" . $this->translator->trans(true === $next['shops'] ? 'whatsapp.message.to_licences' : 'whatsapp.message.to_licence', [
                 '%amount%' => $this->money->format(new Money((string) $next['left'], $next['invoice']->getCurrency())),
                 '%link%' => $next['link'],
             ]);

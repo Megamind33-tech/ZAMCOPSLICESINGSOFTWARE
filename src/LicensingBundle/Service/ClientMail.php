@@ -14,8 +14,6 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use SolidInvoice\ClientBundle\Entity\Client;
-use SolidInvoice\ClientBundle\Repository\ClientRepository;
 use SolidInvoice\FinanceBundle\Entity\AuditEvent;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
@@ -53,7 +51,7 @@ final readonly class ClientMail
         private MessageBusInterface $bus,
         private MailerInterface $mailer,
         private MailConnection $connection,
-        private ClientRepository $clients,
+        private Chains $chains,
         private DocumentStorage $storage,
         private ClientPapers $papers,
         private ClientAccount $account,
@@ -87,9 +85,7 @@ final readonly class ClientMail
             return;
         }
 
-        $client = $subject->getClient();
-        $this->clients->initializeArchived($client);
-        $to = $this->addressesOf($client);
+        $to = $this->addressesOf($subject);
 
         if ([] === $to) {
             $this->recordFailure($message, 'The client has no contact with an email address.');
@@ -151,15 +147,17 @@ final readonly class ClientMail
     /**
      * @return list<Address>
      */
-    private function addressesOf(?Client $client): array
+    private function addressesOf(Invoice | IssuedDocument | Statement $subject): array
     {
         $to = [];
 
-        foreach ($client?->getContacts() ?? [] as $contact) {
-            $address = (string) $contact->getEmail();
+        foreach ($this->chains->readers($subject) as $client) {
+            foreach ($client->getContacts() as $contact) {
+                $address = (string) $contact->getEmail();
 
-            if ('' !== $address) {
-                $to[$address] = new Address($address, trim($contact->getFirstName() . ' ' . $contact->getLastName()));
+                if ('' !== $address) {
+                    $to[$address] ??= new Address($address, trim($contact->getFirstName() . ' ' . $contact->getLastName()));
+                }
             }
         }
 

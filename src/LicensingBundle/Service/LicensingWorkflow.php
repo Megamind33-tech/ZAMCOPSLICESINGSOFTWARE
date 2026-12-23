@@ -20,12 +20,14 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SolidInvoice\ClientBundle\Entity\Client;
+use SolidInvoice\ClientBundle\Enum\ChainBilling;
 use SolidInvoice\FinanceBundle\Repository\PaymentVerificationRepository;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\FinanceBundle\Service\SeparationOfDuties;
 use SolidInvoice\FinanceBundle\Service\SequenceGenerator;
+use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\LicensingBundle\Entity\Assessment;
 use SolidInvoice\LicensingBundle\Entity\Decision;
@@ -36,6 +38,8 @@ use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
 use SolidInvoice\LicensingBundle\Tariff\TariffCalculator;
+use function array_map;
+use function array_values;
 use function bin2hex;
 use function random_bytes;
 use function sprintf;
@@ -62,6 +66,7 @@ final readonly class LicensingWorkflow
         private ClockInterface $clock,
         private TariffCalculator $tariffs,
         private LicenceAutomation $automation,
+        private Chains $chains,
     ) {
     }
 
@@ -87,7 +92,7 @@ final readonly class LicensingWorkflow
             throw LicensingException::because('Only an active or expired licence can be renewed.');
         }
 
-        $calculation = $this->tariffs->calculate($type, $given);
+        $calculation = $this->tariffs->calculate($type, TariffCalculator::withChain($client, $type, $given));
 
         return $this->transaction->run(function () use ($client, $type, $calculation, $by, $renews): LicenceApplication {
             $number = sprintf('ZAM-APP-%06d', $this->sequences->next('application'));
@@ -132,7 +137,7 @@ final readonly class LicensingWorkflow
             throw LicensingException::because('Assessment notes are required.');
         }
 
-        $calculation = $this->tariffs->calculate($application->getLicenceType(), $answers);
+        $calculation = $this->tariffs->calculate($application->getLicenceType(), TariffCalculator::withChain($application->getClient(), $application->getLicenceType(), $answers));
 
         return $this->transaction->run(function () use ($application, $recommended, $notes, $assessor, $calculation): Assessment {
             $this->lock($application);
@@ -161,10 +166,69 @@ final readonly class LicensingWorkflow
                 throw LicensingException::because(sprintf('Application %s cannot be invoiced while %s.', $application->getNumber(), $application->getStatus()->value));
             }
 
-            $invoice = $this->invoicer->raise($application, $assessment);
+            $payer = $this->chains->payer($application->getClient());
+
+            if ($payer instanceof Client) {
+                throw LicensingException::because(sprintf('%s pays for all its shops together. Invoice this shop from the page of the chain.', $payer->getName()));
+            }
+
+            $invoice = $this->invoicer->raise($application->getClient(), [$assessment]);
             $application->attachInvoice($invoice);
             $this->entityManager->flush();
             $this->audit->record('application.invoiced', 'LicenceApplication', $application->getNumber(), $by, ['invoice' => (string) $invoice->getInvoiceId(), 'fee' => (string) $assessment->getTotalFee()]);
+        });
+    }
+
+    /**
+     * Invoices the fees of several shops to the head office that pays for them. Only approved ones, so that nobody
+     * pays for a shop that is turned down afterwards. An invoice never mixes licence types: every type gets its own.
+     *
+     * @param list<LicenceApplication> $applications
+     *
+     * @return list<Invoice>
+     */
+    public function invoiceTogether(Client $chain, array $applications, Actor $by): array
+    {
+        if ([] === $applications) {
+            throw LicensingException::because('Choose at least one shop.');
+        }
+
+        return $this->transaction->run(function () use ($chain, $applications, $by): array {
+            if (ChainBilling::Together !== $chain->getChainBilling()) {
+                throw LicensingException::because(sprintf('The shops of %s pay for themselves. Invoice each of them.', $chain->getName()));
+            }
+
+            $assessments = $invoices = [];
+
+            foreach ($applications as $application) {
+                $this->lock($application);
+                $client = $application->getClient();
+
+                if ($client !== $chain && $client->getChain() !== $chain) {
+                    throw LicensingException::because(sprintf('%s is not a shop of %s.', $client->getName(), $chain->getName()));
+                }
+
+                if (ApplicationStatus::Approved !== $application->getStatus() || $application->getInvoice() instanceof Invoice) {
+                    throw LicensingException::because(sprintf('Application %s is not waiting for an invoice.', $application->getNumber()));
+                }
+
+                $assessments[(string) $application->getLicenceType()->getId()][(string) $application->getId()] = $this->assessmentOf($application);
+            }
+
+            foreach ($assessments as $group) {
+                $invoice = $this->invoicer->raise($chain, array_values($group));
+
+                foreach ($group as $assessment) {
+                    $application = $assessment->getApplication();
+                    $application->attachInvoice($invoice);
+                    $this->entityManager->flush();
+                    $this->audit->record('application.invoiced', 'LicenceApplication', $application->getNumber(), $by, ['invoice' => (string) $invoice->getInvoiceId(), 'fee' => (string) $assessment->getTotalFee(), 'payer' => (string) $chain->getName()]);
+                }
+
+                $invoices[] = $invoice;
+            }
+
+            return $invoices;
         });
     }
 
@@ -347,11 +411,22 @@ final readonly class LicensingWorkflow
             // Full payment only: a part payment, however large, never releases a licence. Overpaying leaves a negative balance.
             InvoiceStatus::Paid !== $invoice->getStatus() || $invoice->getBalance()->isPositive() => 'This licence type requires payment in full before issue, and the invoice is not fully paid.',
             // An unpaid invoice can still be edited, so check that it was not lowered below the assessed fee.
-            $invoice->getTotal()->toBigInteger()->isLessThan($this->assessmentOf($application)->getTotalFee()) => 'The invoice is for less than the assessed licence fee.',
+            $invoice->getTotal()->toBigInteger()->isLessThan($this->feesOn($invoice)) => 'The invoice is for less than the assessed licence fee.',
             // Recording a payment marks the invoice paid, but only a confirmed one is known to have arrived.
             [] !== $this->verifications->findUnconfirmedPayments($invoice) => 'The invoice shows as paid, but a payment on it has not been confirmed yet.',
             default => null,
         };
+    }
+
+    /**
+     * The invoice of a chain is for the fees of several shops.
+     */
+    private function feesOn(Invoice $invoice): BigInteger
+    {
+        return BigInteger::sum(BigInteger::zero(), ...array_map(
+            fn (LicenceApplication $application): BigInteger => $this->assessmentOf($application)->getTotalFee(),
+            $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice]),
+        ));
     }
 
     private function assessmentOf(LicenceApplication $application): Assessment

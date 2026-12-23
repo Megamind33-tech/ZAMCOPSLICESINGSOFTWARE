@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Repository;
 
 use Doctrine\Persistence\ManagerRegistry;
+use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidWorx\Platform\PlatformBundle\Repository\EntityRepository;
 
@@ -25,5 +26,15 @@ class LicenceApplicationRepository extends EntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, LicenceApplication::class);
+    }
+
+    /**
+     * The invoice, unless it is one of a head office that another officer looks after.
+     */
+    public function findVisibleInvoice(LicenceApplication $application): ?Invoice
+    {
+        $id = $application->getInvoice()?->getId();
+
+        return null === $id ? null : $this->getEntityManager()->getRepository(Invoice::class)->findOneBy(['id' => $id]);
     }
 }

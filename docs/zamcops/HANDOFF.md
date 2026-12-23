@@ -245,6 +245,18 @@ and upstream's setup checklist is off the dashboard. A user who is not a member 
 - Notifications arrive at `/lenco/webhook` (`/webhook/...` belongs to Symfony). Only mobile money is built: no cards or
   bank transfer through Lenco. Tested against a stand-in only; try it with Lenco's test system before going live.
 
+### Chain stores (migration `VersionZamcops1_10`: `clients.chain_id`, `clients.chain_billing`)
+- Every shop is a client of its own, with its own manager (contact), application, assessment and licence. The chain is the client
+  who is the head office. `Chains` holds the rules; the pages are at Licensing > Chain stores.
+- `ChainBilling::Together`: the head office pays for all shops at once. `LicensingWorkflow::invoiceTogether()` raises one invoice
+  per licence type for the chosen approved applications, so **an invoice can have several applications**, all of one type:
+  use `findBy(['invoice' => ...])`, and distinct rows in reports. When it is paid in full, each shop gets its own licence, sent
+  to the manager and to the head office. A part payment releases none of them. The receipt goes to the head office.
+- `ChainBilling::Separately`: each shop gets its own invoice, receipt and licence, sent to its manager only.
+- The tariff question whether a shop is part of a chain is answered by the system for chains and their shops.
+- With `Together`, the shops have the officer of the chain (`ClientOfficers`). A shop that left the chain can have an invoice its
+  officer may not see: use `LicenceApplicationRepository::findVisibleInvoice()` on pages.
+
 ### Licence after payment
 - The licence is issued by itself once the application is approved and the invoice is paid in full with confirmed money (owner's
   decision). `LicenceAutomation` queues `IssueLicence` when a receipt is issued, an invoice is settled or an application is
