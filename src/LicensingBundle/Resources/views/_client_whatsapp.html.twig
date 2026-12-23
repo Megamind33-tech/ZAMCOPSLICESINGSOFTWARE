@@ -8,8 +8,9 @@
  #}
 
 {# Opens WhatsApp with a message to the client filled in. The officer presses send there. #}
-{# @var kind 'invoice'|'document' #}
-{# @var subject \SolidInvoice\InvoiceBundle\Entity\Invoice|\SolidInvoice\LicensingBundle\Entity\IssuedDocument #}
+{# @var kind 'invoice'|'document'|'statement' #}
+{# @var period array{from: string, until: string} of a statement #}
+{# @var subject \SolidInvoice\InvoiceBundle\Entity\Invoice|\SolidInvoice\LicensingBundle\Entity\IssuedDocument|\SolidInvoice\LicensingBundle\Model\Statement #}
 
 {% set numbers = whatsapp_numbers(subject) %}
 {% set opened = client_whatsapp(subject) %}
@@ -18,7 +19,7 @@
     <p class="text-secondary mt-3 mb-2">{{ 'whatsapp.opened'|trans({'%number%': opened.to, '%name%': opened.by, '%date%': opened.at|format_datetime('medium', 'short')}) }}</p>
 {% endif %}
 {% if numbers %}
-    <form method="post" action="{{ path('_licensing_whatsapp_client', {kind: kind, id: subject.id}) }}" target="_blank" rel="noopener" class="mt-3 d-flex flex-wrap gap-2">
+    <form method="post" action="{{ path('_licensing_whatsapp_client', {kind: kind, id: subject.id}|merge(period|default({}))) }}" target="_blank" rel="noopener" class="mt-3 d-flex flex-wrap gap-2">
         <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_client') }}">
         {% if numbers|length > 1 %}
             <select name="to" class="form-select w-auto" aria-label="{{ 'whatsapp.to'|trans }}">

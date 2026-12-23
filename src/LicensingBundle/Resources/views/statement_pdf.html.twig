@@ -1,0 +1,65 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{% import '@SolidInvoiceLicensing/_statement_lines.html.twig' as tables %}
+{% set client = statement.client %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{ 'licence.statement.title'|trans }}: {{ client.name }}</title>
+    <style>
+        body { font-family: freesans; font-size: 9pt; color: #111; }
+        h1 { font-size: 16pt; margin: 0 0 1mm; }
+        p { margin: 0 0 1mm; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-weight: bold; border-bottom: 0.3mm solid #111; padding: 1.2mm 1.5mm; vertical-align: bottom; }
+        td { border-bottom: 0.1mm solid #bbb; padding: 1.2mm 1.5mm; vertical-align: top; }
+        .head td { border: 0; padding: 0; }
+        .text-end { text-align: right; }
+        .text-nowrap { white-space: nowrap; }
+        .fw-bold td { font-weight: bold; border-top: 0.3mm solid #111; }
+    </style>
+</head>
+<body>
+    <table class="head" style="margin-bottom: 8mm">
+        <tr>
+            <td style="width: 55%">
+                {% if setting('system/company/logo') is not empty %}<div style="margin-bottom: 2mm">{{ app_logo(50) }}</div>{% endif %}
+                <p><strong>{{ company_name() }}</strong></p>
+                {% for identifier in tax_identifiers() %}<p>{{ identifier.label }}: {{ identifier.value }}</p>{% endfor %}
+                {% for key in ['email', 'phone_number'] %}
+                    {% set detail = setting('system/company/contact_details/' ~ key) %}
+                    {% if detail is not empty %}<p>{{ detail }}</p>{% endif %}
+                {% endfor %}
+                {% set office = setting('system/company/contact_details/address', null, true) %}
+                {% if office is not empty %}<p>{{ address(office)|replace({"\n": ', '}) }}</p>{% endif %}
+            </td>
+            <td class="text-end">
+                <h1>{{ 'licence.statement.title'|trans }}</h1>
+                <p>{{ 'licence.statement.period'|trans({'%from%': statement.from|date('d M Y', false), '%until%': statement.until|date('d M Y', false)}) }}</p>
+                <p>{{ 'licence.statement.made'|trans({'%date%': 'now'|date('d M Y, H:i', statement.from.timezone)}) }}</p>
+            </td>
+        </tr>
+    </table>
+
+    <p>{{ 'licence.statement.for'|trans }}</p>
+    <p><strong>{{ client.name }}</strong></p>
+    {% for place in client.addresses|slice(0, 1) %}<p>{{ place|trim|replace({"\n": ', '}) }}</p>{% endfor %}
+
+    {% for currency, account in accounts %}
+        <div style="margin-top: 6mm">{{ tables.lines(statement, account, currency) }}</div>
+        {% if not account.unconfirmed.isZero %}
+            <p style="margin-top: 3mm">{{ 'licence.statement.unconfirmed'|trans({'%amount%': account.unconfirmed|formatCurrency(currency)}) }}</p>
+        {% endif %}
+    {% endfor %}
+
+    <p style="margin-top: 6mm">{{ 'licence.statement.explain'|trans }}</p>
+</body>
+</html>

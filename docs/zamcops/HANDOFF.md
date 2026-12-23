@@ -202,6 +202,16 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   include payments that nobody confirmed, so the two can differ.
 - Months are Zambian (`TIME_ZONE`). The server runs in UTC, and must: `AuditEvent` keeps its times in UTC.
 
+### Client statements (button on the client page)
+- `ClientAccount` works out what a client was invoiced, paid and still owes, in the days chosen, with the balance before
+  them. Nothing is stored. It counts like the income report: sent invoices by their date, payments on the day they were
+  confirmed (Zambian time), reversals as lines of their own. Unconfirmed money is only mentioned.
+- The page warns staff when the balance does not agree with the open invoices less the client's credit. Credit added by
+  hand does that, because no payment is behind it.
+- It is sent like an invoice or receipt (`SendToClient::STATEMENT`, with the days). The WhatsApp link is signed for one
+  client and those days, and is good for 30 days. It is worked out when opened, so later corrections show.
+- In Twig write `amount.isZero`, never `amount.zero`: that calls `BigInteger::zero()`, which is always true.
+
 ### WhatsApp
 - The buttons open WhatsApp with the message and a link; a person still presses send there. The audit event
   `client.whatsapp_opened` therefore says that it was opened, never that it was sent.
@@ -251,8 +261,7 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 ## Next work, in priority order
 1. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
    rates for a lodge without bar and restaurant.
-2. Statements for clients.
-3. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
+2. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
 
 ## Known gaps

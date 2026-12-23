@@ -27,6 +27,7 @@ use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
+use SolidInvoice\LicensingBundle\Model\Statement;
 use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
 use SolidInvoice\PaymentBundle\Repository\PaymentMethodRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -88,7 +89,7 @@ final readonly class ClientWhatsApp
      * @return array<string, string> the number => who it belongs to
      */
     #[AsTwigFunction('whatsapp_numbers')]
-    public function numbers(Invoice | IssuedDocument $subject): array
+    public function numbers(Invoice | IssuedDocument | Statement $subject): array
     {
         $numbers = [];
 
@@ -118,7 +119,7 @@ final readonly class ClientWhatsApp
     /**
      * @return string|null where to send the officer's browser, or null when it is not a number of this client
      */
-    public function open(Invoice | IssuedDocument $subject, string $number, Actor $by): ?string
+    public function open(Invoice | IssuedDocument | Statement $subject, string $number, Actor $by): ?string
     {
         // PHP turns digits-only array keys into integers.
         if (! in_array((int) $number, array_keys($this->numbers($subject)), true)) {
@@ -127,10 +128,14 @@ final readonly class ClientWhatsApp
 
         $this->transaction->run(fn (): AuditEvent => $this->audit->record(
             self::OPENED,
-            $subject instanceof Invoice ? SendToClient::INVOICE : SendToClient::DOCUMENT,
+            match (true) {
+                $subject instanceof Invoice => SendToClient::INVOICE,
+                $subject instanceof Statement => SendToClient::STATEMENT,
+                default => SendToClient::DOCUMENT,
+            },
             (string) $subject->getId()?->toBase58(),
             $by,
-            ['to' => '+' . $number],
+            ['to' => '+' . $number] + ($subject instanceof Statement ? $subject->period() : []),
         ));
 
         return sprintf('https://wa.me/%s?text=%s', $number, rawurlencode($this->message($subject)));
@@ -140,10 +145,11 @@ final readonly class ClientWhatsApp
      * @return array{to: string, by: string, at: \DateTimeImmutable}|null
      */
     #[AsTwigFunction('client_whatsapp')]
-    public function last(Invoice | IssuedDocument $subject): ?array
+    public function last(Invoice | IssuedDocument | Statement $subject): ?array
     {
         $event = $this->entityManager->getRepository(AuditEvent::class)->findOneBy([
             'action' => self::OPENED,
+            'subjectType' => $subject instanceof Statement ? SendToClient::STATEMENT : [SendToClient::INVOICE, SendToClient::DOCUMENT],
             'subjectId' => $subject->getId()?->toBase58(),
         ], ['sequence' => 'DESC']);
 
@@ -152,7 +158,7 @@ final readonly class ClientWhatsApp
             : null;
     }
 
-    private function message(Invoice | IssuedDocument $subject): string
+    private function message(Invoice | IssuedDocument | Statement $subject): string
     {
         $parameters = [
             '%client%' => (string) $this->clientOf($subject)?->getName(),
@@ -163,6 +169,15 @@ final readonly class ClientWhatsApp
             return $this->translator->trans('whatsapp.message.' . $subject->getKind()->value, $parameters + [
                 '%number%' => $subject->getNumber(),
                 '%link%' => $this->documentLink->to($subject),
+                '%days%' => DocumentLink::DAYS,
+            ]);
+        }
+
+        if ($subject instanceof Statement) {
+            return $this->translator->trans('whatsapp.message.statement', $parameters + [
+                '%from%' => $subject->from->format('d M Y'),
+                '%until%' => $subject->until->format('d M Y'),
+                '%link%' => $this->documentLink->toStatement($subject),
                 '%days%' => DocumentLink::DAYS,
             ]);
         }
@@ -178,7 +193,7 @@ final readonly class ClientWhatsApp
         ]);
     }
 
-    private function clientOf(Invoice | IssuedDocument $subject): ?Client
+    private function clientOf(Invoice | IssuedDocument | Statement $subject): ?Client
     {
         $client = $subject->getClient();
         $this->clients->initializeArchived($client);

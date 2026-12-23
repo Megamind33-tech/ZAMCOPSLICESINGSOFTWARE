@@ -1,0 +1,41 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{% extends "@SolidInvoiceCore/Layout/Email/base.html.twig" %}
+
+{% import "@SolidInvoiceCore/Layout/Email/components.html.twig" as email %}
+
+{% set days = {'%from%': statement.from|date('d M Y', false), '%until%': statement.until|date('d M Y', false)} %}
+
+{%- block title -%}
+    {{ 'statement.subject'|trans(days, 'email') }}
+{%- endblock -%}
+
+{%- block content -%}
+    {% apply inky_to_html %}
+        <row>
+            <columns>
+                <p style="color: #1e293b; font-size: 16px; line-height: 1.5; margin: 0 0 24px 0; Margin: 0 0 24px 0;">
+                    {{ 'statement.intro'|trans(days|merge({'%client%': statement.client.name}), 'email') }}
+                </p>
+            </columns>
+        </row>
+    {% endapply %}
+
+    {% for currency, account in accounts %}
+        {{ email.info_row((account.closing.negative ? 'statement.advance' : 'statement.owed')|trans({}, 'email'), account.closing.abs|formatCurrency(currency), true) }}
+        {{ email.spacer('xs') }}
+    {% endfor %}
+    {{ email.spacer('md') }}
+{%- endblock -%}
+
+{%- block footer -%}
+    {{ email.footer(true, false) }}
+{%- endblock footer -%}

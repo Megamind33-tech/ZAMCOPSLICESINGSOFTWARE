@@ -8,12 +8,13 @@
  #}
 
 {# How the last email of this invoice or document to the client went, and a button to send it (again). #}
-{# @var kind 'invoice'|'document' #}
-{# @var subject \SolidInvoice\InvoiceBundle\Entity\Invoice|\SolidInvoice\LicensingBundle\Entity\IssuedDocument #}
+{# @var kind 'invoice'|'document'|'statement' #}
+{# @var period array{from: string, until: string} of a statement #}
+{# @var subject \SolidInvoice\InvoiceBundle\Entity\Invoice|\SolidInvoice\LicensingBundle\Entity\IssuedDocument|\SolidInvoice\LicensingBundle\Model\Statement #}
 
 {% set last = client_mail(subject) %}
 
-<form method="post" action="{{ path('_licensing_email_client', {kind: kind, id: subject.id}) }}" class="mt-3">
+<form method="post" action="{{ path('_licensing_email_client', {kind: kind, id: subject.id}|merge(period|default({}))) }}" class="mt-3">
     <input type="hidden" name="_token" value="{{ csrf_token('email_client') }}">
     <input type="hidden" name="back" value="{{ app.request.pathInfo }}">
     {% if last and last.sent %}

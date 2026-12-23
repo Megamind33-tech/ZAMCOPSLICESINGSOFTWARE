@@ -13,33 +13,29 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Action;
 
-use Doctrine\ORM\EntityManagerInterface;
-use SolidInvoice\InvoiceBundle\Entity\Invoice;
-use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
-use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
-use SolidInvoice\LicensingBundle\Message\SendToClient;
 use SolidInvoice\LicensingBundle\Service\ClientMail;
+use SolidInvoice\LicensingBundle\Service\ClientPapers;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use function preg_match;
 
 /**
- * Sends the client an invoice, receipt or licence again.
+ * Sends the client an invoice, receipt, licence or statement (again).
  */
 final class EmailClient extends AbstractController
 {
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
+        private readonly ClientPapers $papers,
         private readonly ClientMail $clientMail,
     ) {
     }
 
     public function __invoke(Request $request, string $kind, string $id): RedirectResponse
     {
-        $subject = $this->entityManager->getRepository(SendToClient::INVOICE === $kind ? Invoice::class : IssuedDocument::class)->find($id);
+        $subject = $this->papers->find($kind, $id, $request->query->getString('from'), $request->query->getString('until'));
 
-        if ((! $subject instanceof Invoice && ! $subject instanceof IssuedDocument) || ($subject instanceof Invoice && InvoiceStatus::Draft === $subject->getStatus())) {
+        if (null === $subject) {
             throw $this->createNotFoundException();
         }
 

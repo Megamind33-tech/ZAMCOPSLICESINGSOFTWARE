@@ -1854,6 +1854,32 @@ licence:
         phone_on: 'Phone code on'
         phone_reset: 'Lost their phone'
         phone_reset_confirm: 'Make sure it is really them asking. They will need their password, and set up a new phone at their next sign-in. Go on?'
+    statement:
+        advance: 'Paid in advance'
+        back: 'Back to the client'
+        balance: 'Balance'
+        charged: 'Invoiced'
+        date: 'Date'
+        differs: 'This statement does not agree with the unpaid invoices and the credit of this client. That happens when credit was added by hand, because no payment is behind it. Ask Finance to check before you send it.'
+        entry: 'Entry'
+        explain: 'Payments are shown on the day we confirmed them.'
+        for: 'Statement for'
+        from: 'From'
+        invoice: 'Invoice'
+        made: 'Made on %date%'
+        number: 'Number'
+        opening: 'Balance before this period'
+        owed: 'Still owed'
+        paid: 'Paid'
+        payment: 'Payment'
+        pdf: 'Download PDF'
+        period: '%from% to %until%'
+        reversal: 'Payment reversed'
+        send: 'Send this statement'
+        show: 'Show'
+        title: 'Statement'
+        unconfirmed: 'We also received %amount%, which we are still checking. It is not counted above.'
+        until: 'To'
     template:
         back: 'Back to the one in use'
         everywhere: 'Use these details on the other documents too'
@@ -3455,7 +3481,7 @@ users:
 whatsapp:
     add_number: 'Add a mobile number to a contact'
     expired:
-        help: 'Links to receipts and licences stop working after a while. Contact us for a new one: %phone% or %email%.'
+        help: 'Links to receipts, licences and statements stop working after a while. Contact us for a new one: %phone% or %email%.'
         title: 'This link no longer works'
     message:
         invoice: |-
@@ -3488,6 +3514,11 @@ whatsapp:
             Hello %client%,
 
             Thank you for your payment. Download %organisation% receipt %number% here within %days% days:
+            %link%
+        statement: |-
+            Hello %client%,
+
+            Here is your %organisation% statement from %from% to %until%. Download it here within %days% days:
             %link%
     no_number: 'To send this on WhatsApp, the client needs a mobile number.'
     not_a_number: 'WhatsApp could not be opened, because that is not a number of this client.'

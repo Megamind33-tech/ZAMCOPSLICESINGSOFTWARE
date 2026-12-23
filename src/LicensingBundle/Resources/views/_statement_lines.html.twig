@@ -1,0 +1,51 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+
+{# The lines of a statement, on the screen and in the PDF. #}
+{% macro lines(statement, account, currency) %}
+    <table class="table table-vcenter mb-0">
+        <thead>
+            <tr>
+                <th>{{ 'licence.statement.date'|trans }}</th>
+                <th>{{ 'licence.statement.entry'|trans }}</th>
+                <th>{{ 'licence.statement.number'|trans }}</th>
+                <th class="text-end">{{ 'licence.statement.charged'|trans }}</th>
+                <th class="text-end">{{ 'licence.statement.paid'|trans }}</th>
+                <th class="text-end">{{ 'licence.statement.balance'|trans }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="text-nowrap">{{ statement.from|date('d M Y', false) }}</td>
+                <td colspan="4">{{ 'licence.statement.opening'|trans }}</td>
+                <td class="text-end text-nowrap">{{ account.opening|formatCurrency(currency) }}</td>
+            </tr>
+            {% for line in account.lines %}
+                <tr>
+                    <td class="text-nowrap">{{ line.date|date('d M Y', false) }}</td>
+                    <td>{{ ('licence.statement.' ~ line.kind)|trans }}{% if line.note %}: {{ line.note }}{% endif %}</td>
+                    <td>{{ line.number }}</td>
+                    <td class="text-end text-nowrap">{% if not line.charged.isZero %}{{ line.charged|formatCurrency(currency) }}{% endif %}</td>
+                    <td class="text-end text-nowrap">{% if not line.paid.isZero %}{{ line.paid|formatCurrency(currency) }}{% endif %}</td>
+                    <td class="text-end text-nowrap">{{ line.balance|formatCurrency(currency) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="fw-bold">
+                <td class="text-nowrap">{{ statement.until|date('d M Y', false) }}</td>
+                <td colspan="2">{{ (account.closing.negative ? 'licence.statement.advance' : 'licence.statement.owed')|trans }}</td>
+                <td class="text-end text-nowrap">{{ account.charged|formatCurrency(currency) }}</td>
+                <td class="text-end text-nowrap">{{ account.paid|formatCurrency(currency) }}</td>
+                <td class="text-end text-nowrap">{{ account.closing.abs|formatCurrency(currency) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+{% endmacro %}

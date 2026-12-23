@@ -32,7 +32,7 @@ use Twig\Error\Error;
  */
 final readonly class OpenDocument
 {
-    private const array HEADERS = [
+    public const array HEADERS = [
         'Cache-Control' => 'no-store, private',
         'X-Robots-Tag' => 'noindex, nofollow',
         'Referrer-Policy' => 'no-referrer',

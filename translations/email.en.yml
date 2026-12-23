@@ -352,6 +352,11 @@ reset_password:
     message_html: "A password reset was requested for user <strong>%username%</strong>.\n\nIf you did not request your password to be reset, you can safely ignore this message.\n\nTo reset your password, please follow the link below\n"
     security: "If you didn't request a password reset, you can safely ignore this email. Your password won't be changed."
     subject: 'Reset your password for %username%'
+statement:
+    advance: 'Paid in advance'
+    intro: 'Dear %client%, your ZAMCOPS statement from %from% to %until% is attached to this email.'
+    owed: 'Still owed'
+    subject: 'Your ZAMCOPS statement, %from% to %until%'
 test_email:
     body: 'This is a test email from the ZAMCOPS licensing system. If you can read it, invoices, receipts and licences can be sent to clients.'
     subject: 'Test email from ZAMCOPS'

@@ -58,6 +58,10 @@
                     {{ 'client.view.actions.create_quote'|trans }}
                 </a>
                 {% endif %}
+                <a href="{{ path('_licensing_statement', {id: client.id}) }}" class="btn btn-outline-primary">
+                    {{ ux_icon('tabler:file-text', {width: 18, height: 18}) }}
+                    {{ 'licence.statement.title'|trans }}
+                </a>
                 {% if is_granted('MANAGE_BILLING') %}
                 <a href="{{ path('_invoices_create', {'client': client.id}) }}" class="btn btn-primary">
                     {{ ux_icon('tabler:file-invoice', {width: 18, height: 18}) }}

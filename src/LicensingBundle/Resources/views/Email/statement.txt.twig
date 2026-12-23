@@ -1,0 +1,14 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{{ 'statement.intro'|trans({'%client%': statement.client.name, '%from%': statement.from|date('d M Y', false), '%until%': statement.until|date('d M Y', false)}, 'email') }}
+
+{% for currency, account in accounts %}
+{{ (account.closing.negative ? 'statement.advance' : 'statement.owed')|trans({}, 'email') }}: {{ account.closing.abs|formatCurrency(currency) }}
+{% endfor %}

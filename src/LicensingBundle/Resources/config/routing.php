@@ -26,6 +26,7 @@ use SolidInvoice\LicensingBundle\Action\ManageStaff;
 use SolidInvoice\LicensingBundle\Action\NewApplication;
 use SolidInvoice\LicensingBundle\Action\OfficerPage;
 use SolidInvoice\LicensingBundle\Action\OpenDocument;
+use SolidInvoice\LicensingBundle\Action\OpenStatement;
 use SolidInvoice\LicensingBundle\Action\RecordPayment;
 use SolidInvoice\LicensingBundle\Action\RevokeLicence;
 use SolidInvoice\LicensingBundle\Action\ServeFont;
@@ -33,6 +34,7 @@ use SolidInvoice\LicensingBundle\Action\SetPriceIndex;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
+use SolidInvoice\LicensingBundle\Action\ViewStatement;
 use SolidInvoice\LicensingBundle\Action\WhatsAppClient;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
@@ -55,14 +57,27 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_email_client', '/licensing/email/{kind}/{id}')
         ->controller(EmailClient::class)
-        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT])
+        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT . '|' . SendToClient::STATEMENT])
         ->methods([Request::METHOD_POST]);
 
     $routingConfigurator
         ->add('_licensing_whatsapp_client', '/licensing/whatsapp/{kind}/{id}')
         ->controller(WhatsAppClient::class)
-        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT])
+        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT . '|' . SendToClient::STATEMENT])
         ->methods([Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_statement_open', '/document/statement/{id}/{from}/{until}')
+        ->controller(OpenStatement::class)
+        ->requirements(['from' => '20\d\d-\d\d-\d\d', 'until' => '20\d\d-\d\d-\d\d'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_statement', '/licensing/statements/{id}/{from}/{until}.{format}')
+        ->controller(ViewStatement::class)
+        ->defaults(['from' => null, 'until' => null, 'format' => 'html'])
+        ->requirements(['from' => '20\d\d-\d\d-\d\d', 'until' => '20\d\d-\d\d-\d\d', 'format' => 'html|pdf'])
+        ->methods([Request::METHOD_GET]);
 
     $routingConfigurator
         ->add('_document_open', '/document/{id}')

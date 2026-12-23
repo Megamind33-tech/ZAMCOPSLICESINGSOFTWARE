@@ -23,8 +23,11 @@ use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\InvoiceBundle\Email\InvoiceEmail;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\LicensingBundle\Email\IssuedDocumentEmail;
+use SolidInvoice\LicensingBundle\Email\StatementEmail;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
+use SolidInvoice\LicensingBundle\Model\Statement;
+use SolidInvoice\LicensingBundle\Report\ClientAccount;
 use SolidInvoice\MailerBundle\Service\MailConnection;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
@@ -37,7 +40,7 @@ use function implode;
 use function trim;
 
 /**
- * Sends clients their invoices, receipts and licences, and keeps a record of what was sent to whom.
+ * Sends clients their invoices, receipts, licences and statements, and keeps a record of what was sent to whom.
  */
 final readonly class ClientMail
 {
@@ -52,17 +55,24 @@ final readonly class ClientMail
         private MailConnection $connection,
         private ClientRepository $clients,
         private DocumentStorage $storage,
+        private ClientPapers $papers,
+        private ClientAccount $account,
         private AuditTrail $audit,
         private FinanceTransaction $transaction,
     ) {
     }
 
-    public function queue(Invoice | IssuedDocument $subject): void
+    public function queue(Invoice | IssuedDocument | Statement $subject): void
     {
         $this->bus->dispatch(new SendToClient(
-            $subject instanceof Invoice ? SendToClient::INVOICE : SendToClient::DOCUMENT,
+            match (true) {
+                $subject instanceof Invoice => SendToClient::INVOICE,
+                $subject instanceof Statement => SendToClient::STATEMENT,
+                default => SendToClient::DOCUMENT,
+            },
             $subject->getId(),
             $subject->getCompany()->getId(),
+            ...($subject instanceof Statement ? $subject->period() : []),
         ));
     }
 
@@ -71,9 +81,9 @@ final readonly class ClientMail
      */
     public function send(SendToClient $message): void
     {
-        $subject = $this->entityManager->getRepository(SendToClient::INVOICE === $message->kind ? Invoice::class : IssuedDocument::class)->find($message->id);
+        $subject = $this->papers->find($message->kind, $message->id->toBase58(), $message->from, $message->until);
 
-        if (! $subject instanceof Invoice && ! $subject instanceof IssuedDocument) {
+        if (null === $subject) {
             return;
         }
 
@@ -93,7 +103,11 @@ final readonly class ClientMail
             return;
         }
 
-        $email = $subject instanceof Invoice ? new InvoiceEmail($subject) : new IssuedDocumentEmail($subject, $this->storage->read($subject));
+        $email = match (true) {
+            $subject instanceof Invoice => new InvoiceEmail($subject),
+            $subject instanceof Statement => new StatementEmail($subject, $this->account->accounts($subject), $this->account->pdf($subject), $this->account->fileName($subject)),
+            default => new IssuedDocumentEmail($subject, $this->storage->read($subject)),
+        };
         $this->mailer->send($email->to(...$to));
         $this->record($message, self::SENT, ['to' => implode(', ', array_map(static fn (Address $address): string => $address->getAddress(), $to))]);
     }
@@ -109,10 +123,11 @@ final readonly class ClientMail
      * @return array{sent: bool, detail: string, at: \DateTimeImmutable}|null null when none was made yet
      */
     #[AsTwigFunction('client_mail')]
-    public function last(Invoice | IssuedDocument $subject): ?array
+    public function last(Invoice | IssuedDocument | Statement $subject): ?array
     {
         $event = $this->entityManager->getRepository(AuditEvent::class)->findOneBy([
             'action' => [self::SENT, self::FAILED],
+            'subjectType' => $subject instanceof Statement ? SendToClient::STATEMENT : [SendToClient::INVOICE, SendToClient::DOCUMENT],
             'subjectId' => $subject->getId()?->toBase58(),
         ], ['sequence' => 'DESC']);
 
@@ -130,7 +145,7 @@ final readonly class ClientMail
      */
     private function record(SendToClient $message, string $action, array $payload): void
     {
-        $this->transaction->run(fn (): AuditEvent => $this->audit->record($action, $message->kind, $message->id->toBase58(), new Actor('system', 'System'), $payload));
+        $this->transaction->run(fn (): AuditEvent => $this->audit->record($action, $message->kind, $message->id->toBase58(), new Actor('system', 'System'), $payload + (null === $message->from ? [] : ['from' => $message->from, 'until' => $message->until])));
     }
 
     /**
