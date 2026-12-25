@@ -13,7 +13,7 @@ one runs PostgreSQL, and one makes a daily backup.
 - **A Lenco account** for mobile money, with its API token.
 
 ## On a Contabo VPS
-**Ubuntu 24.04** with at least 4 GB of memory free for this system. Sign in as your own user (here `jagaban`),
+**Ubuntu 24.04** or **Debian 13** with at least 4 GB of memory free for this system. Sign in as your own user (here `jagaban`),
 not root.
 
 1. At your domain provider, add a DNS "A" record that points the web address to the server's IP address. It
@@ -34,9 +34,16 @@ not root.
 4. Put the mail account in `deploy/.env` as `MAIL_DSN` (port 587 or 465) and `MAIL_FROM`, then run
    `cd /opt/zamcops/deploy && sudo docker compose up -d`.
 
-**A server that already runs another application:** the script stops without changing anything if port 80 or
-443 is taken, or if Docker names would collide. It then needs setting up behind the web server that is already
-there. Do not work around the check.
+**A server that already runs other sites:** the script stops without changing anything if port 80 or 443 is
+taken, or if Docker names would collide. If Apache or Nginx is what holds those ports, give ZAMCOPS a web
+address of its own and run:
+
+```
+sudo bash deploy/contabo-setup.sh --behind-web-server licensing.example.org admin@example.org
+```
+
+ZAMCOPS then listens only on `127.0.0.1:8200` (set `PROXY_PORT` if that is taken) and the script prints the
+commands that add one new site to Apache. It does not change Apache itself.
 
 Updating and backups work as below, from `/opt/zamcops/deploy`, with `sudo` before `git` and `docker`. Copy the
 backups off the server every day: pack them on the server, then fetch the file from your own computer.

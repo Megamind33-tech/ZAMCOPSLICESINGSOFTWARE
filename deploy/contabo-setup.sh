@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# Prepares a Contabo VPS (Ubuntu) and starts ZAMCOPS. Run it with sudo from a copy of this repository:
+# Prepares a Contabo VPS (Ubuntu or Debian) and starts ZAMCOPS. Run it with sudo from a copy of this repository:
 #   sudo bash deploy/contabo-setup.sh licensing.example.org admin@example.org
+# If Apache already serves other sites here, add --behind-web-server. ZAMCOPS then listens only on
+# 127.0.0.1:8200 (or PROXY_PORT) and Apache is not touched: the commands to connect the two are printed.
 # Safe to run again: it keeps an existing deploy/.env. It stops, having changed nothing, if it would disturb
 # another application on the server. Guide: docs/zamcops/GOING-ONLINE.md
 set -euo pipefail
 
+behind=""
+if [ "${1:-}" = --behind-web-server ]; then
+    behind=yes
+    shift
+fi
 domain="${1:-}"
 email="${2:-}"
 deploy="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,6 +19,19 @@ deploy="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fail() { echo "$*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || fail "Run this with sudo."
+proxy_port="${PROXY_PORT:-8200}"
+if [ -f "$deploy/.env" ]; then
+    # An installation stays the way it was first set up
+    if grep -q '^COMPOSE_FILE=.*behind-proxy' "$deploy/.env"; then
+        behind=yes
+        proxy_port="$(sed -n 's/^PROXY_PORT=//p' "$deploy/.env")"
+        proxy_port="${proxy_port:-8200}"
+    elif [ -n "$behind" ]; then
+        fail "$deploy/.env is set up without --behind-web-server. Add these two lines to it, then run this again:
+COMPOSE_FILE=compose.yml:compose.behind-proxy.yml
+PROXY_PORT=$proxy_port"
+    fi
+fi
 if [ ! -f "$deploy/.env" ]; then
     [[ "$domain" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || fail "Usage: sudo bash deploy/contabo-setup.sh <web address, without https://> <email of the first user>"
     [[ "$email" == *@*.* ]] || fail "Give the email address of the first user as the second argument."
@@ -37,9 +57,14 @@ running_here=""
 if command -v docker > /dev/null 2>&1; then
     running_here="$(docker ps -q --filter "label=com.docker.compose.project.working_dir=$deploy")"
 fi
-if [ -z "$running_here" ] && grep -qxE '80|443' <<< "$listening"; then
+if [ -n "$behind" ]; then
+    others="$others web-server"
+    if [ -z "$running_here" ] && ss -tlnH | awk '{ print $4 }' | grep -qE ":$proxy_port\$"; then
+        fail "Port $proxy_port is taken. Choose a free one: sudo PROXY_PORT=8300 bash deploy/contabo-setup.sh ..."
+    fi
+elif [ -z "$running_here" ] && grep -qxE '80|443' <<< "$listening"; then
     fail "Something else on this server already uses port 80 or 443. See what with: sudo ss -tlnp
-ZAMCOPS needs a web address of its own behind that web server; ask for that to be set up."
+If it is Apache or Nginx, run this again with --behind-web-server. ZAMCOPS needs a web address of its own."
 fi
 # Any other listening port also means that the server is shared
 other_ports="$(grep -vxE "80|443|$(tr ' \n' '||' <<< "$ssh_ports" | sed 's/|*$//')" <<< "$listening" || true)"
@@ -47,7 +72,7 @@ other_ports="$(grep -vxE "80|443|$(tr ' \n' '||' <<< "$ssh_ports" | sed 's/|*$//
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -yq ca-certificates curl openssl ufw
+apt-get install -yq --no-upgrade ca-certificates curl openssl
 
 # Security updates of the server install themselves. On a shared server that is for its owner to decide.
 if [ -z "$others" ]; then
@@ -72,7 +97,11 @@ fi
 
 # Allow SSH on the port it really uses before closing the rest, so that nobody is locked out.
 # Switching a firewall on could cut off another application, so on a shared server it is left off.
-if [ -z "$others" ] || ufw status | grep -q '^Status: active'; then
+if [ -z "$others" ]; then
+    apt-get install -yq ufw
+fi
+# Not installed on a shared server: on Debian installing it removes other firewall packages
+if [ -z "$others" ] || { command -v ufw > /dev/null 2>&1 && ufw status | grep -q '^Status: active'; }; then
     for port in $ssh_ports; do
         ufw allow "$port/tcp"
     done
@@ -91,6 +120,9 @@ if [ ! -f "$deploy/.env" ]; then
             -e "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(openssl rand -hex 12)|" \
             -e "s|^DB_PASSWORD=.*|DB_PASSWORD=$(openssl rand -hex 24)|" \
             "$deploy/.env.example" > "$deploy/.env"
+        if [ -n "$behind" ]; then
+            printf '\nCOMPOSE_FILE=compose.yml:compose.behind-proxy.yml\nPROXY_PORT=%s\n' "$proxy_port" >> "$deploy/.env"
+        fi
     )
 else
     echo "Keeping the existing $deploy/.env"
@@ -115,9 +147,35 @@ for _ in $(seq 60); do
 done
 [ "${status:-}" = healthy ] || fail "It did not start. See: cd $deploy && sudo docker compose logs app"
 
-cat <<MESSAGE
+if [ -n "$behind" ]; then
+    cat > "$deploy/apache-zamcops.conf" <<CONF
+<VirtualHost *:80>
+    ServerName $domain
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
+    ProxyPass / http://127.0.0.1:$proxy_port/
+    ProxyPassReverse / http://127.0.0.1:$proxy_port/
+</VirtualHost>
+CONF
+    cat <<MESSAGE
 
-ZAMCOPS is running at https://$domain
+ZAMCOPS is running on this server only, at http://127.0.0.1:$proxy_port. To publish it at https://$domain,
+add it to Apache as a site of its own (the other sites stay as they are):
+
+  sudo cp $deploy/apache-zamcops.conf /etc/apache2/sites-available/zamcops.conf
+  sudo a2enmod proxy proxy_http headers
+  sudo a2ensite zamcops
+  sudo apache2ctl configtest      # go on only if it says "Syntax OK"
+  sudo systemctl reload apache2
+  sudo certbot --apache -d $domain
+
+(For Nginx, pass the address on to http://127.0.0.1:$proxy_port with the Host and X-Forwarded-Proto headers.)
+MESSAGE
+else
+    printf '\nZAMCOPS is running at https://%s\n' "$domain"
+fi
+
+cat <<MESSAGE
 
 Sign in with ADMIN_EMAIL and ADMIN_PASSWORD from $deploy/.env (sudo nano $deploy/.env), change the
 password, then empty ADMIN_PASSWORD in that file. Fill in MAIL_DSN there and run "sudo docker compose up -d",
