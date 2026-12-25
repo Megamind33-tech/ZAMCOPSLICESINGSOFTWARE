@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Service;
 
 use Brick\Math\BigInteger;
-use DateInterval;
 use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -55,6 +54,7 @@ use function trim;
 final readonly class LicensingWorkflow
 {
     public function __construct(
+        private LicencePeriod $period,
         private EntityManagerInterface $entityManager,
         private FinanceTransaction $transaction,
         private SequenceGenerator $sequences,
@@ -308,7 +308,6 @@ final readonly class LicensingWorkflow
             }
 
             $today = $this->now()->setTime(0, 0);
-            $from = $today;
             $renews = $application->getRenews();
 
             // Checked again here, under a lock: the licence may have been renewed or revoked since the renewal was applied for.
@@ -320,22 +319,8 @@ final readonly class LicensingWorkflow
                 }
             }
 
-            // Renewing before expiry carries on from the old end date, so no paid time is lost.
-            if ($renews instanceof Licence && $renews->getValidUntil() >= $today) {
-                $from = $renews->getValidUntil()->add(new DateInterval('P1D'));
-            }
-
             $assessment = $this->assessmentOf($application);
-            $answers = $assessment->getAnswers();
-
-            if (isset($answers['first_day'])) {
-                // A stand at a show is licensed for the days it is there, not for a year.
-                $from = new DateTimeImmutable((string) $answers['first_day']);
-                $until = $from->add(new DateInterval('P' . ($assessment->getVerifiedUnits() - 1) . 'D'));
-            } else {
-                $months = 'quarterly' === ($answers['billing'] ?? null) ? 3 : $application->getLicenceType()->getValidityMonths();
-                $until = $from->add(new DateInterval('P' . $months . 'M'))->sub(new DateInterval('P1D'));
-            }
+            [$from, $until] = $this->period->dates($application, $this->period->paidOn($application->getInvoice()) ?? $today);
 
             $number = sprintf('ZAM-LIC-%06d', $this->sequences->next('licence'));
 
@@ -348,6 +333,11 @@ final readonly class LicensingWorkflow
 
             $this->entityManager->persist($licence);
             $this->entityManager->flush();
+            if (null !== $application->getInvoice()) {
+                $this->period->writeOn($application->getInvoice());
+                $this->entityManager->flush();
+            }
+
             $this->audit->record('licence.issued', 'Licence', $number, $by, ['application' => $application->getNumber(), 'valid_until' => $until->format('Y-m-d')]);
             $this->documents->issueLicence($licence, $by);
 

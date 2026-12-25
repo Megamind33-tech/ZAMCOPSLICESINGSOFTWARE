@@ -20,6 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\FinanceBundle\Entity\ImmutableRecord;
+use SolidInvoice\FinanceBundle\Entity\PaymentAllocation;
 use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
 use SolidInvoice\FinanceBundle\Exception\FinanceException;
 use SolidInvoice\FinanceBundle\Exception\ImmutableRecordException;
@@ -44,6 +45,7 @@ use SolidInvoice\LicensingBundle\Service\LicensingWorkflow;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
 use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use function sprintf;
 
 #[Group('functional')]
 final class LicensingWorkflowTest extends KernelTestCase
@@ -149,6 +151,29 @@ final class LicensingWorkflowTest extends KernelTestCase
         self::assertSame(32, \strlen($licence->getVerificationCode()));
         self::assertSame(ApplicationStatus::Issued, $application->getStatus());
         self::assertSame(12, (int) $licence->getValidFrom()->diff($licence->getValidUntil()->modify('+1 day'))->format('%m') + 12 * (int) $licence->getValidFrom()->diff($licence->getValidUntil()->modify('+1 day'))->format('%y'));
+    }
+
+    public function testThePeriodRunsFromTheDayOfPaymentAndIsWrittenOnTheInvoice(): void
+    {
+        $application = $this->assessed($this->type(), 1, 1);
+        $this->flow()->invoice($application, $this->clerk);
+        $invoice = $application->getInvoice();
+
+        self::assertStringContainsString('Licence period: 12 months from the date of payment', (string) $invoice->getTerms());
+
+        $this->pay($application);
+        $paidOn = new DateTimeImmutable('-10 days midnight');
+
+        foreach ($this->em->getRepository(PaymentAllocation::class)->findBy(['invoice' => $invoice]) as $allocation) {
+            $allocation->getPayment()->setCompleted($paidOn);
+        }
+
+        $this->em->flush();
+        $this->flow()->decide($application, true, 'Meets criteria', $this->approver);
+        $licence = $this->flow()->issue($application, $this->clerk);
+
+        self::assertSame($paidOn->format('Y-m-d'), $licence->getValidFrom()->format('Y-m-d'));
+        self::assertStringContainsString(sprintf('Licence period: %s to %s', $licence->getValidFrom()->format('d M Y'), $licence->getValidUntil()->format('d M Y')), (string) $invoice->getTerms());
     }
 
     public function testAPartPaymentNeverReleasesALicence(): void

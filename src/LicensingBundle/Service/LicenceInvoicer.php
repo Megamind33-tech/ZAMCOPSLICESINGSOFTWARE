@@ -26,6 +26,7 @@ use SolidInvoice\InvoiceBundle\Entity\Line;
 use SolidInvoice\InvoiceBundle\Manager\InvoiceManager;
 use SolidInvoice\InvoiceBundle\Model\Graph;
 use SolidInvoice\LicensingBundle\Entity\Assessment;
+use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 use function array_map;
@@ -48,6 +49,7 @@ final readonly class LicenceInvoicer
         private MoneyFormatterInterface $moneyFormatter,
         private ClientMail $clientMail,
         private EntityManagerInterface $entityManager,
+        private LicencePeriod $period,
     ) {
     }
 
@@ -97,6 +99,7 @@ final readonly class LicenceInvoicer
             }
         }
 
+        $this->period->writeOn($invoice, ...array_map(static fn (Assessment $assessment): LicenceApplication => $assessment->getApplication(), $assessments));
         $this->entityManager->flush();
         $this->clientMail->queue($invoice);
 

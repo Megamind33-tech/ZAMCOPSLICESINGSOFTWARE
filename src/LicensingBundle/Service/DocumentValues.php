@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Service;
 
 use Brick\Math\BigInteger;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Money\Currency;
 use Money\Money;
@@ -36,6 +37,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use function array_filter;
 use function array_map;
+use function array_unique;
 use function implode;
 use function rtrim;
 use function sprintf;
@@ -55,6 +57,7 @@ final readonly class DocumentValues
         private MoneyFormatterInterface $moneyFormatter,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
+        private LicencePeriod $period,
         #[Autowire(env: 'SOLIDINVOICE_APPLICATION_URL')]
         private string $applicationUrl,
     ) {
@@ -73,6 +76,7 @@ final readonly class DocumentValues
             'unit_label' => self::unitLabel($licence),
             'valid_from' => $licence->getValidFrom()->format(self::DATE),
             'valid_until' => $licence->getValidUntil()->format(self::DATE),
+            'period' => $this->period->between($licence->getValidFrom(), $licence->getValidUntil()),
             'issued_on' => $licence->getIssuedAt()->format(self::DATE),
             'issued_by' => $licence->getIssuedByLabel(),
             'status' => $licence->getStatus()->value,
@@ -96,7 +100,7 @@ final readonly class DocumentValues
             'number' => $receipt->getNumber(),
             'date' => $receipt->getIssuedAt()->format(self::DATE),
             'amount' => $money($receipt->getAmount()),
-            'description' => implode("\n", array_map($this->describe(...), $invoices)) ?: 'Payment on account',
+            'description' => implode("\n", array_map(fn (Invoice $invoice): string => $this->describe($invoice, $payment->getCompleted(), ReceiptType::Full === $receipt->getType()), $invoices)) ?: 'Payment on account',
             'invoice_number' => implode(', ', array_map(static fn (Invoice $invoice): string => $invoice->getInvoiceId(), $invoices)),
             'payment_reference' => $evidence instanceof PaymentVerification ? $evidence->getEvidenceReference() : '',
             'issued_by' => $receipt->getIssuedByLabel(),
@@ -154,6 +158,7 @@ final readonly class DocumentValues
                 'unit_label' => 'seats',
                 'valid_from' => $today->format(self::DATE),
                 'valid_until' => $today->modify('+12 months -1 day')->format(self::DATE),
+                'period' => $this->period->between($today, $today->modify('+12 months -1 day')),
                 'issued_on' => $today->format(self::DATE),
                 'status' => LicenceStatus::Active->value,
             ];
@@ -163,7 +168,7 @@ final readonly class DocumentValues
             'number' => 'ZAM-RCT-000000',
             'date' => $today->format(self::DATE),
             'amount' => $money(125_500),
-            'description' => 'Restaurants licence fee (ZAM-APP-000000), invoice INV-0000',
+            'description' => "Restaurants licence fee (ZAM-APP-000000), invoice INV-0000\nLicence period: " . $this->period->between($today, $today->modify('+12 months -1 day')),
             'invoice_number' => 'INV-0000',
             'payment_reference' => 'SAMPLE-0000',
             'credit' => '',
@@ -203,18 +208,21 @@ final readonly class DocumentValues
         return $invoices;
     }
 
-    private function describe(Invoice $invoice): string
+    private function describe(Invoice $invoice, ?DateTimeImmutable $paidOn, bool $paidInFull): string
     {
         $applications = $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice]);
         $application = $applications[0] ?? null;
 
-        if (count($applications) > 1) {
-            return sprintf('%s licence fees of %d premises, invoice %s', $applications[0]->getLicenceType()->getName(), count($applications), $invoice->getInvoiceId());
+        if (! $application instanceof LicenceApplication) {
+            return sprintf('Invoice %s', $invoice->getInvoiceId());
         }
 
-        return $application instanceof LicenceApplication
-            ? sprintf('%s licence fee (%s), invoice %s', $application->getLicenceType()->getName(), $application->getNumber(), $invoice->getInvoiceId())
-            : sprintf('Invoice %s', $invoice->getInvoiceId());
+        $fee = count($applications) > 1
+            ? sprintf('%s licence fees of %d premises, invoice %s', $application->getLicenceType()->getName(), count($applications), $invoice->getInvoiceId())
+            : sprintf('%s licence fee (%s), invoice %s', $application->getLicenceType()->getName(), $application->getNumber(), $invoice->getInvoiceId());
+        $periods = array_unique(array_map(fn (LicenceApplication $one): string => $this->period->describe($one, $paidOn, $paidInFull), $applications));
+
+        return 1 === count($periods) ? $fee . "\nLicence period: " . implode('', $periods) : $fee;
     }
 
     /**

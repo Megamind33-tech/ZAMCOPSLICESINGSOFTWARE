@@ -88,6 +88,7 @@ final class OriginalDesign
         $this->shape(15, 208.5, 180, 14, fill: $gold);
         $this->text('VALID FROM', 20, 211, 70, 4, 8, $navy, bold: true);
         $this->text('{{valid_from}}', 20, 214.8, 70, 6, 12, $navy, bold: true);
+        $this->text('LICENCE PERIOD', 70, 213.5, 70, 5, 9, $navy, 'center', bold: true, spacing: 1.5);
         $this->text('VALID TO', 120, 211, 70, 4, 8, $navy, 'right', bold: true);
         $this->text('{{valid_until}}', 120, 214.8, 70, 6, 12, $navy, 'right', bold: true);
 
