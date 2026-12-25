@@ -23,19 +23,26 @@ use SolidInvoice\LicensingBundle\Entity\DocumentTemplate;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use function array_filter;
 use function array_map;
+use function base64_decode;
 use function base64_encode;
 use function explode;
+use function getimagesizefromstring;
 use function htmlspecialchars;
 use function implode;
+use function in_array;
+use function min;
 use function nl2br;
 use function preg_match_all;
 use function preg_replace_callback;
+use function round;
 use function rtrim;
 use function sprintf;
 use function sscanf;
 use function str_replace;
+use function strpos;
 use function strtoupper;
 use function strtr;
+use function substr;
 use function trim;
 
 /**
@@ -45,6 +52,7 @@ use function trim;
  * of a client, is made smaller by mPDF (overflow: auto), so a document is always one page. The designer in the
  * browser (assets/designer) draws the same parts the same way.
  *
+ * @phpstan-import-type ImagePart from Design
  * @phpstan-import-type TextPart from Design
  * @phpstan-import-type ShapePart from Design
  */
@@ -76,7 +84,7 @@ final readonly class DocumentRenderer
                 'text' => $this->place($element, nl2br($this->e($this->fill($element['text'], $values))), $this->type($element)),
                 // mPDF cuts off drawings that are very thin, and lines are.
                 'shape' => 'rect' === $element['shape'] && '' === $element['stroke'] && 0.0 === $element['radius'] ? $this->bar($element) : $this->place($element, $this->picture($this->shape($element), $element['w'], $element['h'], 1)),
-                'image' => '' === ($source = $this->source($element['src'], $design, $settings, $values)) ? '' : $this->place($element, $this->picture($source, $element['w'], $element['h'], $element['opacity'])),
+                'image' => '' === ($source = $this->source($element['src'], $design, $settings, $values)) ? '' : $this->image($element, $source),
                 'qr' => '' === ($values['verification_url'] ?? '') ? '' : $this->place($element, $this->picture($this->qr($values['verification_url']), $element['w'], $element['w'], 1)),
                 'block' => $this->place($element, strtr($blocks[$element['block']], [self::MAIN => $element['colour'], self::ACCENT => $element['accent']]), sprintf('font-size:%spt;overflow:auto;', $element['size'])),
                 default => '',
@@ -156,6 +164,25 @@ final readonly class DocumentRenderer
     public function logo(array $settings): string
     {
         return '' !== $settings['logo_url'] ? $settings['logo_url'] : 'data:image/png;base64,' . BrandImage::Logo->base64();
+    }
+
+    /**
+     * @param ImagePart $element
+     */
+    private function image(array $element, string $source): string
+    {
+        // A signature keeps its shape, standing centred on the bottom of its space.
+        if (in_array($element['src'], ['signaturegm', 'signaturepacra'], true)) {
+            $size = getimagesizefromstring((string) base64_decode(substr($source, (int) strpos($source, ',') + 1), true));
+
+            if (false !== $size && $size[0] > 0 && $size[1] > 0) {
+                $scale = min($element['w'] / $size[0], $element['h'] / $size[1]);
+                [$w, $h] = [round($size[0] * $scale, 2), round($size[1] * $scale, 2)];
+                $element = ['x' => $element['x'] + ($element['w'] - $w) / 2, 'y' => $element['y'] + $element['h'] - $h, 'w' => $w, 'h' => $h] + $element;
+            }
+        }
+
+        return $this->place($element, $this->picture($source, $element['w'], $element['h'], $element['opacity']));
     }
 
     public function qr(string $url): string

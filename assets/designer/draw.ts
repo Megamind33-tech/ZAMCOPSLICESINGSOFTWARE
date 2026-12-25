@@ -108,6 +108,9 @@ export const draw = (part: Part, filling: Filling): HTMLElement => {
     } else {
         inside.className = 'whole';
         inside.innerHTML = 'shape' === part.type ? shape(part) : picture('qr' === part.type ? filling.qr : 'logo' === part.src ? filling.logo : filling.images[part.src ?? ''] ?? filling.signatures?.[part.src ?? ''] ?? '', part.opacity ?? 1);
+        if (('signaturegm' === part.src || 'signaturepacra' === part.src) && inside.firstElementChild instanceof HTMLElement) {
+            Object.assign(inside.firstElementChild.style, { objectFit: 'contain', objectPosition: 'bottom' });
+        }
     }
 
     return node;

@@ -15,6 +15,7 @@ namespace SolidInvoice\LicensingBundle\Tests\Functional;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use SolidInvoice\CoreBundle\Branding\BrandImage;
+use SolidInvoice\CoreBundle\Test\LiveComponentTest;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use SolidInvoice\LicensingBundle\Service\DocumentRenderer;
 use SolidInvoice\LicensingBundle\Service\DocumentTemplates;
@@ -22,7 +23,6 @@ use SolidInvoice\LicensingBundle\Service\DocumentValues;
 use SolidInvoice\LicensingBundle\Service\Signatures;
 use SolidInvoice\SettingsBundle\SystemConfig;
 use SolidInvoice\SettingsBundle\Twig\Components\Settings;
-use SolidInvoice\CoreBundle\Test\LiveComponentTest;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use function substr_count;
@@ -46,7 +46,11 @@ final class SignaturesTest extends LiveComponentTest
         ]]]));
 
         self::assertSame('png|' . BrandImage::Icon->base64(), self::getContainer()->get(SystemConfig::class)->get('licensing/signatures/general_manager'));
-        self::assertSame(1, substr_count($this->licence(), $picture));
+        $licence = $this->licence();
+
+        self::assertSame(1, substr_count($licence, $picture));
+        // A square picture stays square in the 40mm by 16mm space.
+        self::assertStringContainsString($picture . '" style="width:16mm;height:16mm', $licence);
     }
 
     private function licence(): string
