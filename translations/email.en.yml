@@ -28,7 +28,7 @@ invitation:
     email: 'Your Email'
     info: "If you weren't expecting this invitation, you can safely ignore this email."
     instructions: 'Click the button below to set your password and join the team.'
-    message: 'You have been invited to join %company% on ZAMCOPS.'
+    message: 'You have been invited to join the %company% team.'
     reminder:
         expires: Expires
         info: 'If you no longer wish to join, you can safely ignore this email and the invitation will expire automatically.'

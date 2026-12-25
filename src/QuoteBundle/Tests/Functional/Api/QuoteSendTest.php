@@ -28,7 +28,11 @@ use SolidInvoice\QuoteBundle\Enum\QuoteStatus;
 use SolidInvoice\QuoteBundle\Notification\QuoteStatusNotification;
 use SolidInvoice\QuoteBundle\Test\Factory\QuoteFactory;
 use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Part\DataPart;
+use function array_filter;
 use function array_map;
+use function array_values;
 
 #[Group('functional')]
 final class QuoteSendTest extends ApiTestCase
@@ -74,7 +78,7 @@ final class QuoteSendTest extends ApiTestCase
         self::assertSame(['accounts@example.com'], $this->addresses($email->getCc()));
         self::assertSame([$this->user->getEmail()], $this->addresses($email->getReplyTo()));
         self::assertSame('Your quote', $email->getSubject());
-        self::assertSame([], $email->getAttachments());
+        self::assertSame([], $this->attachedFiles($email));
         self::assertStringContainsString('Thanks for having us today.', (string) $email->getHtmlBody());
     }
 
@@ -90,7 +94,7 @@ final class QuoteSendTest extends ApiTestCase
         $email = self::getMailerMessage();
         self::assertInstanceOf(QuoteEmail::class, $email);
         self::assertSame([$this->user->getEmail()], $this->addresses($email->getBcc()));
-        self::assertCount(1, $email->getAttachments());
+        self::assertCount(1, $this->attachedFiles($email));
     }
 
     public function testSendOnAcceptedIsAConflict(): void
@@ -126,6 +130,16 @@ final class QuoteSendTest extends ApiTestCase
             'users' => ContactFactory::createMany(1, ['client' => $client]),
             'lines' => [new Line()->setName('Test Item')->setQty(1)->setPrice(10000)],
         ]);
+    }
+
+    /**
+     * The files the recipient sees as attached: the logo shown in the body is not one.
+     *
+     * @return list<DataPart>
+     */
+    private function attachedFiles(Email $email): array
+    {
+        return array_values(array_filter($email->getAttachments(), static fn (DataPart $part): bool => 'inline' !== $part->getDisposition()));
     }
 
     /**
