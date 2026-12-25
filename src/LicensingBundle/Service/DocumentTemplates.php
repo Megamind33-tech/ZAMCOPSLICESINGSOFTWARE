@@ -62,8 +62,8 @@ final readonly class DocumentTemplates
         'title' => '',
         'body' => '',
         'footer' => 'This document is issued electronically and can be verified online.',
-        'primary_colour' => '#0d0d0d',
-        'accent_colour' => '#ff4d00',
+        'primary_colour' => '#0f2547',
+        'accent_colour' => '#b84600',
         'signatory_name' => '',
         'signatory_title' => 'Authorised Licensing Officer',
         'logo_url' => '',
@@ -104,9 +104,7 @@ final readonly class DocumentTemplates
         'partial_receipt' => ['title' => 'PARTIAL RECEIPT', 'footer' => 'Part payment received. A licence is issued only when the invoice is paid in full.'],
         'licence' => [
             'title' => 'CERTIFICATE OF LICENSE',
-            'primary_colour' => '#0a1628',
-            'accent_colour' => '#c8993a',
-            'body' => 'is hereby granted a license to publicly perform and broadcast musical works protected under the Copyright and Neighbouring Rights Act, Cap. 406 of the Laws of Zambia, in accordance with the terms and conditions of the ZAMCOPS licensing agreement, subject to payment of the prescribed annual license fee.',
+                        'body' => 'is hereby granted a license to publicly perform and broadcast musical works protected under the Copyright and Neighbouring Rights Act, Cap. 406 of the Laws of Zambia, in accordance with the terms and conditions of the ZAMCOPS licensing agreement, subject to payment of the prescribed annual license fee.',
             'footer' => 'This certificate must be prominently displayed at the licensed premises at all times.',
         ],
     ];

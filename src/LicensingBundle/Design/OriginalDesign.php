@@ -17,7 +17,7 @@ use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use function count;
 
 /**
- * The look ZAMCOPS documents always had, as the parts it is made of. It is what every document starts with.
+ * The ZAMCOPS letterhead, as the parts it is made of. It is what every document starts with.
  *
  * @phpstan-import-type Element from Design
  */
@@ -52,45 +52,40 @@ final class OriginalDesign
         /** @var list<Element> $elements */
         $elements = $self->elements;
 
-        return new Design(['colour' => DocumentKind::Licence === $kind ? '#fdf8ef' : '#ffffff', 'image' => '', 'opacity' => 1.0], $elements, $self->images);
+        return new Design(['colour' => '#ffffff', 'image' => '', 'opacity' => 1.0], $elements, $self->images);
     }
 
     private function licence(): void
     {
         $s = $this->settings;
         $navy = $s['primary_colour'];
-        $gold = $s['accent_colour'];
-        $pale = '#f0d080';
+        $orange = $s['accent_colour'];
+        $pale = '#fff4ec';
         $grey = '#64748b';
 
-        $this->shape(0.7, 0.7, 208.6, 295.6, stroke: $gold, thickness: 0.5);
-        $this->shape(1.8, 1.8, 206.4, 293.4, stroke: $gold, thickness: 0.4);
-        $this->image('logo', 61.9, 8, 86.3, 20);
+        $this->shape(5, 5, 200, 287, stroke: $orange, thickness: 0.5);
+        $this->letterhead(10);
 
-        $this->shape(2, 32.5, 206, 22.7, fill: $navy);
-        $this->shape(2, 55.2, 206, 1, fill: $gold);
-        $this->text('{{office_full_name}}', 10, 36, 190, 6, 12, $pale, 'center', spacing: 1.5);
-        $this->text('{{office_address_line}}  |  {{office_website}}', 10, 43.2, 190, 4, 8, '#94a3b8', 'center');
-        $this->text('{{office_ministry}}', 10, 48.6, 190, 4, 7, $pale, 'center', spacing: 1);
+        $this->shape(10, 34, 190, 17, fill: $navy);
+        $this->shape(10, 51, 190, 1, fill: $orange);
+        $this->text($s['title'], 10, 38.5, 190, 9, 19, '#ffffff', 'center', bold: true, spacing: 4);
+        $this->text('{{office_ministry}}', 10, 55.5, 190, 4, 7.5, $orange, 'center', bold: true, spacing: 1);
+        $this->shape(88, 66, 34, 7, fill: $orange, radius: 3);
+        $this->text('{{status}}', 88, 67.5, 34, 4.5, 9, '#ffffff', 'center', bold: true);
 
-        $this->text($s['title'], 10, 63.5, 190, 10, 20, $navy, 'center', bold: true, spacing: 6);
-        $this->shape(88, 76, 34, 7, fill: $gold, radius: 3);
-        $this->text('{{status}}', 88, 77.5, 34, 4.5, 9, $navy, 'center', bold: true);
+        $this->text('This is to certify that', 10, 82, 190, 6, 11, $grey, 'center', italic: true);
+        $this->text('{{client}}', 14, 92, 182, 13, 23, $navy, 'center', bold: true);
+        $this->shape(60, 107, 90, 0.8, fill: $orange);
+        $this->text($s['body'], 16, 114, 178, 34, 10.5, '#334155', 'center', font: 'freeserif', italic: true, leading: 1.7);
 
-        $this->text('This is to certify that', 10, 90, 190, 6, 11, $grey, 'center', italic: true);
-        $this->shape(9.5, 97.5, 191, 18, fill: $navy);
-        $this->shape(9.5, 97.5, 1.6, 18, fill: $gold);
-        $this->text('{{client}}', 14, 102, 183, 9.5, 20, '#ffffff', 'center', bold: true);
-        $this->text($s['body'], 16, 120, 178, 32, 10.5, '#334155', 'center', font: 'freeserif', italic: true, leading: 1.7);
+        $this->block('details', 15, 153, 180, 50, $navy, '#ffffff', 10);
 
-        $this->block('details', 15, 156, 180, 50, $navy, $pale, 10);
-
-        $this->shape(15, 208.5, 180, 14, fill: $gold);
-        $this->text('VALID FROM', 20, 211, 70, 4, 8, $navy, bold: true);
-        $this->text('{{valid_from}}', 20, 214.8, 70, 6, 12, $navy, bold: true);
-        $this->text('LICENCE PERIOD', 70, 213.5, 70, 5, 9, $navy, 'center', bold: true, spacing: 1.5);
-        $this->text('VALID TO', 120, 211, 70, 4, 8, $navy, 'right', bold: true);
-        $this->text('{{valid_until}}', 120, 214.8, 70, 6, 12, $navy, 'right', bold: true);
+        $this->shape(15, 207, 180, 16, fill: $pale, stroke: $orange, thickness: 0.3);
+        $this->text('VALID FROM', 20, 210, 70, 4, 8, $orange, bold: true);
+        $this->text('{{valid_from}}', 20, 214.5, 70, 6, 12.5, $navy, bold: true);
+        $this->text('LICENCE PERIOD', 70, 212.5, 70, 5, 9, $navy, 'center', bold: true, spacing: 1.5);
+        $this->text('VALID TO', 120, 210, 70, 4, 8, $orange, 'right', bold: true);
+        $this->text('{{valid_until}}', 120, 214.5, 70, 6, 12.5, $navy, 'right', bold: true);
 
         $this->elements[] = $this->place('qr', 34.5, 229, 24, 24);
         $this->text('Scan to verify', 30, 254.2, 33, 4, 7, $grey, 'center');
@@ -98,54 +93,68 @@ final class OriginalDesign
         $this->signature(135, 244.5, 60, $navy, '{{office_name}}');
         $this->text($s['footer'] . "\nVerify at {{verification_page}}   Code: {{verification_code}}", 14, 262, 182, 11, 8, $grey, 'center', italic: true);
 
-        $this->shape(0, 275.6, 210, 1, fill: $gold);
-        $this->shape(0, 276.6, 210, 20.4, fill: $navy);
-        $this->text('{{office_name}}  •  {{office_full_name}}', 10, 280.5, 190, 5, 9, '#ffffff', 'center', bold: true);
-        $this->text('{{office_address_line}}  |  {{office_website}}', 10, 285.2, 190, 4, 8, '#ffffff', 'center');
-        $this->text('Issued: {{issued_on}}  |  Ref: {{number}}', 10, 289.6, 190, 4, 8, '#94a3b8', 'center');
+        $this->shape(10, 275, 190, 1, fill: $orange);
+        $this->shape(10, 276, 190, 11, fill: $navy);
+        $this->text('{{office_name}}  •  Issued: {{issued_on}}  |  Ref: {{number}}', 10, 279.6, 190, 4, 8, '#ffffff', 'center');
     }
 
     private function receipt(): void
     {
         $s = $this->settings;
-        $dark = $s['primary_colour'];
-        $accent = $s['accent_colour'];
+        $navy = $s['primary_colour'];
+        $orange = $s['accent_colour'];
         $grey = '#64748b';
         $partial = DocumentKind::PartialReceipt === $this->kind;
         // A final receipt has no notice and no list of totals.
         $up = $partial ? 0 : 20;
 
-        $this->image('logo', 14, 11, 73.3, 17);
-        $this->text('NO.', 130, 12, 66, 4, 9, '#1e293b', 'right', bold: true);
-        $this->text('{{number}}', 110, 16, 86, 5.5, 11, '#1e293b', 'right', bold: true);
-        $this->text('DATE', 130, 25, 66, 4, 9, '#1e293b', 'right', bold: true);
-        $this->text('{{date}}', 110, 29, 86, 5.5, 11, '#1e293b', 'right', bold: true);
+        $this->letterhead(10);
 
-        $this->shape(0, 40, 210, 43, fill: $dark);
-        $this->shape(0, 83, 100, 5, fill: $accent);
-        $this->text('{{office_name}}', 13, 46, 66, 4.5, 8.5, '#ffffff', bold: true);
-        $this->text("{{office_tagline}}\n{{office_address}}\n{{office_tel}}\n{{office_email}}\n{{office_website}}", 13, 50.5, 66, 28, 8.5, '#cccccc', leading: 1.5);
-        $this->text('BILLED TO', 83, 46, 55, 4.5, 8.5, $accent, bold: true);
-        $this->text('{{client}}', 83, 50.5, 57, 9, 8.5, '#ffffff');
-        $this->text("{{client_contact}}\n{{client_address}}", 83, 59.5, 57, 18, 8.5, '#cccccc', leading: 1.5);
-        $this->text($s['title'], 140, 48, 57, 28, 30, '#ffffff', 'right', bold: true, spacing: 1, leading: 1.2);
+        $this->shape(14, 34, 182, 16, fill: $navy);
+        $this->shape(14, 50, 182, 1, fill: $orange);
+        $this->text($s['title'], 19, 38, 125, 9, 19, '#ffffff', bold: true, spacing: 3);
+        $this->text('{{number}}', 130, 39.5, 61, 6, 12, '#ffffff', 'right', bold: true);
+
+        $this->text('BILLED TO', 14, 56, 100, 4.5, 8.5, $orange, bold: true, spacing: 1);
+        $this->text('{{client}}', 14, 61, 120, 7, 13, $navy, bold: true);
+        $this->text("{{client_contact}}\n{{client_address}}", 14, 69, 120, 15, 8.5, $grey, leading: 1.5);
+        $this->text('DATE', 140, 56, 56, 4.5, 8.5, $orange, 'right', bold: true, spacing: 1);
+        $this->text('{{date}}', 130, 61, 66, 6, 11, $navy, 'right', bold: true);
 
         if ($partial) {
             $this->block('part_payment', 14, 94, 182, 14, '#92400e', '#f59e0b', 9);
         }
 
-        $this->block('items', 14, 115 - $up, 182, 24, $dark, $accent, 11);
-        $partial ? $this->block('totals', 96, 142, 100, 38, $dark, $accent, 11) : $this->block('totals', 96, 124, 100, 14, $dark, $accent, 11);
+        $this->block('items', 14, 115 - $up, 182, 24, $navy, $orange, 11);
+        $partial ? $this->block('totals', 96, 142, 100, 38, $navy, $orange, 11) : $this->block('totals', 96, 124, 100, 14, $navy, $orange, 11);
 
         if ('1' === $s['show_bank_details']) {
-            $this->text('PAYMENT INFO', 14, 184 - $up, 90, 4.5, 9, $accent, bold: true);
-            $this->text("Bank: {{bank_name}} - {{bank_branch}}\nA/C Name: {{bank_account_name}}\nAccount: {{bank_account_number}}\nBranch Code: {{bank_branch_code}}   Swift: {{bank_swift}}\nTPIN: {{office_tpin}}\nRef: {{invoice_number}}", 14, 189 - $up, 90, 33, 9, '#444444', leading: 1.7);
+            $this->shape(14, 181 - $up, 96, 40, fill: '#f8fafc');
+            $this->shape(14, 181 - $up, 1.2, 40, fill: $orange);
+            $this->text('PAYMENT INFO', 19, 184 - $up, 88, 4.5, 9, $orange, bold: true);
+            $this->text("Bank: {{bank_name}} - {{bank_branch}}\nA/C Name: {{bank_account_name}}\nAccount: {{bank_account_number}}\nBranch Code: {{bank_branch_code}}   Swift: {{bank_swift}}\nTPIN: {{office_tpin}}\nRef: {{invoice_number}}", 19, 189 - $up, 88, 31, 9, '#334155', leading: 1.6);
         }
 
         $this->text('Payment ref: {{payment_reference}}', 116, 217 - $up, 80, 4, 8, $grey, 'right');
         $this->elements[] = $this->place('qr', 14, 228 - $up, 26, 26);
-        $this->signature(123, 243 - $up, 73, '#111111');
+        $this->signature(123, 243 - $up, 73, $navy);
         $this->text($s['footer'] . "\nVerification code: {{verification_code}}", 14, 260 - $up, 182, 12, 8, $grey);
+
+        $this->shape(14, 278, 182, 1, fill: $orange);
+        $this->text('{{office_name}}  •  {{office_full_name}}', 14, 281, 182, 4, 8, $grey, 'center');
+    }
+
+    /**
+     * The logo on the left, and who the office is on the right.
+     */
+    private function letterhead(float $top): void
+    {
+        $navy = $this->settings['primary_colour'];
+
+        $this->image('logo', 14, $top + 1, 66, 15.3);
+        $this->text('{{office_tagline}}', 14, $top + 18, 80, 4, 8, '#64748b');
+        $this->text('{{office_full_name}}', 90, $top, 106, 5, 9.5, $navy, 'right', bold: true);
+        $this->text("{{office_address_line}}\n{{office_tel}}  |  {{office_email}}\n{{office_website}}", 90, $top + 6, 106, 15, 8, '#475569', 'right', leading: 1.5);
     }
 
     private function signature(float $x, float $y, float $width, string $colour, string $below = ''): void

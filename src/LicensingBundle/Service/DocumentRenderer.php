@@ -185,8 +185,8 @@ final readonly class DocumentRenderer
     private function items(array $v): string
     {
         return sprintf(
-            '<table width="100%%" style="line-height:1.35"><tr><td style="width:75%%;font-size:0.86em;font-weight:bold;border-bottom:0.6mm solid #main;padding:0 0 2.5mm">DESCRIPTION</td><td style="width:25%%;font-size:0.86em;font-weight:bold;text-align:right;border-bottom:0.6mm solid #main;padding:0 0 2.5mm">TOTAL</td></tr>'
-            . '<tr><td style="padding:2.5mm 0;vertical-align:top">%s</td><td style="padding:2.5mm 0;text-align:right;vertical-align:top;font-weight:bold">%s</td></tr></table>',
+            '<table width="100%%" style="line-height:1.35"><tr style="background-color:#main"><td style="width:75%%;font-size:0.8em;font-weight:bold;color:#ffffff;padding:2.2mm 4mm">DESCRIPTION</td><td style="width:25%%;font-size:0.8em;font-weight:bold;color:#ffffff;text-align:right;padding:2.2mm 4mm">TOTAL</td></tr>'
+            . '<tr><td style="padding:2.5mm 4mm;vertical-align:top">%s</td><td style="padding:2.5mm 4mm;text-align:right;vertical-align:top;font-weight:bold">%s</td></tr></table>',
             nl2br($this->e($v['description'] ?? '')),
             $this->e($v['invoice_total'] ?? $v['amount'] ?? ''),
         );
@@ -198,7 +198,7 @@ final readonly class DocumentRenderer
     private function totals(array $v, bool $partial): string
     {
         if (! $partial) {
-            return sprintf('<table width="100%%"><tr style="background-color:#accent"><td style="color:#ffffff;font-weight:bold;padding:2.6mm 4mm">Amount Received</td><td style="color:#ffffff;font-weight:bold;font-size:1.36em;text-align:right;padding:2.6mm 4mm">%s</td></tr></table>', $this->e($v['amount'] ?? ''));
+            return sprintf('<table width="100%%"><tr style="background-color:#fff4ec"><td style="color:#main;font-weight:bold;padding:2.6mm 4mm">Amount Received</td><td style="color:#main;font-weight:bold;font-size:1.36em;text-align:right;padding:2.6mm 4mm">%s</td></tr></table>', $this->e($v['amount'] ?? ''));
         }
 
         $rows = '';
