@@ -65,11 +65,20 @@ const fill = (text: string, facts: Record<string, string>): string => text
     .map((line) => line.replace(/\{\{(\w+)}}/g, (_, name: string) => facts[name] ?? '').trimEnd())
     .join('\n');
 
-const picture = (src: string, opacity: number): string => `<img src="${escape(src)}" alt="" draggable="false" style="width:100%;height:100%;opacity:${opacity}">`;
+// Built as an element, so that an address can never be read as markup.
+const picture = (src: string, opacity: number): HTMLImageElement => {
+    const image = document.createElement('img');
+    image.src = src;
+    image.alt = '';
+    image.draggable = false;
+    Object.assign(image.style, { width: '100%', height: '100%', opacity: String(opacity) });
+
+    return image;
+};
 
 const shape = (part: Part): string => {
     const line = '' === part.stroke ? 0 : Math.min(part.thickness ?? 0, part.w, part.h);
-    const look = `fill="${part.fill || 'none'}" stroke="${part.stroke || 'none'}" stroke-width="${line}" opacity="${part.opacity}"`;
+    const look = `fill="${escape(part.fill || 'none')}" stroke="${escape(part.stroke || 'none')}" stroke-width="${line}" opacity="${part.opacity}"`;
     const width = part.w - line;
     const height = part.h - line;
     const radius = Math.min(part.radius ?? 0, width / 2, height / 2);
@@ -107,9 +116,15 @@ export const draw = (part: Part, filling: Filling): HTMLElement => {
         inside.innerHTML = (filling.blocks[part.block ?? ''] ?? '').replace(/#main/g, part.colour ?? '').replace(/#accent/g, part.accent ?? '');
     } else {
         inside.className = 'whole';
-        inside.innerHTML = 'shape' === part.type ? shape(part) : picture('qr' === part.type ? filling.qr : 'logo' === part.src ? filling.logo : filling.images[part.src ?? ''] ?? filling.signatures?.[part.src ?? ''] ?? '', part.opacity ?? 1);
-        if (('signaturegm' === part.src || 'signaturepacra' === part.src) && inside.firstElementChild instanceof HTMLElement) {
-            Object.assign(inside.firstElementChild.style, { objectFit: 'contain', objectPosition: 'bottom' });
+        if ('shape' === part.type) {
+            inside.innerHTML = shape(part);
+        } else {
+            const src = 'qr' === part.type ? filling.qr : 'logo' === part.src ? filling.logo : filling.images[part.src ?? ''] ?? filling.signatures?.[part.src ?? ''] ?? '';
+            const image = picture(src, part.opacity ?? 1);
+            if ('signaturegm' === part.src || 'signaturepacra' === part.src) {
+                Object.assign(image.style, { objectFit: 'contain', objectPosition: 'bottom' });
+            }
+            inside.append(image);
         }
     }
 
