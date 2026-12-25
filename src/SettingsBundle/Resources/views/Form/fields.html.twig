@@ -137,7 +137,10 @@
 
 {# Image Upload Widget - logo upload with preview only if logo exists #}
 {% block image_upload_widget %}
-    {% set currentLogo = app_logo(width=80, showDefault=false) %}
+    {# The logo of the office, or else the picture this setting holds, such as a signature #}
+    {% set isLogo = name == 'logo' %}
+    {% set stored = data|default('')|split('|') %}
+    {% set currentLogo = isLogo ? app_logo(width=80, showDefault=false) : (stored|length == 2 ? '<img src="data:image/' ~ stored[0]|e ~ ';base64,' ~ stored[1]|e ~ '" style="max-width:160px;max-height:80px" alt="">' : '') %}
     <div class="logo-upload-card d-flex align-items-start gap-4 p-3 bg-light rounded-3 border">
         {% if currentLogo is not empty %}
             <div class="flex-shrink-0">
@@ -149,7 +152,7 @@
         <div class="flex-grow-1">
             {{ block('dropzone_widget') }}
             <p class="text-muted small mt-2 mb-0">
-                {{ 'settings.logo.help'|trans }}
+                {{ (isLogo ? 'settings.logo.help' : 'settings.picture.help')|trans }}
             </p>
         </div>
     </div>

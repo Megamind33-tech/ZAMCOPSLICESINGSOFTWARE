@@ -93,8 +93,8 @@ final readonly class DocumentTemplates
 
     /** What the wording can take from the record the document is made for. */
     private const array RECORD = [
-        'receipt' => ['client', 'client_contact', 'client_address', 'number', 'date', 'amount', 'description', 'invoice_number', 'payment_reference', 'credit', 'issued_by'],
-        'partial_receipt' => ['client', 'client_contact', 'client_address', 'number', 'date', 'allocated', 'amount', 'invoice_total', 'previously_paid', 'balance', 'description', 'invoice_number', 'payment_reference', 'credit', 'issued_by'],
+        'receipt' => ['client', 'client_contact', 'client_address', 'number', 'date', 'amount', 'description', 'invoice_number', 'payment_reference', 'credit', 'issued_by', 'period'],
+        'partial_receipt' => ['client', 'client_contact', 'client_address', 'number', 'date', 'allocated', 'amount', 'invoice_total', 'previously_paid', 'balance', 'description', 'invoice_number', 'payment_reference', 'credit', 'issued_by', 'period'],
         'licence' => ['client', 'contact_person', 'email', 'client_address', 'number', 'licence_type', 'units', 'unit_label', 'valid_from', 'valid_until', 'issued_on', 'issued_by', 'status', 'fee_paid'],
     ];
 
@@ -106,7 +106,7 @@ final readonly class DocumentTemplates
             'title' => 'COPYRIGHT LICENCE',
             'primary_colour' => '#c68a12',
             'accent_colour' => '#ff6600',
-                        'body' => '',
+            'body' => '',
             'footer' => 'This certificate must be prominently displayed at the licensed premises at all times.',
         ],
     ];

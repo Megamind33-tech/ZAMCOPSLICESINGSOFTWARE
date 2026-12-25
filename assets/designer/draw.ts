@@ -46,6 +46,7 @@ export interface Filling {
     blocks: Record<string, string>;
     images: Record<string, string>;
     logo: string;
+    signatures?: Record<string, string>;
     qr: string;
 }
 
@@ -106,7 +107,7 @@ export const draw = (part: Part, filling: Filling): HTMLElement => {
         inside.innerHTML = (filling.blocks[part.block ?? ''] ?? '').replace(/#main/g, part.colour ?? '').replace(/#accent/g, part.accent ?? '');
     } else {
         inside.className = 'whole';
-        inside.innerHTML = 'shape' === part.type ? shape(part) : picture('qr' === part.type ? filling.qr : 'logo' === part.src ? filling.logo : filling.images[part.src ?? ''] ?? '', part.opacity ?? 1);
+        inside.innerHTML = 'shape' === part.type ? shape(part) : picture('qr' === part.type ? filling.qr : 'logo' === part.src ? filling.logo : filling.images[part.src ?? ''] ?? filling.signatures?.[part.src ?? ''] ?? '', part.opacity ?? 1);
     }
 
     return node;

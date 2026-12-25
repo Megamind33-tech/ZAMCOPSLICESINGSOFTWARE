@@ -1044,6 +1044,15 @@ invoice:
     pdf:
         due_in_days: 'Due in %days% days'
         due_today: 'DUE TODAY'
+        office:
+            amount: 'Amount'
+            date: 'Date'
+            email: 'E-mail'
+            number: 'No'
+            registered: 'Registered as a collection society under the Copyright and Performance Rights Act no 44 of 1994'
+            telefax: 'Telefax'
+            to: 'To'
+            tpin: 'TPIN'
         overdue_by: 'OVERDUE BY %days% DAYS'
         payment_description: 'Click the button or visit the URL below to pay securely online.'
         payment_title: 'Pay This Invoice Online'
@@ -3273,6 +3282,9 @@ settings:
                 pre_due_days: 'Days before due date to send pre-due reminder (0 to disable)'
                 pre_due_enabled: 'Send reminder before invoice is due'
             watermark: 'Display a watermark on the invoice with the status'
+        licensing:
+            general_manager: 'Signature of the General Manager, printed above that line on every licence.'
+            pacra: 'Signature of the Copyright Administrator at PACRA, printed above that line on every licence.'
         payment:
             receipt:
                 auto_send: 'Email a receipt to the client whenever a payment is received'
@@ -3408,9 +3420,12 @@ settings:
             design: Design
             email: Email
             invoice: Invoices
+            licensing: 'Signatures'
             payment: Payments
             quote: Quotes
             system: Company
+    picture:
+        help: 'A PNG or JPG picture. A signature looks best as a PNG with no background.'
     save: Save
     saved:
         success: 'Settings saved successfully!'

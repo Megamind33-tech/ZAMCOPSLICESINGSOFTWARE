@@ -9,6 +9,8 @@
 {% import '@SolidInvoiceInvoice/Templates/_macros.html.twig' as inv %}
 
 {% set currency = invoice.currency %}
+{# The office writes kwacha as K #}
+{% macro money(amount, currency) %}{{ amount|formatCurrency(currency)|replace({'ZMW': 'K', ' ': '', ' ': ''})|replace({'K ': 'K'}) }}{% endmacro %}
 {% set hasOutstandingBalance = invoice.payments|length > 0 and not invoice.balance.isZero %}
 
 <html>
@@ -18,182 +20,86 @@
         {{ file(asset('static/pdf.css')) }}
 
         @page {
-            margin-top: 20mm;
-            margin-bottom: 25mm;
-            margin-left: 15mm;
-            margin-right: 15mm;
-            footer: html_footer;
+            margin-top: 12mm;
+            margin-bottom: 14mm;
+            margin-left: 12mm;
+            margin-right: 12mm;
+            background-image: url('{{ document_watermark() }}');
+            background-image-resize: 6;
         }
     </style>
 </head>
-<body>
+<body style="font-family: freeserif; color: #111111;">
 
-{# ============================================================================
-   STATUS WATERMARK
-============================================================================ #}
 {% if setting('invoice/watermark') %}
     <watermarktext content="{{ ('status.' ~ invoice.status.value)|trans|upper }}" alpha="0.08"/>
 {% endif %}
 
-{# ============================================================================
-   PAGE FOOTER (mPDF specific)
-============================================================================ #}
-<htmlpagefooter name="footer">
-    <table width="100%" style="font-size: 8pt; color: #64748b;">
-        <tr>
-            <td style="border-top: 1px solid #e2e8f0; padding-top: 8px;">{{ company_name() }}</td>
-            <td style="border-top: 1px solid #e2e8f0; padding-top: 8px; text-align: right;">{{ 'pdf.page'|trans }} {PAGENO} {{ 'pdf.of'|trans }} {nb}</td>
-        </tr>
-    </table>
-</htmlpagefooter>
+{# The office's own invoice: a rounded box, its logo, the number in red and two ruled lines #}
+<div style="border: 0.4mm solid #111111; border-radius: 2mm; padding: 3mm 3mm 3mm 3mm; font-size: 12pt; line-height: 1.3;">
+    <div>{{ document_logo() }}</div>
 
-{# ============================================================================
-   LETTERHEAD
-============================================================================ #}
-{% set navy = '#0f2547' %}
-{% set orange = '#b84600' %}
-{% set label = 'font-size: 7.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #b84600;' %}
+    <div style="text-align: right;">
+        {% set identifiers = tax_identifiers() %}
+        {% for identifier in identifiers %}
+            {{ identifier.label }}: {{ identifier.value }}<br>
+        {% else %}
+            {{ 'invoice.pdf.office.tpin'|trans }}: {{ constant('SolidInvoice\\LicensingBundle\\Service\\DocumentTemplates::DEFAULTS')['tpin'] }}
+        {% endfor %}
+    </div>
 
-<table cellpadding="0" cellspacing="0" style="width: 100%;">
-    <tr>
-        <td style="width: 45%; vertical-align: middle;">
-            {# The uploaded logo, or else the ZAMCOPS one #}
-            {{ app_logo(60, null, true) }}
-        </td>
-        <td style="width: 55%; vertical-align: middle; text-align: right; font-size: 8.5pt; color: #475569; line-height: 1.55;">
-            <div style="font-size: 11pt; font-weight: bold; color: {{ navy }};">{{ company_name() }}</div>
-            {% set companyAddress = setting('system/company/contact_details/address', null, true) %}
-            {% if companyAddress is not empty %}
-                <div>{{ address(companyAddress)|replace({"\n": ", "}) }}</div>
+    <div style="text-align: center; font-size: 26pt; font-weight: bold;">{{ 'invoice.pdf.title'|trans|lower|capitalize }}</div>
+
+    <div style="text-align: right; margin-top: 3mm;">{{ 'invoice.pdf.office.number'|trans }}: <span style="color: #e00000;">{{ invoice.invoiceId }}</span></div>
+
+    <div style="border-bottom: 0.6mm solid #111111; padding-bottom: 1mm;">
+        {% set companyAddress = setting('system/company/contact_details/address', null, true) %}
+        {% if companyAddress is not empty %}{{ address(companyAddress)|trim|nl2br }}<br>{% endif %}
+        {% set phone = setting('system/company/contact_details/phone_number') %}
+        {% if phone %}{{ 'invoice.pdf.office.telefax'|trans }}: {{ phone }}<br>{% endif %}
+        {% set email = setting('system/company/contact_details/email') %}
+        {% if email %}{{ 'invoice.pdf.office.email'|trans }}: {{ email }}{% endif %}
+    </div>
+
+    <div style="margin-top: 5mm;">
+        {{ 'invoice.pdf.office.to'|trans }}: <b>{{ invoice.client }}</b><br>
+        {% for identifier in tax_identifiers(invoice.client) %}{{ identifier.label }}: {{ identifier.value }}<br>{% endfor %}
+        {% for clientAddress in invoice.client.addresses|slice(0, 1) %}{{ clientAddress|replace({"\n": ", "}) }}<br>{% endfor %}
+        {{ 'invoice.pdf.office.date'|trans }}: {{ invoice.invoiceDate|date('d/m/Y') }}<br>
+        {% if invoice.due %}
+            {% set daysDiff = ((invoice.due|date("Y-m-d")|date("U") - "today"|date("U")) / 86400)|round %}
+            {{ 'billing.due_date'|trans }}: {{ invoice.due|date('d/m/Y') }}
+            {% if invoice.status != enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Paid %}
+                {% set urgency = daysDiff < 0 ? '#b91c1c' : (daysDiff <= 7 ? '#92400e' : '#475569') %}
+                <span style="font-size: 9pt; color: {{ urgency }};">
+                    {% if daysDiff < 0 %}{{ 'invoice.pdf.overdue_by'|trans({'%days%': daysDiff * -1}) }}{% elseif daysDiff == 0 %}{{ 'invoice.pdf.due_today'|trans }}{% else %}{{ 'invoice.pdf.due_in_days'|trans({'%days%': daysDiff}) }}{% endif %}
+                </span>
             {% endif %}
-            {% set contacts = [setting('system/company/contact_details/phone_number'), setting('system/company/contact_details/email')]|filter(v => v) %}
-            {% if contacts is not empty %}
-                <div>{{ contacts|join(' · ') }}</div>
-            {% endif %}
-            {% for identifier in tax_identifiers() %}
-                <div>{{ identifier.label }}: {{ identifier.value }}</div>
-            {% endfor %}
-        </td>
-    </tr>
-</table>
+            <br>
+        {% endif %}
+        {{ 'invoice.pdf.office.amount'|trans }}: <b>{{ _self.money(invoice.total, currency) }}</b><br>
+        {{ 'label.description'|trans }}:
+    </div>
 
-<table cellpadding="0" cellspacing="0" style="width: 100%; margin-top: 10px; margin-bottom: 22px;">
-    <tr>
-        <td style="background-color: {{ navy }}; padding: 12px 16px; font-size: 20pt; font-weight: bold; letter-spacing: 4px; color: #ffffff;">
-            {{ 'invoice.pdf.title'|trans|upper }}
-        </td>
-        <td style="background-color: {{ navy }}; padding: 12px 16px; text-align: right; font-size: 14pt; font-weight: bold; color: #ffffff;">
-            #{{ invoice.invoiceId }}
-        </td>
-    </tr>
-    <tr>
-        <td colspan="2" style="background-color: {{ orange }}; height: 3px; font-size: 1pt;">&nbsp;</td>
-    </tr>
-</table>
-
-<table cellpadding="0" cellspacing="0" style="width: 100%; margin-bottom: 22px;">
-    <tr>
-        <td style="width: 40%; vertical-align: top; padding-right: 16px;">
-            <div style="{{ label }}">{{ 'invoice.to'|trans }}</div>
-            <div style="font-size: 13pt; font-weight: bold; color: {{ navy }}; margin-top: 5px; margin-bottom: 4px;">{{ invoice.client }}</div>
-            <div style="font-size: 8.5pt; color: #475569; line-height: 1.6;">
-                {% for identifier in tax_identifiers(invoice.client) %}
-                    <div>{{ identifier.label }}: {{ identifier.value }}</div>
-                {% endfor %}
-                {% for clientAddress in invoice.client.addresses %}
-                    <div>{{ clientAddress|replace({"\n": ", "}) }}</div>
-                {% endfor %}
-                {% if invoice.users|length > 0 %}
-                    {% set primaryUser = invoice.users|first %}
-                    {% if primaryUser.email is not empty %}
-                        <div>{{ primaryUser.email }}</div>
-                    {% endif %}
-                {% endif %}
-            </div>
-        </td>
-        <td style="width: 28%; vertical-align: top; padding-right: 16px;">
-            <div style="{{ label }}">{{ 'invoice.date'|trans }}</div>
-            <div style="font-size: 10pt; color: {{ navy }}; margin-top: 4px; margin-bottom: 10px;">{{ invoice.invoiceDate|format_date('long') }}</div>
-            {% if invoice.due %}
-                {% set now = "today"|date("U") %}
-                {% set dueTimestamp = invoice.due|date("Y-m-d")|date("U") %}
-                {% set daysDiff = ((dueTimestamp - now) / 86400)|round %}
-                <div style="{{ label }}">{{ 'billing.due_date'|trans }}</div>
-                <div style="font-size: 10pt; color: {{ navy }}; margin-top: 4px;">{{ invoice.due|format_date('long') ~ (invoice.paymentTerms.value != 'custom' ? ' · ' ~ invoice.paymentTerms.label|trans : '') }}</div>
-                {% if invoice.status != enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Paid %}
-                    {% set urgency = daysDiff < 0 ? '#b91c1c' : (daysDiff <= 7 ? '#92400e' : '#475569') %}
-                    <div style="margin-top: 2px;">
-                        <span style="font-size: 8pt; font-weight: bold; color: {{ urgency }};">
-                            {% if daysDiff < 0 %}
-                                {{ 'invoice.pdf.overdue_by'|trans({'%days%': daysDiff * -1}) }}
-                            {% elseif daysDiff == 0 %}
-                                {{ 'invoice.pdf.due_today'|trans }}
-                            {% else %}
-                                {{ 'invoice.pdf.due_in_days'|trans({'%days%': daysDiff}) }}
-                            {% endif %}
-                        </span>
-                    </div>
-                {% endif %}
-            {% endif %}
-        </td>
-        <td style="width: 32%; vertical-align: top; text-align: right; background-color: #fff4ec; border: 1px solid #f3c6a3; padding: 14px 16px;">
-            <div style="{{ label }}">{{ (hasOutstandingBalance ? 'invoice.balance_due' : 'invoice.total_due')|trans }}</div>
-            <div style="font-size: 18pt; font-weight: bold; color: {{ navy }}; margin-top: 6px;">
-                {{ (hasOutstandingBalance ? invoice.balance : invoice.total)|formatCurrency(currency) }}
-            </div>
-        </td>
-    </tr>
-</table>
-
-{# ============================================================================
-   LINE ITEMS TABLE
-============================================================================ #}
-<table class="items-table" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
-    <thead>
-        <tr style="background-color: #0f2547;">
-            <th class="col-description" style="padding: 12px 16px; font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #ffffff; text-align: left;">
-                {{ 'label.description'|trans }}
-            </th>
-            <th class="col-price" style="padding: 12px 16px; font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #ffffff; text-align: right;">
-                {{ 'invoice.item.heading.price'|trans }}
-            </th>
-            <th class="col-qty" style="padding: 12px 16px; font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #ffffff; text-align: right;">
-                {{ 'invoice.item.heading.qty'|trans }}
-            </th>
-            {% if invoice.tax.positive %}
-                <th class="col-tax" style="padding: 12px 16px; font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #ffffff; text-align: right;">
-                    {{ 'billing.tax'|trans }}
-                </th>
-            {% endif %}
-            <th class="col-total" style="padding: 12px 16px; font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #ffffff; text-align: right;">
-                {{ 'billing.total'|trans }}
-            </th>
-        </tr>
-    </thead>
-    <tbody>
+    <table cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 12pt; border-bottom: 0.6mm solid #111111;">
         {% for line in invoice.lines %}
-            <tr{% if loop.index is even %} style="background-color: #fafbfc;"{% endif %}>
-                <td class="col-description" style="padding: 12px 16px; font-size: 9pt; color: #1e293b; border-bottom: 1px solid #e2e8f0; vertical-align: top;">
-                    {{ line.name }}{{ inv.line_description(line) }}
+            <tr>
+                <td style="vertical-align: top; padding: 0 3mm 1.5mm 0;">
+                    {{ line.name }}{% if not ((line.qty ~ '') matches '/^1(\\.0+)?$/') %} ({{ line.qty }} &times; {{ _self.money(line.price, currency) }}){% endif %}{{ inv.line_description(line) }}
                 </td>
-                <td class="col-price" style="padding: 12px 16px; font-size: 9pt; color: #1e293b; border-bottom: 1px solid #e2e8f0; text-align: right; white-space: nowrap;">
-                    {{ line.price|formatCurrency(currency) }}
-                </td>
-                <td class="col-qty" style="padding: 12px 16px; font-size: 9pt; color: #1e293b; border-bottom: 1px solid #e2e8f0; text-align: right; white-space: nowrap;">
-                    {{ line.qty }}
-                </td>
-                {% if invoice.tax.positive %}
-                    <td class="col-tax" style="padding: 12px 16px; font-size: 9pt; color: #1e293b; border-bottom: 1px solid #e2e8f0; text-align: right;">
-                        {% for lineTax in line.taxes %}{{ lineTax.nameSnapshot }} ({{ lineTax.typeSnapshot.value == 'Flat Rate' ? lineTax.rateSnapshot : lineTax.rateSnapshot ~ '%' }}){% if not loop.last %}, {% endif %}{% endfor %}
-                    </td>
+                {% if invoice.lines|length > 1 %}
+                    <td style="vertical-align: top; text-align: right; white-space: nowrap; padding-bottom: 1.5mm;">{{ _self.money(line.total, currency) }}</td>
                 {% endif %}
-                <td class="col-total" style="padding: 12px 16px; font-size: 9pt; color: #1e293b; border-bottom: 1px solid #e2e8f0; text-align: right; white-space: nowrap; font-weight: 600;">
-                    {{ line.total|formatCurrency(currency) }}
-                </td>
             </tr>
         {% endfor %}
-    </tbody>
-</table>
+        {% if invoice.terms is not empty %}
+            {# Carries the licence period #}
+            <tr><td colspan="2" style="padding-bottom: 1.5mm;">{{ invoice.terms|nl2br }}</td></tr>
+        {% endif %}
+    </table>
+
+    <div style="font-size: 9pt; margin-top: 2mm;">{{ 'invoice.pdf.office.registered'|trans }}</div>
+</div>
 
 {# ============================================================================
    CLIENT-VISIBLE CUSTOM FIELDS
@@ -207,6 +113,7 @@
 {# ============================================================================
    TOTALS SUMMARY
 ============================================================================ #}
+{% if invoice.tax.positive or invoice.discount.type is not empty or hasOutstandingBalance or invoice.withholdingAmount.positive or tax_breakdown(invoice).additiveRows is not empty or tax_breakdown(invoice).informationalRows is not empty %}
 <div class="totals-wrapper">
     <table class="totals-table" cellpadding="0" cellspacing="0" style="width: 280px; border-collapse: collapse; margin-left: auto;">
         {# Subtotal #}
@@ -215,7 +122,7 @@
                 {{ 'invoice.subtotal'|trans }}
             </td>
             <td class="value-cell" style="padding: 8px 12px; font-size: 9pt; text-align: right; white-space: nowrap; color: #1e293b;">
-                {{ invoice.baseTotal|formatCurrency(currency) }}
+                {{ _self.money(invoice.baseTotal, currency) }}
             </td>
         </tr>
 
@@ -227,7 +134,7 @@
                     {{ 'invoice.line_tax'|trans }}
                 </td>
                 <td class="value-cell" style="padding: 8px 12px; font-size: 9pt; text-align: right; white-space: nowrap; color: #1e293b;">
-                    {{ invoice.tax|formatCurrency(currency) }}
+                    {{ _self.money(invoice.tax, currency) }}
                 </td>
             </tr>
             {% for row in _tb.lineTaxRows %}
@@ -236,7 +143,7 @@
                         {{ row.name }} ({{ row.type.value == 'Flat Rate' ? row.rate : row.rate ~ '%' }})
                     </td>
                     <td class="value-cell" style="padding: 4px 12px; font-size: 8pt; text-align: right; white-space: nowrap; color: #475569;">
-                        {{ row.amount|formatCurrency(currency) }}
+                        {{ _self.money(row.amount, currency) }}
                     </td>
                 </tr>
             {% endfor %}
@@ -247,7 +154,7 @@
                     {{ row.name }} ({{ row.type.value == 'Flat Rate' ? row.rate : row.rate ~ '%' }})
                 </td>
                 <td class="value-cell" style="padding: 8px 12px; font-size: 9pt; text-align: right; white-space: nowrap; color: #1e293b;">
-                    {{ row.amount|formatCurrency(currency) }}
+                    {{ _self.money(row.amount, currency) }}
                 </td>
             </tr>
         {% endfor %}
@@ -269,7 +176,7 @@
                     {{ 'billing.discount'|trans }}
                 </td>
                 <td class="value-cell" style="padding: 8px 12px; font-size: 9pt; text-align: right; white-space: nowrap; color: #ef4444;">
-                    -{{ discount(invoice)|formatCurrency(currency) }}
+                    -{{ _self.money(discount(invoice), currency) }}
                 </td>
             </tr>
         {% endif %}
@@ -282,7 +189,7 @@
                         {{ 'invoice.payment.label'|trans }}: {{ payment.method.name }}
                     </td>
                     <td class="value-cell" style="padding: 8px 12px; font-size: 9pt; text-align: right; white-space: nowrap; color: #10b981;">
-                        -{{ payment.totalAmount|formatCurrency(currency) }}
+                        -{{ _self.money(payment.totalAmount, currency) }}
                     </td>
                 </tr>
             {% endfor %}
@@ -295,21 +202,21 @@
 
         {# Total or Balance #}
         {% if hasOutstandingBalance %}
-            <tr class="balance-row" style="background-color: #fff4ec;">
+            <tr class="balance-row" style="background-color: #ffffff;">
                 <td class="label-cell" style="padding: 14px 20px 14px 12px; font-size: 12pt; font-weight: bold; text-align: right; color: #1e293b;">
                     {{ 'invoice.balance'|trans }}
                 </td>
-                <td class="value-cell" style="padding: 14px 12px; font-size: 14pt; font-weight: bold; text-align: right; white-space: nowrap; color: #0f2547;">
-                    {{ invoice.balance|formatCurrency(currency) }}
+                <td class="value-cell" style="padding: 14px 12px; font-size: 14pt; font-weight: bold; text-align: right; white-space: nowrap; color: #111111;">
+                    {{ _self.money(invoice.balance, currency) }}
                 </td>
             </tr>
         {% else %}
-            <tr class="total-row" style="background-color: #fff4ec;">
+            <tr class="total-row" style="background-color: #ffffff;">
                 <td class="label-cell" style="padding: 14px 20px 14px 12px; font-size: 12pt; font-weight: bold; text-align: right; color: #1e293b;">
                     {{ 'billing.total'|trans }}
                 </td>
-                <td class="value-cell" style="padding: 14px 12px; font-size: 14pt; font-weight: bold; text-align: right; white-space: nowrap; color: #0f2547;">
-                    {{ invoice.total|formatCurrency(currency) }}
+                <td class="value-cell" style="padding: 14px 12px; font-size: 14pt; font-weight: bold; text-align: right; white-space: nowrap; color: #111111;">
+                    {{ _self.money(invoice.total, currency) }}
                 </td>
             </tr>
         {% endif %}
@@ -319,20 +226,21 @@
                     {{ 'invoice.withholding'|trans }}
                 </td>
                 <td class="value-cell" style="padding: 8px 12px; font-size: 9pt; text-align: right; white-space: nowrap; color: #ef4444;">
-                    -{{ invoice.withholdingAmount|formatCurrency(currency) }}
+                    -{{ _self.money(invoice.withholdingAmount, currency) }}
                 </td>
             </tr>
-            <tr class="payable-row" style="background-color: #fff4ec;">
+            <tr class="payable-row" style="background-color: #ffffff;">
                 <td class="label-cell" style="padding: 14px 20px 14px 12px; font-size: 12pt; font-weight: bold; text-align: right; color: #1e293b;">
                     {{ 'invoice.amount_payable'|trans }}
                 </td>
-                <td class="value-cell" style="padding: 14px 12px; font-size: 14pt; font-weight: bold; text-align: right; white-space: nowrap; color: #0f2547;">
-                    {{ payable_amount(invoice)|formatCurrency(currency) }}
+                <td class="value-cell" style="padding: 14px 12px; font-size: 14pt; font-weight: bold; text-align: right; white-space: nowrap; color: #111111;">
+                    {{ _self.money(payable_amount(invoice), currency) }}
                 </td>
             </tr>
         {% endif %}
     </table>
 </div>
+{% endif %}
 
 {# ============================================================================
    PAYMENT INSTRUCTIONS (only show if invoice not paid and payments configured)
@@ -343,7 +251,7 @@
         <table cellpadding="0" cellspacing="0" style="width: 100%;">
             <tr>
                 <td style="vertical-align: middle;">
-                    <div style="font-size: 10pt; font-weight: bold; color: #0f2547; margin-bottom: 4px;">
+                    <div style="font-size: 10pt; font-weight: bold; color: #111111; margin-bottom: 4px;">
                         {{ 'invoice.pdf.payment_title'|trans }}
                     </div>
                     <div style="font-size: 9pt; color: #475569;">
@@ -353,7 +261,7 @@
                 <td style="text-align: right; vertical-align: middle; width: 140px;">
                     <table cellpadding="0" cellspacing="0" style="margin-left: auto;">
                         <tr>
-                            <td style="background-color: #b84600; padding: 10px 20px; border-radius: 6px; text-align: center;">
+                            <td style="background-color: #111111; padding: 10px 20px; border-radius: 6px; text-align: center;">
                                 <a href="{{ paymentUrl }}" style="color: #ffffff; font-size: 10pt; font-weight: bold; text-decoration: none;">
                                     {{ 'invoice.action.pay_now'|trans }}
                                 </a>
@@ -365,27 +273,13 @@
         </table>
         <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
             <div style="font-size: 8pt; color: #475569;">
-                {{ 'invoice.pdf.payment_url_label'|trans }}: <a href="{{ paymentUrl }}" style="color: #0f2547;">{{ paymentUrl }}</a>
+                {{ 'invoice.pdf.payment_url_label'|trans }}: <a href="{{ paymentUrl }}" style="color: #111111;">{{ paymentUrl }}</a>
             </div>
         </div>
     </div>
 {% endif %}
 
 {{ inv.bank_details(invoice) }}
-
-{# ============================================================================
-   TERMS & CONDITIONS
-============================================================================ #}
-{% if invoice.terms is not empty %}
-    <div class="terms-section" style="margin-top: 24px; padding: 12px 16px; background-color: #f8fafc; border-left: 3px solid #b84600;">
-        <div class="terms-title" style="font-size: 9pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #b84600; margin-bottom: 8px;">
-            {{ 'invoice.terms'|trans }}
-        </div>
-        <div class="terms-content" style="font-size: 9pt; color: #475569; line-height: 1.6;">
-            {{ invoice.terms|nl2br }}
-        </div>
-    </div>
-{% endif %}
 
 </body>
 </html>

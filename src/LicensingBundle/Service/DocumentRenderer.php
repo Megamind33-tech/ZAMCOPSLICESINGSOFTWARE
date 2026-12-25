@@ -76,7 +76,7 @@ final readonly class DocumentRenderer
                 'text' => $this->place($element, nl2br($this->e($this->fill($element['text'], $values))), $this->type($element)),
                 // mPDF cuts off drawings that are very thin, and lines are.
                 'shape' => 'rect' === $element['shape'] && '' === $element['stroke'] && 0.0 === $element['radius'] ? $this->bar($element) : $this->place($element, $this->picture($this->shape($element), $element['w'], $element['h'], 1)),
-                'image' => $this->place($element, $this->picture('logo' === $element['src'] ? $this->logo($settings) : $design->images[$element['src']], $element['w'], $element['h'], $element['opacity'])),
+                'image' => '' === ($source = $this->source($element['src'], $design, $settings, $values)) ? '' : $this->place($element, $this->picture($source, $element['w'], $element['h'], $element['opacity'])),
                 'qr' => '' === ($values['verification_url'] ?? '') ? '' : $this->place($element, $this->picture($this->qr($values['verification_url']), $element['w'], $element['w'], 1)),
                 'block' => $this->place($element, strtr($blocks[$element['block']], [self::MAIN => $element['colour'], self::ACCENT => $element['accent']]), sprintf('font-size:%spt;overflow:auto;', $element['size'])),
                 default => '',
@@ -84,6 +84,17 @@ final readonly class DocumentRenderer
         }
 
         return sprintf('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:0;background-color:%1$s}body{margin:0;font-family:freesans;color:#111111;background-color:%1$s}table{border-collapse:collapse}td,th{padding:0}</style></head><body>%2$s</body></html>', $design->background['colour'], $page);
+    }
+
+    /**
+     * A signature that has not been uploaded yet is left off.
+     *
+     * @param array<string, string> $settings
+     * @param array<string, string> $values
+     */
+    private function source(string $src, Design $design, array $settings, array $values): string
+    {
+        return 'logo' === $src ? $this->logo($settings) : $design->images[$src] ?? $values[$src] ?? '';
     }
 
     /**
@@ -134,7 +145,7 @@ final readonly class DocumentRenderer
             DocumentKind::PartialReceipt => [
                 'items' => $this->items($values),
                 'totals' => $this->totals($values, true),
-                'part_payment' => '<table width="100%"><tr><td style="background-color:#fef3c7;border:0.3mm solid #accent;color:#main;padding:3mm 4mm;font-weight:bold">PART PAYMENT. This is not a final receipt and is not a licence. A licence is issued only when the invoice has been paid in full.</td></tr></table>',
+                'part_payment' => '<table width="100%"><tr><td style="border-top:0.3mm solid #accent;color:#main;padding:2mm 0;font-weight:bold">PART PAYMENT. This is not a final receipt and is not a licence. A licence is issued only when the invoice has been paid in full.</td></tr></table>',
             ],
         };
     }

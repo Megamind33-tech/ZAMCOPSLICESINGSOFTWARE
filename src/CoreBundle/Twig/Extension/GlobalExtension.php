@@ -128,6 +128,10 @@ class GlobalExtension extends AbstractExtension implements GlobalsInterface
 
             new TwigFunction('app_logo', $this->displayAppLogo(...), ['is_safe' => ['html']]),
 
+            new TwigFunction('document_logo', $this->documentLogo(...), ['is_safe' => ['html']]),
+
+            new TwigFunction('document_watermark', static fn (): string => 'data:image/jpeg;base64,' . BrandImage::Watermark->base64()),
+
             new TwigFunction('company_name', function (): string {
                 if ($this->companySelector->getCompany() instanceof Ulid) {
                     return $this->systemConfig->get('system/company/company_name') ?? SolidInvoiceCoreBundle::APP_NAME;
@@ -185,6 +189,22 @@ class GlobalExtension extends AbstractExtension implements GlobalsInterface
             htmlspecialchars((string) $width, ENT_QUOTES, 'UTF-8'),
             SolidInvoiceCoreBundle::APP_NAME,
         );
+    }
+
+    /**
+     * The head of an invoice: the logo the office uploaded, or else the one it prints on its documents.
+     */
+    public function documentLogo(): string
+    {
+        $logo = $this->installed && $this->companySelector->getCompany() instanceof Ulid ? $this->systemConfig->get('system/company/logo') : null;
+
+        if (null === $logo || 'png|' . BrandImage::Logo->base64() === $logo) {
+            $logo = 'png|' . BrandImage::DocumentLogo->base64();
+        }
+
+        [$type, $data] = explode('|', $logo);
+
+        return sprintf('<img src="data:image/%s;base64,%s" style="width:68mm;max-height:24mm" alt="%s"/>', htmlspecialchars($type, ENT_QUOTES), htmlspecialchars($data, ENT_QUOTES), SolidInvoiceCoreBundle::APP_NAME);
     }
 
     /**

@@ -870,7 +870,7 @@ export default class DesignerController extends Controller<HTMLElement> {
     private crop(start: PointerEvent, side: string): void {
         const [part] = this.selection();
         const from = { ...part };
-        const src = 'logo' === part.src ? this.filling.logo : this.filling.images[part.src ?? ''];
+        const src = 'logo' === part.src ? this.filling.logo : this.filling.images[part.src ?? ''] ?? this.filling.signatures?.[part.src ?? ''] ?? '';
         const image = new Image();
         image.src = src;
 

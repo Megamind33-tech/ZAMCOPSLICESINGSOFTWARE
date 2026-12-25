@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Design;
 
+use SolidInvoice\CoreBundle\Branding\BrandImage;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use function base64_encode;
 use function count;
@@ -55,7 +56,7 @@ final class OriginalDesign
         /** @var list<Element> $elements */
         $elements = $self->elements;
 
-        return new Design(['colour' => '#ffffff', 'image' => '', 'opacity' => 1.0], $elements, $self->images);
+        return new Design(['colour' => '#ffffff', 'image' => isset($self->images['watermark']) ? 'watermark' : '', 'opacity' => 1.0], $elements, $self->images);
     }
 
     private function licence(): void
@@ -86,52 +87,52 @@ final class OriginalDesign
         $this->text("General Manager\nZAMCOPS", 35, 255, 50, 11, 11, $ink, 'center', font: 'freeserif', bold: true);
         $this->text("Copyright Administrator\nPACRA", 122, 255, 56, 11, 11, $ink, 'center', font: 'freeserif', bold: true);
 
-        // Above the line of the General Manager
-        if (isset($this->images['signature'])) {
-            $this->image('signature', 40, 237, 40, 15);
-        }
+        // Above the two lines. They are kept in the settings, and left off until they are there.
+        $this->image(isset($this->images['signature']) ? 'signature' : 'signaturegm', 40, 237, 40, 16);
+        $this->image('signaturepacra', 130, 237, 40, 16);
     }
 
     private function receipt(): void
     {
         $s = $this->settings;
         $ink = $s['primary_colour'];
-        $orange = '#ff6600';
-        $teal = '#0891b2';
         $partial = DocumentKind::PartialReceipt === $this->kind;
-        $height = $partial ? 206 : 152;
+        $bottom = $partial ? 192 : 156;
 
-        $this->shape(9, 9, 192, $height, stroke: $orange, thickness: 0.8, radius: 3);
-        $this->shape(13, 9, 92, 2.2, fill: $orange);
-        $this->shape(105, 9, 46, 2.2, fill: '#f5b932');
-        $this->shape(151, 9, 46, 2.2, fill: $teal);
-        $this->image('logo', 14, 15, 70, 16.2);
+        $this->images['watermark'] = 'data:image/jpeg;base64,' . BrandImage::Watermark->base64();
 
-        $this->text($s['title'], 10, 37, 190, 13, 30, $orange, 'center', font: 'freeserif', bold: true);
-        $this->text("{{office_address}}\nTelefax: {{office_tel}}\nE-mail: {{office_email}}", 14, 54, 100, 28, 11.5, $ink, font: 'freeserif', leading: 1.35);
-        $this->text('No:', 128, 54, 30, 6, 13, $ink, 'right', font: 'freeserif', bold: true);
-        $this->text('{{number}}', 160, 54, 37, 6, 13, $s['accent_colour'], font: 'freeserif', bold: true);
-        $this->shape(14, 83, 182, 0.8, fill: $teal);
+        // The office's own receipt: a rounded box, its logo, the number in red and one ruled line
+        $this->shape(12, 12, 186, $bottom - 12, stroke: '#111111', thickness: 0.4, radius: 2);
 
-        $this->text('Received from:', 14, 87, 32, 6, 12, $ink, font: 'freeserif');
-        $this->text('{{client}}', 46, 87, 150, 6, 13, $ink, font: 'freeserif', bold: true);
-        $this->text('Date: {{date}}', 14, 96, 182, 6, 12, $ink, font: 'freeserif');
-        $this->text('For the purpose of: PAYMENT FOR COPYRIGHT LICENSE OF PUBLIC PERFORMANCE', 14, 105, 182, 6, 11.5, $ink, font: 'freeserif');
-        $this->text('{{description}}', 14, 112, 182, 13, 10, '#374151', font: 'freeserif');
-        $this->shape(14, 126.5, 88, 10, fill: '#fff1e6', radius: 2);
-        $this->text('Amount: {{amount}}', 17, 128.5, 84, 7, 14, $ink, font: 'freeserif', bold: true);
-
-        if ($partial) {
-            $this->block('part_payment', 14, 140, 182, 14, '#92400e', '#f59e0b', 9);
-            $this->block('totals', 14, 156, 100, 38, $ink, $orange, 10);
+        if ('' === $s['logo_url']) {
+            $this->images['mark'] = 'data:image/png;base64,' . BrandImage::DocumentLogo->base64();
         }
 
-        $foot = $partial ? 188 : 134;
-        $this->elements[] = $this->place('qr', 176, $foot, 20, 20);
-        $this->text($s['footer'] . "\n{{office_name}} verification code: {{verification_code}}", 14, $foot + 10, 154, 12, 7.5, '#4b5563');
+        $this->image('' === $s['logo_url'] ? 'mark' : 'logo', 14.5, 14, 68, 19.5);
+        $this->text($s['title'], 12, 43, 186, 12, 26, $ink, 'center', font: 'freeserif', bold: true);
+        $this->text("{{office_address}}\nTelefax: {{office_tel}}\nE-mail: {{office_email}}", 15, 61, 110, 27, 12, $ink, font: 'freeserif', leading: 1.25);
+        $this->text('No:', 140, 61, 20, 6, 12, $ink, 'right', font: 'freeserif');
+        $this->text('{{number}}', 162, 61, 34, 6, 12, $s['accent_colour'], font: 'freeserif');
+        $this->shape(15, 89, 180, 0.7, fill: '#111111');
+
+        $this->text('Received from:', 15, 92, 32, 6, 12, $ink, font: 'freeserif');
+        $this->text('{{client}}', 46, 92, 149, 6, 12, $ink, font: 'freeserif', bold: true);
+        $this->text('Date: {{date}}', 15, 101, 180, 6, 12, $ink, font: 'freeserif');
+        $this->text('For the purpose of: PAYMENT FOR COPYRIGHT LICENSE OF PUBLIC PERFORMANCE', 15, 110, 180, 6, 12, $ink, font: 'freeserif');
+        $this->text('Licence period: {{period}}', 15, 116, 180, 6, 12, $ink, font: 'freeserif');
+        $this->text('Amount: {{amount}}', 15, 125, 90, 6, 12, $ink, font: 'freeserif');
+
+        if ($partial) {
+            $this->text("Invoice Total: {{invoice_total}}\nPreviously Paid: {{previously_paid}}\nAmount Paid: {{allocated}}\nBalance Due: {{balance}}", 15, 134, 100, 26, 12, $ink, font: 'freeserif', leading: 1.25);
+            $this->block('part_payment', 15, 162, 130, 12, $ink, $ink, 10);
+        }
+
+        $foot = $bottom - 22;
+        $this->elements[] = $this->place('qr', 178, $foot, 16, 16);
+        $this->text("{{office_name}} verification code: {{verification_code}}\n" . $s['footer'], 15, $foot + 7, 158, 10, 8, $ink, font: 'freeserif');
 
         if (isset($this->images['signature'])) {
-            $this->image('signature', 122, $foot - 8, 40, 13);
+            $this->image('signature', 122, $foot - 14, 40, 13);
         }
     }
 

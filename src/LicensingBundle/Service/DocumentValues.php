@@ -40,6 +40,7 @@ use function array_filter;
 use function array_map;
 use function array_unique;
 use function implode;
+use function preg_replace;
 use function rtrim;
 use function sprintf;
 use function str_replace;
@@ -59,6 +60,7 @@ final readonly class DocumentValues
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
         private LicencePeriod $period,
+        private Signatures $signatures,
         #[Autowire(env: 'SOLIDINVOICE_APPLICATION_URL')]
         private string $applicationUrl,
     ) {
@@ -71,6 +73,7 @@ final readonly class DocumentValues
     {
         return [
             ...$this->client($licence->getClient()),
+            ...$this->signatures->pictures(),
             'number' => $licence->getNumber(),
             'licence_type' => $licence->getLicenceType()->getName(),
             'units' => (string) $licence->getUnits(),
@@ -94,7 +97,7 @@ final readonly class DocumentValues
     {
         $payment = $receipt->getPayment();
         $invoices = $this->invoices($receipt);
-        $money = fn (BigInteger $amount): string => $this->moneyFormatter->format(new Money((string) $amount, new Currency($receipt->getCurrency())));
+        $money = fn (BigInteger $amount): string => $this->money(new Money((string) $amount, new Currency($receipt->getCurrency())));
         $evidence = $this->entityManager->getRepository(PaymentVerification::class)->findOneBy(['payment' => $payment]);
         $credit = $this->positive($receipt->getAmount()->minus($receipt->getAllocatedTotal()));
 
@@ -110,6 +113,9 @@ final readonly class DocumentValues
             'verification_code' => $code,
             'verification_url' => $this->verificationUrl($code),
         ];
+
+        $periods = array_unique(array_filter(array_map(fn (Invoice $invoice): string => $this->periodOf($invoice, $payment->getCompleted(), ReceiptType::Full === $receipt->getType()), $invoices)));
+        $values['period'] = 1 === count($periods) ? implode('', $periods) : '';
 
         $client = $payment->getClient();
 
@@ -140,8 +146,9 @@ final readonly class DocumentValues
     public function sample(DocumentKind $kind): array
     {
         $today = $this->clock->now();
-        $money = fn (int $amount): string => $this->moneyFormatter->format(new Money($amount, new Currency('ZMW')));
+        $money = fn (int $amount): string => $this->money(new Money($amount, new Currency('ZMW')));
         $values = [
+            ...$this->signatures->pictures(),
             'client' => 'Sample Client Limited',
             'contact_person' => 'Sample Person',
             'email' => 'client@example.com',
@@ -168,6 +175,7 @@ final readonly class DocumentValues
         }
 
         $values += [
+            'period' => $this->period->between($today, $today->modify('+12 months -1 day')),
             'number' => 'ZAM-RCT-000000',
             'date' => $today->format(self::DATE),
             'amount' => $money(125_500),
@@ -195,8 +203,23 @@ final readonly class DocumentValues
         $assessment = $this->entityManager->getRepository(Assessment::class)->findOneBy(['application' => $licence->getApplication()]);
 
         return $assessment instanceof Assessment
-            ? $this->moneyFormatter->format(new Money((string) $assessment->getTotalFee(), new Currency($assessment->getCurrency())))
+            ? $this->money(new Money((string) $assessment->getTotalFee(), new Currency($assessment->getCurrency())))
             : '';
+    }
+
+    /** The office writes kwacha as K */
+    private function money(Money $money): string
+    {
+        return (string) preg_replace('/^ZMW[\s\x{00a0}]*/u', 'K', $this->moneyFormatter->format($money));
+    }
+
+    /** The one period all licences of an invoice run for, or nothing */
+    private function periodOf(Invoice $invoice, ?DateTimeImmutable $paidOn, bool $paidInFull): string
+    {
+        $applications = $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice]);
+        $periods = array_unique(array_map(fn (LicenceApplication $one): string => $this->period->describe($one, $paidOn, $paidInFull), $applications));
+
+        return 1 === count($periods) ? implode('', $periods) : '';
     }
 
     /**
