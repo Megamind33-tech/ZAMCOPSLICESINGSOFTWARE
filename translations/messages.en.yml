@@ -717,7 +717,6 @@ feature:
 flash:
     company_deleted: 'Company deleted successfully.'
     company_has_financial_records: 'This company has financial records, which must be kept, so it cannot be deleted.'
-    template_already_unlocked: 'This template is already unlocked.'
 forgot_password:
     check_email:
         content: "An email has been sent. It contains a link you must click to reset your password.\n\nIf you don't get an email check your spam folder or try again.\n"
@@ -2090,7 +2089,6 @@ mcp:
         description: 'Your current plan does not include MCP access. Upgrade your subscription to authorize AI agents and tools.'
         title: 'MCP access not available'
 menu:
-    addons: Add-ons
     products: Products
     top:
         api: 'API Tokens'
@@ -3336,19 +3334,11 @@ settings:
             title: 'Danger Zone'
         design:
             template:
-                available: 'Your templates'
                 default: Default
-                more: 'More templates'
-                more_help: 'Each template is a one-time purchase for this company. Unlock one to use it.'
                 preview_full: 'Open full preview'
                 preview_title: 'Template preview'
                 subtitle: 'Choose the design used for your invoices everywhere clients see them — PDF downloads, emails and the client portal.'
                 title: 'Invoice Template'
-                unlock: Unlock
-                unlock_continue: 'Continue to checkout'
-                unlock_price: '%price%, one-time.'
-                unlock_scope: 'Unlocks this template for %company% only, including future updates. Other companies need their own licence.'
-                unlock_title: 'Unlock "%template%" for %company%'
         display:
             title: 'Display Settings'
             watermark: 'Show Status Watermark'
