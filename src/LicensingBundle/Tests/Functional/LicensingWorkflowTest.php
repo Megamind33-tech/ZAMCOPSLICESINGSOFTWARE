@@ -173,7 +173,7 @@ final class LicensingWorkflowTest extends KernelTestCase
         $licence = $this->flow()->issue($application, $this->clerk);
 
         self::assertSame($paidOn->format('Y-m-d'), $licence->getValidFrom()->format('Y-m-d'));
-        self::assertStringContainsString(sprintf('Licence period: %s to %s', $licence->getValidFrom()->format('d M Y'), $licence->getValidUntil()->format('d M Y')), (string) $invoice->getTerms());
+        self::assertStringContainsString(sprintf('Licence period: %s to %s', $licence->getValidFrom()->format('d/m/Y'), $licence->getValidUntil()->format('d/m/Y')), (string) $invoice->getTerms());
     }
 
     public function testAPartPaymentNeverReleasesALicence(): void

@@ -28,6 +28,7 @@ use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\FinanceBundle\Enum\ReceiptType;
 use SolidInvoice\FinanceBundle\Service\AllocationLedger;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\LicensingBundle\Entity\Assessment;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
@@ -49,7 +50,7 @@ use function trim;
  */
 final readonly class DocumentValues
 {
-    private const string DATE = 'd M Y';
+    private const string DATE = 'd/m/Y';
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -80,6 +81,7 @@ final readonly class DocumentValues
             'issued_on' => $licence->getIssuedAt()->format(self::DATE),
             'issued_by' => $licence->getIssuedByLabel(),
             'status' => $licence->getStatus()->value,
+            'fee_paid' => $this->fee($licence),
             'verification_code' => $licence->getVerificationCode(),
             'verification_url' => $this->verificationUrl($licence->getVerificationCode()),
         ];
@@ -161,6 +163,7 @@ final readonly class DocumentValues
                 'period' => $this->period->between($today, $today->modify('+12 months -1 day')),
                 'issued_on' => $today->format(self::DATE),
                 'status' => LicenceStatus::Active->value,
+                'fee_paid' => $money(211_520),
             ];
         }
 
@@ -182,6 +185,18 @@ final readonly class DocumentValues
             'allocated' => $money(50_000),
             'balance' => $money(50_000),
         ];
+    }
+
+    /**
+     * A licence is only issued once it is paid for, so what was assessed is what was paid.
+     */
+    private function fee(Licence $licence): string
+    {
+        $assessment = $this->entityManager->getRepository(Assessment::class)->findOneBy(['application' => $licence->getApplication()]);
+
+        return $assessment instanceof Assessment
+            ? $this->moneyFormatter->format(new Money((string) $assessment->getTotalFee(), new Currency($assessment->getCurrency())))
+            : '';
     }
 
     /**

@@ -39,7 +39,7 @@ use function trim;
  */
 final readonly class LicencePeriod
 {
-    private const string DATE = 'd M Y';
+    private const string DATE = 'd/m/Y';
 
     private const string LABEL = 'Licence period: ';
 

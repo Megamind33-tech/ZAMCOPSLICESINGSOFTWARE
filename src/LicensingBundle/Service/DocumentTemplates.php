@@ -62,8 +62,8 @@ final readonly class DocumentTemplates
         'title' => '',
         'body' => '',
         'footer' => 'This document is issued electronically and can be verified online.',
-        'primary_colour' => '#0f2547',
-        'accent_colour' => '#b84600',
+        'primary_colour' => '#111111',
+        'accent_colour' => '#e00000',
         'signatory_name' => '',
         'signatory_title' => 'Authorised Licensing Officer',
         'logo_url' => '',
@@ -95,16 +95,18 @@ final readonly class DocumentTemplates
     private const array RECORD = [
         'receipt' => ['client', 'client_contact', 'client_address', 'number', 'date', 'amount', 'description', 'invoice_number', 'payment_reference', 'credit', 'issued_by'],
         'partial_receipt' => ['client', 'client_contact', 'client_address', 'number', 'date', 'allocated', 'amount', 'invoice_total', 'previously_paid', 'balance', 'description', 'invoice_number', 'payment_reference', 'credit', 'issued_by'],
-        'licence' => ['client', 'contact_person', 'email', 'client_address', 'number', 'licence_type', 'units', 'unit_label', 'valid_from', 'valid_until', 'issued_on', 'issued_by', 'status'],
+        'licence' => ['client', 'contact_person', 'email', 'client_address', 'number', 'licence_type', 'units', 'unit_label', 'valid_from', 'valid_until', 'issued_on', 'issued_by', 'status', 'fee_paid'],
     ];
 
     /** @var array<string, array<string, string>> */
     private const array KIND_DEFAULTS = [
-        'receipt' => ['title' => 'RECEIPT', 'footer' => 'Thank you for your payment. This receipt is valid only with the verification code shown.'],
-        'partial_receipt' => ['title' => 'PARTIAL RECEIPT', 'footer' => 'Part payment received. A licence is issued only when the invoice is paid in full.'],
+        'receipt' => ['title' => 'Receipt', 'footer' => 'Thank you for your payment. This receipt is valid only with the verification code shown.'],
+        'partial_receipt' => ['title' => 'Partial Receipt', 'footer' => 'Part payment received. A licence is issued only when the invoice is paid in full.'],
         'licence' => [
-            'title' => 'CERTIFICATE OF LICENSE',
-                        'body' => 'is hereby granted a license to publicly perform and broadcast musical works protected under the Copyright and Neighbouring Rights Act, Cap. 406 of the Laws of Zambia, in accordance with the terms and conditions of the ZAMCOPS licensing agreement, subject to payment of the prescribed annual license fee.',
+            'title' => 'COPYRIGHT LICENCE',
+            'primary_colour' => '#b8975a',
+            'accent_colour' => '#ec7524',
+                        'body' => '',
             'footer' => 'This certificate must be prominently displayed at the licensed premises at all times.',
         ],
     ];
