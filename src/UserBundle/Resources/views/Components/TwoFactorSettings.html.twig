@@ -243,7 +243,8 @@
 
                     {# Verification Form #}
                     <div class="verification-form-container">
-                        {{ form_start(form, {attr: {class: 'verification-form'}}) }}
+                        {# Without this, pressing Enter in the code field reloads the page and saves nothing #}
+                        {{ form_start(form, {attr: {class: 'verification-form', 'data-action': 'live#action:prevent', 'data-live-action-param': 'enableTOTPAuth'}}) }}
                             <div class="mb-4">
                                 <label for="{{ form.code.vars.id }}" class="form-label">
                                     {{ 'security.two_factor.settings.modal.enter_code'|trans }}
