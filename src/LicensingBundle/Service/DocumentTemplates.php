@@ -104,8 +104,8 @@ final readonly class DocumentTemplates
         'partial_receipt' => ['title' => 'Partial Receipt', 'footer' => 'Part payment received. A licence is issued only when the invoice is paid in full.'],
         'licence' => [
             'title' => 'COPYRIGHT LICENCE',
-            'primary_colour' => '#b8975a',
-            'accent_colour' => '#ec7524',
+            'primary_colour' => '#c68a12',
+            'accent_colour' => '#ff6600',
                         'body' => '',
             'footer' => 'This certificate must be prominently displayed at the licensed premises at all times.',
         ],
