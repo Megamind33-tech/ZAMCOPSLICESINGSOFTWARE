@@ -95,6 +95,10 @@ mPDF does not support flexbox, rounded corners reliably or complex gradients: ke
   `postgres` user a password, then run `bin/paratest --exclude-group=installation` with
   `SOLIDINVOICE_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/zam_%app_mode%_%env(default:app_mode:TEST_TOKEN)%?serverVersion=16'`.
   Keep the `%app_mode%` part: with one shared database the hosted-mode tests fail on missing `saas_*` tables.
+- A fresh install runs no migration. A migration with triggers implements `RunsOnFreshInstall`, or a new server never
+  gets them. A server installed before this existed has none: run
+  `docker compose exec app zamcops-entrypoint console doctrine:migrations:execute 'DoctrineMigrations\VersionZamcops1_1' --up`,
+  then the same for `1_2` and `1_3`.
 - After adding a migration run `composer dump-autoload`; otherwise one data provider fails and about 200 tests silently
   drop out of the total.
 - GitHub's test workflows run on pull requests and on `3.1.x`/`3.2.x` only, so pushes to `main` are not tested.
@@ -292,7 +296,7 @@ upstream's delete would otherwise cascade through payments. See `CompanyReposito
 ## Next work, in priority order
 1. Have the owner check the rates (they are those of the previous system), and the Chief Licensing Officer set the room
    rates for a lodge without bar and restaurant.
-2. Go live: the production setup is ready and tested (`GOING-ONLINE.md`); it needs the owner's host, domain and mail
+2. Go live on a Contabo VPS (`GOING-ONLINE.md`, `deploy/contabo-setup.sh`); it needs the owner's server, domain and mail
    account. Then migration of legacy `zlicensing` data (needs owner input on cutover).
 
 ## Known gaps

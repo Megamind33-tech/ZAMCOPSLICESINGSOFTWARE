@@ -12,6 +12,30 @@ one runs PostgreSQL, and one makes a daily backup.
   Without it nothing is sent, including password resets.
 - **A Lenco account** for mobile money, with its API token.
 
+## On a Contabo VPS
+Order a VPS with **Ubuntu 24.04** and at least 4 GB of memory. Contabo emails its IP address and root password.
+
+1. At your domain provider, add a DNS "A" record that points the web address to that IP address.
+2. Sign in to the server and run:
+   ```
+   ssh root@SERVER_IP
+   apt-get update && apt-get install -y git
+   git clone https://github.com/megamind33-tech/zamcopslicesingsoftware.git /opt/zamcops
+   cd /opt/zamcops
+   bash deploy/contabo-setup.sh licensing.example.org admin@example.org
+   ```
+   The script installs Docker, opens only SSH and the web ports, writes `deploy/.env` with new passwords, then
+   builds and starts the system. The first build takes several minutes.
+3. Sign in as described in step 4 under "On a server", with the password from `deploy/.env` (`nano deploy/.env`).
+4. Put the mail account in `deploy/.env` as `MAIL_DSN` (port 587 or 465) and `MAIL_FROM`, then run
+   `cd /opt/zamcops/deploy && docker compose up -d`.
+5. Replace the root password with an SSH key.
+
+Updating and backups work as below, from `/opt/zamcops/deploy`. Copy the backups off the server every day; for
+example, run this on another machine:
+
+    rsync -a root@SERVER_IP:/opt/zamcops/deploy/backups/ zamcops-backups/
+
 ## On a server
 1. Point the web address to the server's IP address (a DNS "A" record).
 2. Get the code and fill in the settings:

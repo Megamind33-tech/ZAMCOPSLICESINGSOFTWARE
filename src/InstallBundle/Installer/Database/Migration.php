@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\InstallBundle\Installer\Database;
 
 use Carbon\CarbonImmutable;
+use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\DependencyFactory;
 use Doctrine\Migrations\Metadata\Storage\TableMetadataStorageConfiguration;
 use Doctrine\Migrations\Version\ExecutionResult;
@@ -22,6 +23,7 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\SqlFormatter\SqlFormatter;
 use Generator;
+use SolidInvoice\CoreBundle\Doctrine\Migrations\RunsOnFreshInstall;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -104,6 +106,15 @@ final readonly class Migration
             }
         } elseif (null !== $callback) {
             yield from $callback($this->translator->trans('installation.progress_log.schema_up_to_date'));
+        }
+
+        // Triggers are not part of the metadata, so the migrations that create them still run that part.
+        foreach ($plan->getItems() as $item) {
+            $migration = $item->getMigration();
+
+            if ($migration instanceof RunsOnFreshInstall) {
+                $migration->postUp(new Schema());
+            }
         }
 
         $now = CarbonImmutable::now();
