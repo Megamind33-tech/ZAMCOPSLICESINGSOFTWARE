@@ -17,6 +17,7 @@ return App::config([
     'toggler' => [
         'config' => [
             'features' => [
+                'ai_access' => env('SOLIDINVOICE_ENABLE_AI_ACCESS')->bool(),
                 'allow_registration' => env('SOLIDINVOICE_ALLOW_REGISTRATION')->bool(),
                 'google_oauth_login' => '@=env("SOLIDINVOICE_OAUTH_CLIENT_GOOGLE_CLIENT_ID") !== null && env("SOLIDINVOICE_OAUTH_CLIENT_GOOGLE_CLIENT_SECRET") !== null',
                 'google_one_tap' => '@=env("SOLIDINVOICE_PLATFORM") === \'saas\' && env("SOLIDINVOICE_OAUTH_CLIENT_GOOGLE_CLIENT_ID") !== null',

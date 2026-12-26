@@ -44,6 +44,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     // Fallback until the installer writes SOLIDINVOICE_APP_SECRET; framework.secret only uses it while that env var is unset or empty
     $parameters->set('solidinvoice.fallback_secret', bin2hex(random_bytes(16)));
     $parameters->set('env(SOLIDINVOICE_INSTALLED)', null);
+    // Access for AI assistants (MCP) lets outside programs ask to connect, so it stays off until it is wanted
+    $parameters->set('env(SOLIDINVOICE_ENABLE_AI_ACCESS)', '0');
     $parameters->set('env(SOLIDINVOICE_APPLICATION_URL)', '');
     $parameters->set('env(SOLIDINVOICE_CUSTOM_DOMAIN_DNS_RECORD)', '');
     $parameters->set('env(SOLIDINVOICE_MESSENGER_MONITOR_HOST)', '');

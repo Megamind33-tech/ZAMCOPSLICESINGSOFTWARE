@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 use Payum\Core\Registry\RegistryInterface;
 use SolidInvoice\PaymentBundle\PaymentAction\Offline\StatusAction;
-use SolidInvoice\PaymentBundle\PaymentAction\PaypalExpress\PaymentDetailsStatusAction;
-use SolidInvoice\PaymentBundle\Payum\Extension\UpdatePaymentDetailsExtension;
 use SolidInvoice\PaymentBundle\SolidInvoicePaymentBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -39,19 +37,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->tag('controller.service_arguments');
 
     $services
-        ->set(PaymentDetailsStatusAction::class)
-        ->public()
-        ->tag('payum.action', ['factory' => 'paypal_express_checkout', 'prepend' => true]);
-
-    $services
         ->set(StatusAction::class)
         ->public()
         ->tag('payum.action', ['factory' => 'offline']);
-
-    $services
-        ->set(UpdatePaymentDetailsExtension::class)
-        ->public()
-        ->tag('payum.extension', ['all' => true]);
 
     $services->alias(RegistryInterface::class, 'payum');
 };

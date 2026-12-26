@@ -31,12 +31,14 @@
                 </span>
                 <span class="profile-nav-text">{{ 'profile.nav.api_keys'|trans }}</span>
             </a>
+            {% if toggle('ai_access') %}
             <a href="{{ path('mcp_connected_apps_list') }}" class="profile-nav-item{{ menuItem is defined and menuItem is same as('connected-apps') ? ' active' : '' }}">
                 <span class="profile-nav-icon">
                     {{ ux_icon('tabler:plug-connected', {width: 20, height: 20}) }}
                 </span>
                 <span class="profile-nav-text">{{ 'profile.nav.connected_apps'|trans }}</span>
             </a>
+            {% endif %}
             {% if is_granted('VIEW_INCOME') %}
             <a href="{{ path('_export_list') }}" class="profile-nav-item{{ menuItem is defined and menuItem is same as('data-export') ? ' active' : '' }}">
                 <span class="profile-nav-icon">

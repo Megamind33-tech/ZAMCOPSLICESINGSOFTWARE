@@ -2350,9 +2350,6 @@ payment:
             tagline: 'Accept payments through this gateway.'
         about:
             title: 'About this gateway'
-        authorize_net_aim:
-            display_name: 'Authorize.Net (AIM)'
-            tagline: 'Legacy Authorize.Net AIM integration.'
         badge:
             advanced: Advanced
             recommended: Recommended
@@ -2360,12 +2357,6 @@ payment:
             display_name: 'Bank Transfer'
             overview: 'Record payments clients send by bank transfer (EFT). Share your banking details on invoices so clients know where to pay, then mark the invoice as paid once the funds arrive.'
             tagline: 'Record payments made by direct bank transfer.'
-        be2bill_direct:
-            display_name: 'Be2Bill Direct'
-            tagline: 'Legacy Be2Bill direct integration.'
-        be2bill_offsite:
-            display_name: 'Be2Bill Offsite'
-            tagline: 'Legacy Be2Bill hosted integration.'
         card_terminal:
             display_name: 'Card terminal'
             overview: 'Record card payments you take in person on your own card machine. ZAMCOPS does not charge the card - you mark the invoice as paid once the terminal approves the payment.'
@@ -2399,38 +2390,9 @@ payment:
                 help: 'A label to help you recognise this method inside ZAMCOPS - only you see it, not your clients. For example "Stripe - main account".'
                 label: 'Display name'
                 placeholder: 'e.g. Stripe - main account'
-            paypal:
-                partner:
-                    help: 'Your Payflow partner, usually "PayPal".'
-                    label: Partner
-                password:
-                    help: 'From the same PayPal API credentials screen. Leave empty when editing to keep the saved value.'
-                    label: 'API password'
-                signature:
-                    help: 'The long signature string listed with your PayPal API credentials.'
-                    label: 'API signature'
-                username:
-                    help: 'From your PayPal account under Account Settings > API access > NVP/SOAP API credentials.'
-                    label: 'API username'
-                vendor:
-                    help: 'Your Payflow merchant login (vendor) ID.'
-                    label: 'Vendor / merchant login'
             sandbox:
                 help: "Use the gateway's test environment with test credentials - no real money changes hands. Turn this off to accept live payments."
                 label: 'Test (sandbox) mode'
-            stripe:
-                publishable_key:
-                    help: 'Starts with "pk_". This key is safe to share publicly - it only identifies your Stripe account in the browser.'
-                    label: 'Publishable key'
-                secret_key:
-                    help: 'Starts with "sk_". Keep this private - it authorises charges on your account. Never share it.'
-                    label: 'Secret key'
-        klarna_checkout:
-            display_name: 'Klarna Checkout'
-            tagline: 'Legacy Klarna checkout integration.'
-        klarna_invoice:
-            display_name: 'Klarna Invoice'
-            tagline: 'Legacy Klarna invoice integration.'
         lenco:
             display_name: 'Lenco mobile money'
             overview: 'Your clients follow the payment link in their invoice, enter their phone number and approve the payment on the phone, with Airtel, MTN or Zamtel. The invoice is then marked as paid and the official receipt is sent by itself.'
@@ -2447,20 +2409,6 @@ payment:
             display_name: 'Offline Payment'
             overview: 'Use this to record payments you receive outside the app - a cheque, a card taken in person, or any other method. Nothing is charged automatically; you simply mark the invoice as paid.'
             tagline: 'Record a payment made outside ZAMCOPS.'
-        payex:
-            display_name: PayEx
-            tagline: 'Legacy PayEx integration.'
-        paypal:
-            comparison: 'PayPal Express Checkout (recommended): works with a standard PayPal Business account and is the right choice for almost everyone. PayPal Pro (Payflow): keeps customers on your site but needs a paid PayPal Payments Pro / Payflow account. Only choose Pro if PayPal has specifically set you up with it.'
-            setup_label: 'Get your PayPal API credentials'
-        paypal_express_checkout:
-            display_name: 'PayPal Express Checkout'
-            overview: 'PayPal Express Checkout sends your client to PayPal to approve the payment, then returns them to ZAMCOPS. Clients can pay with their PayPal balance or a credit/debit card - no PayPal account required for card payments.'
-            tagline: 'Let clients pay with their PayPal account or a card.'
-        paypal_pro_checkout:
-            display_name: 'PayPal Pro (Payflow)'
-            overview: "PayPal Pro (Payflow) processes card payments without sending customers to PayPal. It requires a paid PayPal Payments Pro or Payflow account. If you don't have one, use PayPal Express Checkout instead."
-            tagline: 'Take card payments on-site (needs a PayPal Pro account).'
         section:
             credentials:
                 subtitle: "Connect your account. You'll find these keys in your provider's dashboard."
@@ -2479,17 +2427,6 @@ payment:
                 title: 'Online payment gateways'
         setup:
             default_label: 'How to get your API keys'
-        stripe:
-            comparison: "Stripe Checkout (recommended): Stripe hosts the payment page - it's the simplest to set up and the most secure, with no extra compliance work for you. Stripe.js: the card fields are embedded directly in ZAMCOPS for a more seamless look, but you take on more PCI-compliance responsibility. If you're unsure, choose Stripe Checkout."
-            setup_label: 'Get your Stripe API keys'
-        stripe_checkout:
-            display_name: 'Stripe Checkout'
-            overview: "Stripe redirects your client to a secure payment page hosted by Stripe, then brings them back once they've paid. It's the quickest and safest way to accept cards, because Stripe handles all the sensitive card data for you."
-            tagline: 'Accept cards on a secure, Stripe-hosted payment page.'
-        stripe_js:
-            display_name: Stripe.js
-            overview: 'Stripe.js embeds the card input fields directly inside ZAMCOPS instead of redirecting to Stripe. It gives a more seamless checkout, but you take on more responsibility for PCI compliance. Most businesses should use Stripe Checkout instead.'
-            tagline: 'Embed card fields directly in ZAMCOPS (advanced).'
     history:
         title: 'Payment History'
     invoice_details: 'Invoice Details'

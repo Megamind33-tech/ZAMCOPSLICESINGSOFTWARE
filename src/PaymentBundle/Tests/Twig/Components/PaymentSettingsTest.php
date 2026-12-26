@@ -92,34 +92,32 @@ final class PaymentSettingsTest extends LiveComponentTest
 
         $component = $this->createLiveComponent(
             name: PaymentSettings::class,
-            data: ['method' => 'payex'],
+            data: ['method' => 'lenco'],
             client: $this->client,
         )->actingAs($this->getUser());
 
-        $paymentMethod = $paymentMethodRepository->findOneBy(['gatewayName' => 'payex']);
+        $paymentMethod = $paymentMethodRepository->findOneBy(['gatewayName' => 'lenco']);
 
         self::assertNull($paymentMethod);
 
         $component->set('payment_methods', [
-            'name' => 'Payex Test',
+            'name' => 'Lenco Test',
             'config' => [
-                'account_number' => 12345,
-                'encryption_key' => 'foo-bar-baz',
+                'api_token' => 'foo-bar-baz',
                 'sandbox' => true,
             ],
             'enabled' => true,
         ])->call('save');
 
-        $paymentMethod = $paymentMethodRepository->findOneBy(['gatewayName' => 'payex-test']);
+        $paymentMethod = $paymentMethodRepository->findOneBy(['gatewayName' => 'lenco-test']);
         self::assertInstanceOf(PaymentMethod::class, $paymentMethod);
 
-        self::assertSame('Payex Test', $paymentMethod->getName());
-        self::assertSame('payex', $paymentMethod->getFactoryName());
-        self::assertSame('payex-test', $paymentMethod->getGatewayName());
+        self::assertSame('Lenco Test', $paymentMethod->getName());
+        self::assertSame('lenco', $paymentMethod->getFactoryName());
+        self::assertSame('lenco-test', $paymentMethod->getGatewayName());
         self::assertTrue($paymentMethod->isEnabled());
         self::assertSame([
-            'account_number' => '12345',
-            'encryption_key' => 'foo-bar-baz',
+            'api_token' => 'foo-bar-baz',
             'sandbox' => true,
         ], $paymentMethod->getConfig());
 
@@ -127,7 +125,7 @@ final class PaymentSettingsTest extends LiveComponentTest
 
         $component = $this->createLiveComponent(
             name: PaymentSettings::class,
-            data: ['method' => 'payex-test'],
+            data: ['method' => 'lenco-test'],
             client: $this->client,
         )->actingAs($this->getUser());
 
@@ -189,47 +187,44 @@ final class PaymentSettingsTest extends LiveComponentTest
         // Create a payment method with a password
         $component = $this->createLiveComponent(
             name: PaymentSettings::class,
-            data: ['method' => 'payex'],
+            data: ['method' => 'lenco'],
             client: $this->client,
         )->actingAs($this->getUser());
 
         $component->set('payment_methods', [
-            'name' => 'Payex Test',
+            'name' => 'Lenco Test',
             'config' => [
-                'account_number' => '12345',
-                'encryption_key' => 'secret-password-123',
+                'api_token' => 'secret-password-123',
                 'sandbox' => true,
             ],
             'enabled' => true,
         ])->call('save');
 
-        $paymentMethod = $paymentMethodRepository->findOneBy(['gatewayName' => 'payex-test']);
+        $paymentMethod = $paymentMethodRepository->findOneBy(['gatewayName' => 'lenco-test']);
         self::assertInstanceOf(PaymentMethod::class, $paymentMethod);
-        self::assertSame('secret-password-123', $paymentMethod->getConfig()['encryption_key']);
+        self::assertSame('secret-password-123', $paymentMethod->getConfig()['api_token']);
 
         // Update with a new password
         $component = $this->createLiveComponent(
             name: PaymentSettings::class,
-            data: ['method' => 'payex-test'],
+            data: ['method' => 'lenco-test'],
             client: $this->client,
         )->actingAs($this->getUser());
 
         $component->set('payment_methods', [
-            'name' => 'Payex Updated',
+            'name' => 'Lenco Updated',
             'config' => [
-                'account_number' => '54321',
-                'encryption_key' => 'new-password-456',
+                'api_token' => 'new-password-456',
                 'sandbox' => true, // Keep as true to avoid checkbox handling issues
             ],
             'enabled' => true,
         ])->call('save');
 
-        $paymentMethod = $paymentMethodRepository->findOneBy(['gatewayName' => 'payex-test']);
+        $paymentMethod = $paymentMethodRepository->findOneBy(['gatewayName' => 'lenco-test']);
         self::assertInstanceOf(PaymentMethod::class, $paymentMethod);
-        self::assertSame('Payex Updated', $paymentMethod->getName());
-        self::assertSame('54321', $paymentMethod->getConfig()['account_number']);
+        self::assertSame('Lenco Updated', $paymentMethod->getName());
         // Password should be updated to the new value
-        self::assertSame('new-password-456', $paymentMethod->getConfig()['encryption_key']);
+        self::assertSame('new-password-456', $paymentMethod->getConfig()['api_token']);
     }
 
     public function testModalClosesAfterSave(): void
