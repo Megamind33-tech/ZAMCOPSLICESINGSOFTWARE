@@ -85,6 +85,7 @@ final readonly class MobileMoney
         private WorkflowInterface $invoiceStateMachine,
         private NotificationManager $notifications,
         private CurrencyScale $scale,
+        private ServiceCharges $serviceCharges,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
@@ -338,6 +339,8 @@ final readonly class MobileMoney
             $payment->setStatus(PaymentStatus::Captured);
             $payment->setCompleted($this->now());
             $payment->setMessage('');
+            // In the same step as the money is recorded, so that neither is ever without the other.
+            $this->serviceCharges->record($payment);
             $this->entityManager->flush();
 
             if ($invoice instanceof Invoice) {

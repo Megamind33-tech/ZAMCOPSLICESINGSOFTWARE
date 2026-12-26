@@ -17,6 +17,8 @@ use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use function array_filter;
+use function array_values;
 use function is_array;
 use function is_scalar;
 use function rawurlencode;
@@ -72,6 +74,73 @@ final readonly class LencoClient
         [$code, $body] = $this->call($method, 'GET', '/collections/status/' . rawurlencode($reference));
 
         return Response::HTTP_NOT_FOUND === $code ? null : $this->collection($body, $code);
+    }
+
+    /**
+     * Sends money out of the account.
+     *
+     * @param array<string, scalar> $request
+     *
+     * @throws LencoRefusal   nothing was sent
+     * @throws LencoException it is not known whether it was
+     */
+    public function transfer(PaymentMethod $method, string $path, array $request): LencoTransfer
+    {
+        [$code, $body] = $this->call($method, 'POST', $path, $request);
+
+        if (($code >= 400 && $code < 500) || false === ($body['status'] ?? null)) {
+            throw new LencoRefusal($this->text($body['message'] ?? null) ?? sprintf('Lenco answered %d.', $code));
+        }
+
+        return $this->sentMoney($body, $code);
+    }
+
+    /**
+     * @return LencoTransfer|null null when Lenco does not know the reference
+     *
+     * @throws LencoException
+     */
+    public function findTransfer(PaymentMethod $method, string $reference): ?LencoTransfer
+    {
+        [$code, $body] = $this->call($method, 'GET', '/transfers/status/' . rawurlencode($reference));
+
+        return Response::HTTP_NOT_FOUND === $code ? null : $this->sentMoney($body, $code);
+    }
+
+    /**
+     * @return list<array<mixed>>
+     *
+     * @throws LencoException
+     */
+    public function accounts(PaymentMethod $method): array
+    {
+        [$code, $body] = $this->call($method, 'GET', '/accounts');
+
+        if ($code >= 300 || ! is_array($body['data'] ?? null)) {
+            throw new LencoException(sprintf('Lenco answered %d: %s', $code, $this->text($body['message'] ?? null) ?? 'no details'));
+        }
+
+        return array_values(array_filter($body['data'], is_array(...)));
+    }
+
+    /**
+     * @param array<mixed> $body
+     *
+     * @throws LencoException
+     */
+    private function sentMoney(array $body, int $code): LencoTransfer
+    {
+        $data = $body['data'] ?? null;
+
+        if ($code >= 300 || ! is_array($data) || null === $this->text($data['status'] ?? null)) {
+            throw new LencoException(sprintf('Lenco answered %d: %s', $code, $this->text($body['message'] ?? null) ?? 'no details'));
+        }
+
+        return new LencoTransfer(
+            (string) $this->text($data['status']),
+            $this->text($data['lencoReference'] ?? null),
+            $this->text($data['reasonForFailure'] ?? null),
+        );
     }
 
     /**

@@ -1241,6 +1241,11 @@ invoice:
         payment_reference: Reference
         payments: Payments
         related_quote: 'Related Quote'
+        service_charge:
+            due: 'Still to be sent'
+            sending: 'On its way'
+            sent: Sent
+            title: 'Service charge'
         toolbar:
             cancel: Cancel
             clone: Clone

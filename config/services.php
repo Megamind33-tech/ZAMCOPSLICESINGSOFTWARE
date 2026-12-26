@@ -80,6 +80,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('env(SOLIDINVOICE_INSTALL_TYPE)', '');       // '' → auto-detect (docker vs manual)
     // One office, the ZAMCOPS licensing department: no creating of or switching between companies.
     $parameters->set('env(SOLIDINVOICE_SINGLE_OFFICE)', '1');
+    // The share of each online payment that is passed on, and to whom. Off while the last is empty.
+    $parameters->set('env(SOLIDINVOICE_SERVICE_CHARGE_PERCENT)', '3.5');
+    $parameters->set('env(SOLIDINVOICE_SERVICE_CHARGE_TO)', '');
+    $parameters->set('env(SOLIDINVOICE_SERVICE_CHARGE_FROM)', '');
     $parameters->set('env(SOLIDINVOICE_AFFILIATE_PROGRAM_ENABLED)', '0');
     $parameters->set('env(SOLIDINVOICE_AFFILIATE_SIGNUP_URL)', 'https://billing.solidinvoice.co/affiliates');
     $parameters->set('env(SOLIDINVOICE_AFFILIATE_TERMS_URL)', '');

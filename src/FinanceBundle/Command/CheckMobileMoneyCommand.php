@@ -18,6 +18,7 @@ use Psr\Log\LoggerInterface;
 use SolidInvoice\CoreBundle\Entity\Company;
 use SolidInvoice\FinanceBundle\Lenco\LencoException;
 use SolidInvoice\FinanceBundle\Lenco\MobileMoney;
+use SolidInvoice\FinanceBundle\Lenco\ServiceCharges;
 use SolidWorx\Platform\PlatformBundle\Console\Command;
 use SolidWorx\Platform\PlatformBundle\Tenant\TenantManager;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -32,7 +33,7 @@ use function sprintf;
  */
 #[AsCommand(
     name: 'zamcops:mobile-money:check',
-    description: 'Ask Lenco about mobile money payments that are not finished',
+    description: 'Ask Lenco about unfinished mobile money payments and send the service charges',
 )]
 #[AsCronTask('*/10 * * * *', schedule: 'check_mobile_money')]
 final class CheckMobileMoneyCommand extends Command
@@ -41,6 +42,7 @@ final class CheckMobileMoneyCommand extends Command
         private readonly EntityManagerInterface $entityManager,
         private readonly TenantManager $tenantManager,
         private readonly MobileMoney $mobileMoney,
+        private readonly ServiceCharges $serviceCharges,
         private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
@@ -70,6 +72,9 @@ final class CheckMobileMoneyCommand extends Command
                 $this->logger->warning('Lenco could not be asked about a payment.', ['payment' => $payment->getReference(), 'exception' => $e]);
             }
         }
+
+        // After the payments: one confirmed just now has its charge sent in the same round.
+        $this->serviceCharges->sendDue();
 
         return count($payments);
     }
