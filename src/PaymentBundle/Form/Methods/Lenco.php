@@ -33,6 +33,10 @@ final class Lenco extends AbstractType
                 'help' => 'payment.gateway.field.lenco.api_token.help',
                 'constraints' => new NotBlank(),
                 'always_empty' => false,
+                // A pasted token often brings a space with it, and Lenco then refuses it.
+                'trim' => true,
+                // Otherwise the browser puts the password of whoever is signed in here.
+                'attr' => ['autocomplete' => 'new-password'],
             ])
             ->add('sandbox', CheckboxType::class, [
                 'label' => 'payment.gateway.field.lenco.sandbox.label',
