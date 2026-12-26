@@ -147,6 +147,23 @@ final class AutomaticLicenceTest extends WebTestCase
         self::assertNotNull($invoice->getPayLinkOpened());
     }
 
+    public function testAVisitorCannotDeclareAnInvoicePaid(): void
+    {
+        $invoice = $this->invoiced()->getInvoice();
+        $uuid = $invoice->getUuid();
+        $id = $invoice->getId();
+        $cash = PaymentMethodFactory::createOne(['company' => $this->company, 'name' => 'Pay at the till', 'gatewayName' => 'till-desk', 'factoryName' => 'offline', 'internal' => false, 'enabled' => true]);
+
+        $browser = self::getClient();
+        $crawler = $browser->request('GET', '/payments/create/' . $uuid);
+
+        $token = $crawler->filter('input[name="payment[_token]"]');
+        $browser->request('POST', '/payments/create/' . $uuid, ['payment' => ['payment_method' => (string) $cash->getId(), 'amount' => '1000', '_token' => $token->count() > 0 ? $token->attr('value') : 'csrf-token']], [], ['HTTP_ORIGIN' => 'http://localhost']);
+
+        $connection = self::getContainer()->get('doctrine')->getConnection();
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM payments'), (string) $browser->getResponse()->getStatusCode());
+    }
+
     public function testFullPaymentBringsTheReceiptAndTheLicence(): void
     {
         $application = $this->invoiced();

@@ -54,8 +54,10 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
+use function array_filter;
 use function array_key_exists;
 use function array_map;
+use function array_values;
 use function count;
 use function filter_var;
 use function in_array;
@@ -136,7 +138,10 @@ final class Prepare
 
         // A client who follows the payment link goes straight to the page for mobile money and bank transfers.
         if (! $isAuthenticated && $request->isMethod(Request::METHOD_GET)) {
-            $methods = $this->paymentMethodRepository->getAvailablePaymentMethods(false);
+            $methods = array_values(array_filter(
+                $this->paymentMethodRepository->getAvailablePaymentMethods(false),
+                static fn (PaymentMethod $method): bool => ! $method->isOffline(),
+            ));
 
             if ([] === $methods ? [] !== $this->bankDetails->rows() : 1 === count($methods) && self::MOBILE_MONEY === $methods[0]->getFactoryName()) {
                 return new RedirectResponse($this->router->generate('_mobile_money_pay', ['uuid' => $uuid]));
@@ -185,7 +190,7 @@ final class Prepare
             /** @var PaymentMethod $paymentMethod */
             $paymentMethod = $data['payment_method'];
 
-            if (! $isAuthenticated && $paymentMethod->isInternal()) {
+            if (! $isAuthenticated && ($paymentMethod->isInternal() || $paymentMethod->isOffline())) {
                 throw new AccessDeniedHttpException();
             }
 

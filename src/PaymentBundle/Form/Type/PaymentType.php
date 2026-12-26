@@ -29,6 +29,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\UX\StimulusBundle\Helper\StimulusHelper;
+use function array_filter;
+use function array_values;
 
 /**
  * @see \SolidInvoice\PaymentBundle\Tests\Form\Type\PaymentTypeTest
@@ -53,12 +55,19 @@ class PaymentType extends AbstractType
         $attributes = $this->stimulusHelper->createStimulusAttributes();
         $attributes->addTarget(self::STIMULUS_CONTROLLER, 'paymentMethod');
 
+        $methods = $paymentMethodRepository->getAvailablePaymentMethods($options['user'] !== null);
+
+        // An offline payment counts as received the moment it is recorded, so only somebody signed in may record one.
+        if (null === $options['user']) {
+            $methods = array_values(array_filter($methods, static fn (PaymentMethod $method): bool => ! $method->isOffline()));
+        }
+
         $builder->add(
             'payment_method',
             EntityType::class,
             [
                 'class' => PaymentMethod::class,
-                'choices' => $paymentMethodRepository->getAvailablePaymentMethods($options['user'] !== null),
+                'choices' => $methods,
                 'required' => true,
                 'preferred_choices' => $options['preferred_choices'],
                 'constraints' => new Assert\NotBlank(),
