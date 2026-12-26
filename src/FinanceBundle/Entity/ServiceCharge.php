@@ -152,6 +152,12 @@ class ServiceCharge implements TenantAwareInterface
         $this->notSent($reason);
     }
 
+    /** Keeps why the last attempt went no further, without saying how the transfer stands. */
+    public function note(string $reason): void
+    {
+        $this->message = mb_substr($reason, 0, 255);
+    }
+
     public function notSent(?string $reason): void
     {
         $this->status = ServiceChargeStatus::Due;

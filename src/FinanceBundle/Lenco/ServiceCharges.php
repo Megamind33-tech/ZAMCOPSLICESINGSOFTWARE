@@ -112,6 +112,7 @@ final readonly class ServiceCharges
                 $this->send($charge);
             } catch (LencoException $e) {
                 // It is not known whether it was sent. The next round asks Lenco first.
+                $charge->note($e->getMessage());
                 $this->logger->warning('No clear answer from Lenco about a service charge.', ['reference' => $charge->getReference(), 'exception' => $e]);
             }
 

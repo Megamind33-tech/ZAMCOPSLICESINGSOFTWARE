@@ -104,7 +104,11 @@ final readonly class LencoClient
     {
         [$code, $body] = $this->call($method, 'GET', '/transfers/status/' . rawurlencode($reference));
 
-        return Response::HTTP_NOT_FOUND === $code ? null : $this->sentMoney($body, $code);
+        // Its documentation says 404; the live service says so in words under another status.
+        $unknown = Response::HTTP_NOT_FOUND === $code
+            || ($code < 500 && false === ($body['status'] ?? null) && false !== stripos($this->text($body['message'] ?? null) ?? '', 'not found'));
+
+        return $unknown ? null : $this->sentMoney($body, $code);
     }
 
     /**

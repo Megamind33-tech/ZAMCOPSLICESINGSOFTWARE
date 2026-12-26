@@ -166,6 +166,8 @@ final class ServiceChargeTest extends WebTestCase
 
         self::assertSame(ServiceChargeStatus::Due, $this->charge()->getStatus());
 
+        self::assertSame('Lenco could not be reached.', $this->charge()->getMessage());
+
         // It did arrive; only the answer was lost.
         $this->check();
 
@@ -213,7 +215,8 @@ final class ServiceChargeTest extends WebTestCase
             if (str_contains($url, '/transfers/status/')) {
                 $status = $this->transfers[basename($url)] ?? null;
 
-                return null === $status ? $this->lenco(404, null) : $this->lenco(200, ['status' => $status]);
+                // As the live service answers for a reference it has never seen.
+                return null === $status ? $this->lenco(400, null, 'Transfer was not found') : $this->lenco(200, ['status' => $status]);
             }
 
             if (str_contains($url, '/transfers/')) {
