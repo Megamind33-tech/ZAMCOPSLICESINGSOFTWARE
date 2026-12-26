@@ -115,6 +115,37 @@ final readonly class LicensingWorkflow
         });
     }
 
+    /**
+     * The officer who takes an application bills it there and then: nobody else has to assess or approve it. The
+     * invoice goes to the client at once. The shops of a chain that pays together are invoiced from its page.
+     */
+    public function bill(LicenceApplication $application, Actor $officer): void
+    {
+        $this->transaction->run(function () use ($application, $officer): void {
+            $this->lock($application);
+
+            if (ApplicationStatus::Draft === $application->getStatus()) {
+                $this->submit($application, $officer);
+            }
+
+            if (ApplicationStatus::Submitted === $application->getStatus()) {
+                $this->assess($application, $application->getAnswers(), true, 'Recorded by the officer who took the application.', $officer);
+            }
+
+            if (ApplicationStatus::Assessed === $application->getStatus()) {
+                if (! $this->assessmentOf($application)->isRecommended()) {
+                    throw LicensingException::because('The assessor did not recommend this application, so it cannot be invoiced.');
+                }
+
+                $this->record($application, true, 'No separate approval is needed.', $officer);
+            }
+
+            if (! $application->getInvoice() instanceof Invoice && ! $this->chains->payer($application->getClient()) instanceof Client) {
+                $this->invoice($application, $officer);
+            }
+        });
+    }
+
     public function withdraw(LicenceApplication $application, Actor $by): void
     {
         $this->transaction->run(function () use ($application, $by): void {
@@ -247,18 +278,7 @@ final readonly class LicensingWorkflow
                 throw LicensingException::because('The assessor did not recommend this application, so it cannot be approved. Reject it instead.');
             }
 
-            $application->transition($approve ? ApplicationStatus::Approved : ApplicationStatus::Rejected, [ApplicationStatus::Assessed]);
-
-            $decision = new Decision($application, $approve, $reason, $approver->id, $approver->label, $this->now());
-            $this->entityManager->persist($decision);
-            $this->entityManager->flush();
-            $this->audit->record($approve ? 'application.approved' : 'application.rejected', 'LicenceApplication', $application->getNumber(), $approver, ['reason' => $reason]);
-
-            if ($approve) {
-                $this->automation->queue($application);
-            }
-
-            return $decision;
+            return $this->record($application, $approve, $reason, $approver);
         });
     }
 
@@ -381,6 +401,22 @@ final readonly class LicensingWorkflow
 
             return $count;
         });
+    }
+
+    private function record(LicenceApplication $application, bool $approve, string $reason, Actor $approver): Decision
+    {
+        $application->transition($approve ? ApplicationStatus::Approved : ApplicationStatus::Rejected, [ApplicationStatus::Assessed]);
+
+        $decision = new Decision($application, $approve, $reason, $approver->id, $approver->label, $this->now());
+        $this->entityManager->persist($decision);
+        $this->entityManager->flush();
+        $this->audit->record($approve ? 'application.approved' : 'application.rejected', 'LicenceApplication', $application->getNumber(), $approver, ['reason' => $reason]);
+
+        if ($approve) {
+            $this->automation->queue($application);
+        }
+
+        return $decision;
     }
 
     /**

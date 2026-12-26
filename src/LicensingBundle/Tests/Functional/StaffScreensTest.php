@@ -87,7 +87,7 @@ final class StaffScreensTest extends WebTestCase
         $path = $this->pathOf($application);
         $this->give($this->clerk);
         $this->open($path);
-        self::assertSelectorTextContains('body', 'Waiting for someone with the role "Assessor"');
+        self::assertSelectorTextContains('body', 'The client has an estimate only');
         self::assertSelectorNotExists('form[name="assessment"]');
         $this->browser->request(Request::METHOD_POST, $path, ['assessment' => ['answers' => ['units' => '1', 'music_started' => '0'], 'recommended' => '1', 'notes' => 'x']]);
         self::assertSame(ApplicationStatus::Submitted, $this->reload($application)->getStatus());
@@ -106,7 +106,8 @@ final class StaffScreensTest extends WebTestCase
         $this->browser->loginUser($this->approver);
         $this->give($this->approver, StaffRole::Issuer);
         $this->open($path);
-        self::assertSelectorTextContains('body', 'Waiting for someone with the role "Approver"');
+        // Nobody has to wait for an approver: the invoice can be made and sent.
+        self::assertSelectorExists('form[action$="/bill"]');
         $this->browser->request(Request::METHOD_POST, $path, ['decision' => ['approve' => '1', 'reason' => 'x']]);
         self::assertSame(ApplicationStatus::Assessed, $this->reload($application)->getStatus());
     }
@@ -179,7 +180,8 @@ final class StaffScreensTest extends WebTestCase
     {
         $application = $this->apply($this->licenceType(paymentFirst: true), 4);
         $this->assess($application, 3);
-        $this->press('Create invoice');
+        $this->approve($application);
+        $this->press('Create invoice and send');
         $invoice = $this->reload($application)->getInvoice();
         self::assertInstanceOf(Invoice::class, $invoice);
 
@@ -188,7 +190,6 @@ final class StaffScreensTest extends WebTestCase
         }
 
         $this->em->flush();
-        $this->approve($application);
         $this->recordPayment($invoice);
         $this->open($this->pathOf($application));
         $this->browser->clickLink('Confirm payment');
@@ -205,16 +206,15 @@ final class StaffScreensTest extends WebTestCase
         self::assertSame(ApplicationStatus::Submitted, $this->reload($application)->getStatus());
 
         $this->assess($application, 3);
-        self::assertSelectorTextContains('body', 'someone else must approve or reject it');
         self::assertSelectorNotExists('textarea[name="decision[reason]"]');
 
-        $this->press('Create invoice');
+        $this->approve($application);
+        $this->press('Create invoice and send');
         $invoice = $this->reload($application)->getInvoice();
         self::assertInstanceOf(Invoice::class, $invoice);
         // 100.00 base plus 3 verified venues at 50.00.
         self::assertSame('25000', (string) $invoice->getTotal()->toBigInteger());
 
-        $this->approve($application);
         self::assertSelectorTextContains('body', 'once the invoice is paid in full');
         self::assertSelectorNotExists('form[action$="/issue"]');
 
@@ -254,8 +254,8 @@ final class StaffScreensTest extends WebTestCase
     {
         $application = $this->apply($this->licenceType(paymentFirst: true), 1);
         $this->assess($application, 1);
-        $this->press('Create invoice');
         $this->approve($application);
+        $this->press('Create invoice and send');
         $invoice = $this->reload($application)->getInvoice();
         self::assertInstanceOf(Invoice::class, $invoice);
         $this->recordPayment($invoice);
@@ -298,7 +298,7 @@ final class StaffScreensTest extends WebTestCase
         $licence = $this->issued();
         $this->browser->clickLink('Renew');
         self::assertSelectorNotExists('[name="application[client]"]');
-        $this->browser->submitForm('Send renewal for assessment', ['application[answers][units]' => '2', 'application[answers][music_started]' => '0']);
+        $this->browser->submitForm('Renew and send invoice', ['application[answers][units]' => '2', 'application[answers][music_started]' => '0']);
         $this->browser->followRedirect();
         self::assertSelectorTextContains('body', 'ZAM-APP-000002');
         self::assertSelectorTextContains('body', $licence->getNumber());
@@ -373,7 +373,7 @@ final class StaffScreensTest extends WebTestCase
         self::assertInputValueSame('application[answers][seats]', '');
 
         // An amount sent along is not looked at.
-        $this->postApplication($type, ['total' => '1', 'answers' => ['restaurant' => 'restaurant_1', 'seats' => '40', 'music_started' => '0', 'total' => '1']]);
+        $this->postApplication($type, ['total' => '1', 'answers' => ['restaurant' => 'restaurant_1', 'seats' => '40', 'music_started' => '0', 'total' => '1']], ['estimate' => '1']);
         self::assertResponseRedirects();
         $this->browser->followRedirect();
         self::assertSelectorTextContains('body', 'Type 1: exclusive or upmarket');
@@ -538,7 +538,7 @@ final class StaffScreensTest extends WebTestCase
         self::assertSelectorTextContains('body', 'How many (stall)');
         self::assertSelectorTextContains('body', 'Is this the first time the client registers');
 
-        $this->postApplication($type, ['answers' => ['units' => '3', 'music_started' => '1', 'new_registration' => '0', 'discount' => '1']]);
+        $this->postApplication($type, ['answers' => ['units' => '3', 'music_started' => '1', 'new_registration' => '0', 'discount' => '1']], ['estimate' => '1']);
         self::assertResponseRedirects();
         $application = $this->em->getRepository(LicenceApplication::class)->findOneBy([]);
         self::assertInstanceOf(LicenceApplication::class, $application);
@@ -547,7 +547,7 @@ final class StaffScreensTest extends WebTestCase
         self::assertSelectorTextContains('body', '418.00');
         self::assertSelectorTextContains('body', 'Music used without a licence');
 
-        $this->press('Create invoice');
+        $this->press('Create invoice and send');
         self::assertSame('41800', (string) $this->reload($application)->getInvoice()?->getTotal()->toBigInteger());
     }
 
@@ -586,22 +586,24 @@ final class StaffScreensTest extends WebTestCase
 
     private function submitApplication(LicenceType $type, int $units): void
     {
-        $this->postApplication($type, ['answers' => ['units' => (string) $units, 'music_started' => '0']]);
+        // As an estimate, so that the application waits for the steps tested here.
+        $this->postApplication($type, ['answers' => ['units' => (string) $units, 'music_started' => '0']], ['estimate' => '1']);
     }
 
     /**
      * What follows from the chosen type is added to the page by the browser, so it is posted here as it would be there.
      *
-     * @param array<string, mixed> $values
+     * @param array<string, mixed>  $values
+     * @param array<string, string> $extra
      */
-    private function postApplication(LicenceType $type, array $values): void
+    private function postApplication(LicenceType $type, array $values, array $extra = []): void
     {
         $token = $this->open('/licensing/applications/new')->filter('input[name="application[_token]"]')->attr('value');
         $this->browser->request(Request::METHOD_POST, '/licensing/applications/new', ['application' => [
             'client' => (string) $this->client->getId(),
             'type' => (string) $type->getId(),
             '_token' => $token,
-        ] + $values]);
+        ] + $values] + $extra);
     }
 
     private function apply(LicenceType $type, int $units): LicenceApplication

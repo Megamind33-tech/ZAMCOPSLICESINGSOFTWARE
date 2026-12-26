@@ -124,24 +124,30 @@
         <div class="col-lg-5">
             <twig:Ui:Card title="{{ 'licence.next.title'|trans }}" class="card mb-3">
                 {% if stage == 'draft' %}
-                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'submit'}) }}">
+                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'bill'}) }}" class="mb-3">
                         <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
-                        <button type="submit" class="btn btn-primary">{{ 'licence.action.submit'|trans }}</button>
+                        <button type="submit" class="btn btn-primary">{{ 'licence.action.bill'|trans }}</button>
                     </form>
                 {% elseif stage == 'submitted' %}
-                    {% if form %}
-                        <p class="text-secondary">{{ 'licence.next.assess'|trans }}</p>
-                    {% else %}
-                        <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.assessor'|trans}) }}</p>
-                    {% endif %}
+                    <p class="text-secondary">{{ 'licence.next.bill'|trans }}</p>
+                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'bill'}) }}" class="mb-3">
+                        <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
+                        <button type="submit" class="btn btn-primary">{{ 'licence.action.bill'|trans }}</button>
+                    </form>
+                    <a class="btn btn-outline-primary" href="{{ path('_licensing_estimate', {id: application.id}) }}" target="_blank">
+                        {{ ux_icon('tabler:download', {width: 18, height: 18}) }}
+                        {{ 'licence.action.download_estimate'|trans }}
+                    </a>
+                    {{ include('@SolidInvoiceLicensing/_client_mail.html.twig', {kind: 'estimate', subject: estimate}, with_context = false) }}
                 {% elseif stage == 'assessed' %}
-                    {% if assessedByMe %}
-                        <twig:Ui:Alert type="info" icon="tabler:info-circle">{{ 'licence.next.other_approver'|trans }}</twig:Ui:Alert>
-                    {% elseif not assessment.recommended %}
+                    {% if not assessment.recommended %}
                         <twig:Ui:Alert type="warning" icon="tabler:alert-triangle">{{ 'licence.next.not_recommended'|trans }}</twig:Ui:Alert>
                     {% endif %}
-                    {% if not form and not assessedByMe %}
-                        <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.approver'|trans}) }}</p>
+                    {% if assessment.recommended %}
+                        <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'bill'}) }}" class="mb-3">
+                        <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
+                        <button type="submit" class="btn btn-primary">{{ 'licence.action.bill'|trans }}</button>
+                    </form>
                     {% endif %}
                 {% elseif stage == 'approved' %}
                     {% if type.paymentRequiredBeforeIssue and not paid %}
@@ -173,7 +179,7 @@
                 {% endif %}
             </twig:Ui:Card>
 
-            {% if assessment and (invoice or hidden or stage in ['assessed', 'approved']) %}
+            {% if invoice or hidden or stage == 'approved' %}
                 <twig:Ui:Card title="{{ 'label.invoice'|trans }}" class="card mb-3">
                     {% if invoice %}
                         <div class="datagrid">
@@ -190,7 +196,11 @@
                         <div class="datagrid-content">{{ invoice.balance|formatCurrency(invoice.currency) }}</div>
                     </div>
                         </div>
-                        {% if invoice.status.value in ['pending', 'overdue'] %}
+                        <a class="btn btn-outline-primary mt-3" href="{{ path('_invoices_view', {id: invoice.id, _format: 'pdf'}) }}" target="_blank">
+                            {{ ux_icon('tabler:download', {width: 18, height: 18}) }}
+                            {{ 'licence.action.download_invoice'|trans }}
+                        </a>
+                        {% if invoice.status.value in ['pending', 'overdue'] and is_granted('STAFF_FINANCE') %}
                             <a class="btn btn-outline-primary mt-3" href="{{ path('_payments_create', {uuid: invoice.uuid}) }}">{{ 'licence.action.record_payment'|trans }}</a>
                         {% endif %}
                         {{ include('@SolidInvoiceLicensing/_client_mail.html.twig', {kind: 'invoice', subject: invoice}, with_context = false) }}
@@ -208,14 +218,10 @@
                         <a class="btn btn-outline-primary" href="{{ path('_licensing_chain_view', {id: payer.id}) }}">{{ 'licence.chain.open'|trans }}</a>
                     {% else %}
                         <p class="text-secondary">{{ 'licence.next.not_invoiced'|trans }}</p>
-                        {% if is_granted('STAFF_FINANCE') %}
-                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'invoice'}) }}">
+                    <form method="post" action="{{ path('_licensing_application_step', {id: application.id, step: 'bill'}) }}" class="mb-3">
                         <input type="hidden" name="_token" value="{{ csrf_token('licence_application') }}">
-                        <button type="submit" class="btn btn-outline-primary">{{ 'licence.action.invoice'|trans }}</button>
+                        <button type="submit" class="btn btn-primary">{{ 'licence.action.bill'|trans }}</button>
                     </form>
-                        {% else %}
-                            <p class="text-secondary mb-0">{{ 'licence.next.waiting'|trans({'%role%': 'licence.role.finance'|trans}) }}</p>
-                        {% endif %}
                     {% endif %}
                 </twig:Ui:Card>
             {% endif %}

@@ -18,6 +18,10 @@ email:
         message: 'Please confirm your email address by clicking the button below. This helps us ensure the security of your account.'
         security: "If you didn't create an account, you can safely ignore this email."
         title: 'Please confirm your email address'
+estimate:
+    amount: 'Estimated licence fee'
+    intro: 'Dear %client%, your ZAMCOPS estimate for a %type% licence is attached to this email.'
+    subject: 'Your ZAMCOPS estimate, %number%'
 export:
     ready:
         subject: 'Your data export is ready'

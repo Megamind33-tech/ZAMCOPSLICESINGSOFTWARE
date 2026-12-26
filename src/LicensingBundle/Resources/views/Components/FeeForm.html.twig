@@ -31,7 +31,11 @@
         {% if cancel %}
             <a href="{{ cancel }}" class="btn btn-ghost">{{ 'action.cancel'|trans }}</a>
         {% endif %}
-        <button type="submit" class="btn btn-primary">{{ submit }}</button>
+        {# The first button is the one the Enter key presses #}
+        <button type="submit" class="btn btn-primary order-last">{{ submit }}</button>
+        {% if estimate %}
+            <button type="submit" name="estimate" value="1" class="btn btn-outline-primary">{{ estimate }}</button>
+        {% endif %}
     </div>
     {{ form_end(form) }}
 </div>

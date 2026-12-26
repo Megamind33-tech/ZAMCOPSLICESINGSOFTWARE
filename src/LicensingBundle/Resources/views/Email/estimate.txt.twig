@@ -1,0 +1,12 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{{ 'estimate.intro'|trans({'%client%': estimate.client.name, '%type%': estimate.application.licenceType.name}, 'email') }}
+
+{{ 'estimate.amount'|trans({}, 'email') }}: {{ estimate.fee.total|formatCurrency(estimate.application.licenceType.currency) }}

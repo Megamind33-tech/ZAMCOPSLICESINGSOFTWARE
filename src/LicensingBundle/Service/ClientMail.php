@@ -20,10 +20,12 @@ use SolidInvoice\FinanceBundle\Service\AuditTrail;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\InvoiceBundle\Email\InvoiceEmail;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\LicensingBundle\Email\EstimateEmail;
 use SolidInvoice\LicensingBundle\Email\IssuedDocumentEmail;
 use SolidInvoice\LicensingBundle\Email\StatementEmail;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
+use SolidInvoice\LicensingBundle\Model\Estimate;
 use SolidInvoice\LicensingBundle\Model\Statement;
 use SolidInvoice\LicensingBundle\Report\ClientAccount;
 use SolidInvoice\MailerBundle\Service\MailConnection;
@@ -56,16 +58,18 @@ final readonly class ClientMail
         private ClientPapers $papers,
         private ClientAccount $account,
         private AuditTrail $audit,
+        private EstimatePaper $estimates,
         private FinanceTransaction $transaction,
     ) {
     }
 
-    public function queue(Invoice | IssuedDocument | Statement $subject): void
+    public function queue(Estimate | Invoice | IssuedDocument | Statement $subject): void
     {
         $this->bus->dispatch(new SendToClient(
             match (true) {
                 $subject instanceof Invoice => SendToClient::INVOICE,
                 $subject instanceof Statement => SendToClient::STATEMENT,
+                $subject instanceof Estimate => SendToClient::ESTIMATE,
                 default => SendToClient::DOCUMENT,
             },
             $subject->getId(),
@@ -101,6 +105,7 @@ final readonly class ClientMail
 
         $email = match (true) {
             $subject instanceof Invoice => new InvoiceEmail($subject),
+            $subject instanceof Estimate => new EstimateEmail($subject, $this->estimates->pdf($subject), $this->estimates->fileName($subject)),
             $subject instanceof Statement => new StatementEmail($subject, $this->account->accounts($subject), $this->account->pdf($subject), $this->account->fileName($subject)),
             default => new IssuedDocumentEmail($subject, $this->storage->read($subject)),
         };
@@ -113,17 +118,27 @@ final readonly class ClientMail
         $this->record($message, self::FAILED, ['reason' => $reason]);
     }
 
+    /** Whether there is an address to send it to. */
+    public function canEmail(Estimate | Invoice | IssuedDocument | Statement $subject): bool
+    {
+        return [] !== $this->addressesOf($subject);
+    }
+
     /**
      * How the last attempt went.
      *
      * @return array{sent: bool, detail: string, at: \DateTimeImmutable}|null null when none was made yet
      */
     #[AsTwigFunction('client_mail')]
-    public function last(Invoice | IssuedDocument | Statement $subject): ?array
+    public function last(Estimate | Invoice | IssuedDocument | Statement $subject): ?array
     {
         $event = $this->entityManager->getRepository(AuditEvent::class)->findOneBy([
             'action' => [self::SENT, self::FAILED],
-            'subjectType' => $subject instanceof Statement ? SendToClient::STATEMENT : [SendToClient::INVOICE, SendToClient::DOCUMENT],
+            'subjectType' => match (true) {
+                $subject instanceof Statement => SendToClient::STATEMENT,
+                $subject instanceof Estimate => SendToClient::ESTIMATE,
+                default => [SendToClient::INVOICE, SendToClient::DOCUMENT],
+            },
             'subjectId' => $subject->getId()?->toBase58(),
         ], ['sequence' => 'DESC']);
 
@@ -147,7 +162,7 @@ final readonly class ClientMail
     /**
      * @return list<Address>
      */
-    private function addressesOf(Invoice | IssuedDocument | Statement $subject): array
+    private function addressesOf(Estimate | Invoice | IssuedDocument | Statement $subject): array
     {
         $to = [];
 

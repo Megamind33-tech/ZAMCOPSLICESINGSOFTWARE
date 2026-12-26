@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Action;
 
 use SolidInvoice\CoreBundle\Enum\StaffRole;
+use SolidInvoice\LicensingBundle\Action\Concerns\BillsApplications;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
@@ -28,6 +29,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class AdvanceApplication extends AbstractController
 {
+    use BillsApplications;
     use ReportsRefusals;
 
     public function __construct(
@@ -46,7 +48,7 @@ final class AdvanceApplication extends AbstractController
             return $back;
         }
 
-        // Recording, submitting and withdrawing are front-desk work that anyone on the staff may do.
+        // Recording, billing, submitting and withdrawing are front-desk work that anyone on the staff may do.
         $role = match ($step) {
             'invoice' => StaffRole::Finance,
             'issue' => StaffRole::Issuer,
@@ -61,6 +63,7 @@ final class AdvanceApplication extends AbstractController
         $licence = null;
 
         match ($step) {
+            'bill' => $this->attempt(fn () => $this->workflow->bill($application, $by)) && $this->sayWhereTheInvoiceWent($application),
             'submit' => $this->attempt(fn () => $this->workflow->submit($application, $by), 'licence.flash.submitted'),
             'withdraw' => $this->attempt(fn () => $this->workflow->withdraw($application, $by), 'licence.flash.withdrawn'),
             'invoice' => $this->attempt(fn () => $this->workflow->invoice($application, $by), 'licence.flash.invoiced'),

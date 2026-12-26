@@ -37,6 +37,7 @@ use SolidInvoice\LicensingBundle\Action\ShopTemplate;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewChain;
+use SolidInvoice\LicensingBundle\Action\ViewEstimate;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
 use SolidInvoice\LicensingBundle\Action\ViewStatement;
 use SolidInvoice\LicensingBundle\Action\WhatsAppClient;
@@ -61,7 +62,7 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_email_client', '/licensing/email/{kind}/{id}')
         ->controller(EmailClient::class)
-        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT . '|' . SendToClient::STATEMENT])
+        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT . '|' . SendToClient::STATEMENT . '|' . SendToClient::ESTIMATE])
         ->methods([Request::METHOD_POST]);
 
     $routingConfigurator
@@ -103,6 +104,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_licensing_application_view', '/licensing/applications/{id}')
         ->controller(ViewApplication::class)
         ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_estimate', '/licensing/applications/{id}/estimate.pdf')
+        ->controller(ViewEstimate::class)
+        ->methods([Request::METHOD_GET]);
 
     $routingConfigurator
         ->add('_licensing_application_step', '/licensing/applications/{id}/{step}')

@@ -1278,17 +1278,18 @@ layout:
 licence:
     action:
         assess: 'Save assessment'
+        bill: 'Create invoice and send'
         confirm_payment: 'Confirm payment'
         decide: 'Save decision'
         download: 'Download PDF'
-        invoice: 'Create invoice'
+        download_estimate: 'Download estimate'
+        download_invoice: 'Download invoice'
         issue: 'Issue licence'
         open: 'Open licence'
         open_payment: 'View payment'
         record_payment: 'Record payment'
         renew: 'Renew'
         revoke: 'Revoke licence'
-        submit: 'Send for assessment'
         verify: 'Public check'
         withdraw: 'Withdraw application'
     allocation:
@@ -1309,8 +1310,9 @@ licence:
     application:
         choose_type: 'Choose a licence type'
         details: 'Application'
+        estimate: 'Send estimate only'
         new: 'New application'
-        submit: 'Send for assessment'
+        submit: 'Create invoice and send'
     assessment:
         not_recommend: 'Do not recommend'
         recommend: 'Recommend'
@@ -1562,6 +1564,10 @@ licence:
         types:
             description: 'Add the tariffs before recording applications.'
             title: 'No tariffs yet'
+    estimate:
+        for_application: 'Application'
+        note: 'This is an estimate, not an invoice. Do not pay from it: we send an invoice with the payment details.'
+        title: 'Estimate'
     fee:
         discount: 'Discount'
         employees: '%employees% employees × %hours% hours × %days% days'
@@ -1589,11 +1595,15 @@ licence:
         valid_until: 'Valid until'
         verified_units: 'Verified units'
     flash:
-        applied: 'Application recorded and sent for assessment.'
         approved: 'Application approved.'
         assessed: 'Assessment saved.'
+        billed: 'Invoice created. It is on its way to the client by email, with how to pay.'
+        billed_chain: 'Recorded. The head office pays for this shop: send its invoice from the page of the chain.'
+        billed_no_email: 'Invoice created. The client has no email address: download it here and give it to them.'
         chain_saved: 'The chain was saved.'
         clients_given: 'The clients were handed over.'
+        estimated: 'The estimate is on its way to the client by email. No invoice has been made.'
+        estimated_no_email: 'The client has no email address: download the estimate here and give it to them. No invoice has been made.'
         invalid_csrf: 'That page had expired. Please try again.'
         invoiced: 'Invoice created.'
         issued: 'Licence issued.'
@@ -1678,15 +1688,14 @@ licence:
         templates: 'Document design'
         types: 'Tariffs'
     next:
-        assess: 'Check the answers against what you saw. The fee is worked out from them.'
-        awaiting_payment: 'Approved. The licence can be issued once the invoice is paid in full and the payment is confirmed.'
+        awaiting_payment: 'The licence can be issued once the invoice is paid in full and the payment is confirmed.'
+        bill: 'The client has an estimate only. Create the invoice when they accept it.'
         closed: 'This application is closed.'
         done: 'Licence %number% has been issued.'
         invoice_first: 'Approved. This licence must be paid for first, so create the invoice.'
         issue: 'Approved and ready. This creates the licence and its PDF.'
         not_invoiced: 'The licence fee has not been invoiced yet.'
         not_recommended: 'The assessor did not recommend this application, so it can only be rejected.'
-        other_approver: 'You assessed this application, so someone else must approve or reject it.'
         title: 'Next step'
         waiting: 'Waiting for someone with the role "%role%".'
     officer:
@@ -1894,7 +1903,7 @@ licence:
         title: 'Record a payment without an invoice'
     renew:
         intro: 'Renewing the %type% licence of %client%, valid until %date%.'
-        submit: 'Send renewal for assessment'
+        submit: 'Renew and send invoice'
         title: 'Renew licence %number%'
     reversal:
         approve: 'Approve the reversal'
@@ -2055,9 +2064,9 @@ licence:
         confirm: 'The application is closed and cannot be reopened.'
     work:
         approve: 'To approve'
-        assess: 'To assess'
+        assess: 'Estimates to invoice'
         ending: 'Licences ending within 30 days'
-        issue: 'Approved, not yet issued'
+        issue: 'Invoiced, no licence yet'
         payments: 'Payments to confirm'
         reversals: 'Reversals to decide'
         tariffs: 'Tariffs with a fee to decide'
@@ -2120,7 +2129,7 @@ mobile_money:
     next:
         coming: 'Your licence follows in an email of its own.'
         coming_shops: 'The licence of each shop follows in an email of its own.'
-        pay: 'This was a part payment. Still to be paid: %amount%. We email your licence when the whole amount is paid and your application is approved.'
+        pay: 'This was a part payment. Still to be paid: %amount%. We email your licence when the whole amount is paid.'
         pay_button: 'Pay the rest'
         pay_shops: 'This was a part payment. Still to be paid: %amount%. We email the licence of each shop when the whole amount is paid.'
         wait: 'We email your licence as soon as the last checks on your application are done.'

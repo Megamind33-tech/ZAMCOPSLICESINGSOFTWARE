@@ -53,6 +53,10 @@ final class FeeForm extends AbstractController
     #[LiveProp]
     public string $submit = '';
 
+    /** A second button, to send only an estimate. */
+    #[LiveProp]
+    public string $estimate = '';
+
     private ?string $missing = null;
 
     public function __construct(
