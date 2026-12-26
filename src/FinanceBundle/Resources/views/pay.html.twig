@@ -18,7 +18,7 @@
     {% if choice %}{{ include('@SolidInvoiceFinance/_ways.html.twig', {by: 'mobile'}) }}{% endif %}
     <div class="card pay-card">
         {{ include('@SolidInvoiceFinance/_summary.html.twig') }}
-        <div class="card-body">
+        <div class="card-body pay-body">
             <h2 class="h3 text-center mb-1">{{ 'mobile_money.title'|trans }}</h2>
             <p class="text-secondary text-center mb-4">{{ 'mobile_money.quick'|trans }}</p>
 
@@ -31,11 +31,16 @@
 
             <fieldset class="mb-3">
                 <legend class="form-label required">{{ 'mobile_money.network'|trans }}</legend>
+                {% set logos = {airtel: 'airtel.png', mtn: 'mtn.svg', zamtel: 'zamtel.png'} %}
                 <div class="pay-networks">
                     {% for network in form.network %}
                         <label class="pay-network pay-network-{{ network.vars.value }}">
                             <input type="radio" id="{{ network.vars.id }}" name="{{ network.vars.full_name }}" value="{{ network.vars.value }}" required{% if network.vars.checked %} checked{% endif %}>
-                            <span>{{ network.vars.label }}</span>
+                            <span>
+                                {# The name is under the logo, so the picture itself says nothing more. #}
+                                <span class="pay-network-logo"><img src="{{ asset('img/networks/' ~ logos[network.vars.value]) }}" alt=""></span>
+                                <span class="pay-network-name">{{ network.vars.label }}</span>
+                            </span>
                         </label>
                     {% endfor %}
                 </div>
@@ -53,7 +58,7 @@
             </button>
             {{ form_end(form) }}
 
-            <ol class="text-secondary small mt-3 mb-0 ps-3">
+            <ol class="pay-steps">
                 <li>{{ 'mobile_money.step.pay'|trans }}</li>
                 <li>{{ 'mobile_money.step.approve'|trans }}</li>
                 <li>{{ 'mobile_money.step.done'|trans }}</li>
