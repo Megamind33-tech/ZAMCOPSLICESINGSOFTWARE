@@ -86,7 +86,7 @@ final class TemplateEditorTest extends WebTestCase
 
     public function testPublishingMakesANewVersionAndAnEarlierOneCanBeUsedAgain(): void
     {
-        $this->publish('licence', fn (array $design): array => $this->reword($design, 'CERTIFICATE OF LICENSE', 'MUSIC LICENCE'));
+        $this->publish('licence', fn (array $design): array => $this->reword($design, 'COPYRIGHT LICENCE', 'MUSIC LICENCE'));
         self::assertResponseRedirects('/licensing/templates');
         $this->publish('licence', function (array $design): array {
             $design['background']['colour'] = '#123456';
@@ -115,7 +115,7 @@ final class TemplateEditorTest extends WebTestCase
         self::assertStringContainsString('MUSIC LICENCE', $this->page(DocumentKind::Licence));
 
         $crawler = $this->browser->request(Request::METHOD_GET, '/licensing/templates/licence?version=0');
-        self::assertStringContainsString('CERTIFICATE OF LICENSE', (string) $crawler->filter('[name="template[design]"]')->attr('value'));
+        self::assertStringContainsString('COPYRIGHT LICENCE', (string) $crawler->filter('[name="template[design]"]')->attr('value'));
         $this->browser->request(Request::METHOD_GET, '/licensing/templates/licence?version=9');
         self::assertResponseStatusCodeSame(404);
     }
@@ -142,13 +142,13 @@ final class TemplateEditorTest extends WebTestCase
         self::assertNotNull($this->em->getRepository(AuditEvent::class)->findOneBy(['action' => 'template.saved']));
 
         // What is published next gets a number of its own.
-        $this->publish('receipt', fn (array $design): array => $this->reword($design, 'RECEIPT', 'PAID'));
+        $this->publish('receipt', fn (array $design): array => $this->reword($design, 'Receipt', 'PAID'));
         self::assertSame(2, $this->current(DocumentKind::Receipt)->getVersion());
     }
 
     public function testTheOfficeCanBeChangedOnAllDocumentsAtOnce(): void
     {
-        $this->publish('receipt', fn (array $design): array => $this->reword($design, 'RECEIPT', 'PAID'), ['address' => "New House\nLusaka", 'tel' => '+260 1', 'everywhere' => true]);
+        $this->publish('receipt', fn (array $design): array => $this->reword($design, 'Receipt', 'PAID'), ['address' => "New House\nLusaka", 'tel' => '+260 1', 'everywhere' => true]);
 
         foreach (DocumentKind::cases() as $kind) {
             self::assertSame("New House\nLusaka", $this->current($kind)->getSettings()['address']);

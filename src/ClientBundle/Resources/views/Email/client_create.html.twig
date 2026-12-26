@@ -34,7 +34,7 @@
 
     {% if client.website is not empty %}
         {% set website_url = client.website starts with 'http://' or client.website starts with 'https://' ? client.website : 'https://' ~ client.website %}
-        {{ email.info_row('client.create.details.website'|trans({}, 'email'), ('<a href="' ~ website_url|e('html_attr') ~ '" rel="external noreferrer noopener" target="_blank" style="color: #206bc4; text-decoration: none;">' ~ client.website|e ~ '</a>')|raw) }}
+        {{ email.info_row('client.create.details.website'|trans({}, 'email'), ('<a href="' ~ website_url|e('html_attr') ~ '" rel="external noreferrer noopener" target="_blank" style="color: #b84600; text-decoration: none;">' ~ client.website|e ~ '</a>')|raw) }}
         {{ email.spacer('xs') }}
     {% endif %}
 

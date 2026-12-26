@@ -88,6 +88,7 @@ class PaymentRepository extends EntityRepository
         $queryBuilder = $this->getPaymentQueryBuilder($orderField, $sort);
 
         $queryBuilder
+            ->addSelect('p.reference', 'p.details')
             ->where('p.invoice = :invoice')
             ->setParameter('invoice', $invoice->getId(), UlidType::NAME);
 

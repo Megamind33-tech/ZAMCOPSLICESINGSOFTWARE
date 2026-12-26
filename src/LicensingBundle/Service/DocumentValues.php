@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Service;
 
 use Brick\Math\BigInteger;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Money\Currency;
 use Money\Money;
@@ -27,6 +28,7 @@ use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\FinanceBundle\Enum\ReceiptType;
 use SolidInvoice\FinanceBundle\Service\AllocationLedger;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\LicensingBundle\Entity\Assessment;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
@@ -36,7 +38,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use function array_filter;
 use function array_map;
+use function array_unique;
 use function implode;
+use function preg_replace;
 use function rtrim;
 use function sprintf;
 use function str_replace;
@@ -47,7 +51,7 @@ use function trim;
  */
 final readonly class DocumentValues
 {
-    private const string DATE = 'd M Y';
+    private const string DATE = 'd/m/Y';
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -55,6 +59,8 @@ final readonly class DocumentValues
         private MoneyFormatterInterface $moneyFormatter,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
+        private LicencePeriod $period,
+        private Signatures $signatures,
         #[Autowire(env: 'SOLIDINVOICE_APPLICATION_URL')]
         private string $applicationUrl,
     ) {
@@ -67,15 +73,18 @@ final readonly class DocumentValues
     {
         return [
             ...$this->client($licence->getClient()),
+            ...$this->signatures->pictures(),
             'number' => $licence->getNumber(),
             'licence_type' => $licence->getLicenceType()->getName(),
             'units' => (string) $licence->getUnits(),
             'unit_label' => self::unitLabel($licence),
             'valid_from' => $licence->getValidFrom()->format(self::DATE),
             'valid_until' => $licence->getValidUntil()->format(self::DATE),
+            'period' => $this->period->between($licence->getValidFrom(), $licence->getValidUntil()),
             'issued_on' => $licence->getIssuedAt()->format(self::DATE),
             'issued_by' => $licence->getIssuedByLabel(),
             'status' => $licence->getStatus()->value,
+            'fee_paid' => $this->fee($licence),
             'verification_code' => $licence->getVerificationCode(),
             'verification_url' => $this->verificationUrl($licence->getVerificationCode()),
         ];
@@ -88,7 +97,7 @@ final readonly class DocumentValues
     {
         $payment = $receipt->getPayment();
         $invoices = $this->invoices($receipt);
-        $money = fn (BigInteger $amount): string => $this->moneyFormatter->format(new Money((string) $amount, new Currency($receipt->getCurrency())));
+        $money = fn (BigInteger $amount): string => $this->money(new Money((string) $amount, new Currency($receipt->getCurrency())));
         $evidence = $this->entityManager->getRepository(PaymentVerification::class)->findOneBy(['payment' => $payment]);
         $credit = $this->positive($receipt->getAmount()->minus($receipt->getAllocatedTotal()));
 
@@ -96,7 +105,7 @@ final readonly class DocumentValues
             'number' => $receipt->getNumber(),
             'date' => $receipt->getIssuedAt()->format(self::DATE),
             'amount' => $money($receipt->getAmount()),
-            'description' => implode("\n", array_map($this->describe(...), $invoices)) ?: 'Payment on account',
+            'description' => implode("\n", array_map(fn (Invoice $invoice): string => $this->describe($invoice, $payment->getCompleted(), ReceiptType::Full === $receipt->getType()), $invoices)) ?: 'Payment on account',
             'invoice_number' => implode(', ', array_map(static fn (Invoice $invoice): string => $invoice->getInvoiceId(), $invoices)),
             'payment_reference' => $evidence instanceof PaymentVerification ? $evidence->getEvidenceReference() : '',
             'issued_by' => $receipt->getIssuedByLabel(),
@@ -104,6 +113,9 @@ final readonly class DocumentValues
             'verification_code' => $code,
             'verification_url' => $this->verificationUrl($code),
         ];
+
+        $periods = array_unique(array_filter(array_map(fn (Invoice $invoice): string => $this->periodOf($invoice, $payment->getCompleted(), ReceiptType::Full === $receipt->getType()), $invoices)));
+        $values['period'] = 1 === count($periods) ? implode('', $periods) : '';
 
         $client = $payment->getClient();
 
@@ -134,8 +146,9 @@ final readonly class DocumentValues
     public function sample(DocumentKind $kind): array
     {
         $today = $this->clock->now();
-        $money = fn (int $amount): string => $this->moneyFormatter->format(new Money($amount, new Currency('ZMW')));
+        $money = fn (int $amount): string => $this->money(new Money($amount, new Currency('ZMW')));
         $values = [
+            ...$this->signatures->pictures(),
             'client' => 'Sample Client Limited',
             'contact_person' => 'Sample Person',
             'email' => 'client@example.com',
@@ -154,16 +167,19 @@ final readonly class DocumentValues
                 'unit_label' => 'seats',
                 'valid_from' => $today->format(self::DATE),
                 'valid_until' => $today->modify('+12 months -1 day')->format(self::DATE),
+                'period' => $this->period->between($today, $today->modify('+12 months -1 day')),
                 'issued_on' => $today->format(self::DATE),
                 'status' => LicenceStatus::Active->value,
+                'fee_paid' => $money(211_520),
             ];
         }
 
         $values += [
+            'period' => $this->period->between($today, $today->modify('+12 months -1 day')),
             'number' => 'ZAM-RCT-000000',
             'date' => $today->format(self::DATE),
             'amount' => $money(125_500),
-            'description' => 'Restaurants licence fee (ZAM-APP-000000), invoice INV-0000',
+            'description' => "Restaurants licence fee (ZAM-APP-000000), invoice INV-0000\nLicence period: " . $this->period->between($today, $today->modify('+12 months -1 day')),
             'invoice_number' => 'INV-0000',
             'payment_reference' => 'SAMPLE-0000',
             'credit' => '',
@@ -177,6 +193,33 @@ final readonly class DocumentValues
             'allocated' => $money(50_000),
             'balance' => $money(50_000),
         ];
+    }
+
+    /**
+     * A licence is only issued once it is paid for, so what was assessed is what was paid.
+     */
+    private function fee(Licence $licence): string
+    {
+        $assessment = $this->entityManager->getRepository(Assessment::class)->findOneBy(['application' => $licence->getApplication()]);
+
+        return $assessment instanceof Assessment
+            ? $this->money(new Money((string) $assessment->getTotalFee(), new Currency($assessment->getCurrency())))
+            : '';
+    }
+
+    /** The office writes kwacha as K */
+    private function money(Money $money): string
+    {
+        return (string) preg_replace('/^ZMW[\s\x{00a0}]*/u', 'K', $this->moneyFormatter->format($money));
+    }
+
+    /** The one period all licences of an invoice run for, or nothing */
+    private function periodOf(Invoice $invoice, ?DateTimeImmutable $paidOn, bool $paidInFull): string
+    {
+        $applications = $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice]);
+        $periods = array_unique(array_map(fn (LicenceApplication $one): string => $this->period->describe($one, $paidOn, $paidInFull), $applications));
+
+        return 1 === count($periods) ? implode('', $periods) : '';
     }
 
     /**
@@ -203,18 +246,21 @@ final readonly class DocumentValues
         return $invoices;
     }
 
-    private function describe(Invoice $invoice): string
+    private function describe(Invoice $invoice, ?DateTimeImmutable $paidOn, bool $paidInFull): string
     {
         $applications = $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice]);
         $application = $applications[0] ?? null;
 
-        if (count($applications) > 1) {
-            return sprintf('%s licence fees of %d premises, invoice %s', $applications[0]->getLicenceType()->getName(), count($applications), $invoice->getInvoiceId());
+        if (! $application instanceof LicenceApplication) {
+            return sprintf('Invoice %s', $invoice->getInvoiceId());
         }
 
-        return $application instanceof LicenceApplication
-            ? sprintf('%s licence fee (%s), invoice %s', $application->getLicenceType()->getName(), $application->getNumber(), $invoice->getInvoiceId())
-            : sprintf('Invoice %s', $invoice->getInvoiceId());
+        $fee = count($applications) > 1
+            ? sprintf('%s licence fees of %d premises, invoice %s', $application->getLicenceType()->getName(), count($applications), $invoice->getInvoiceId())
+            : sprintf('%s licence fee (%s), invoice %s', $application->getLicenceType()->getName(), $application->getNumber(), $invoice->getInvoiceId());
+        $periods = array_unique(array_map(fn (LicenceApplication $one): string => $this->period->describe($one, $paidOn, $paidInFull), $applications));
+
+        return 1 === count($periods) ? $fee . "\nLicence period: " . implode('', $periods) : $fee;
     }
 
     /**

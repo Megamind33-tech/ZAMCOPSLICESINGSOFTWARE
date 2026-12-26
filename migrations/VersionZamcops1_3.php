@@ -21,13 +21,14 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
+use SolidInvoice\CoreBundle\Doctrine\Migrations\RunsOnFreshInstall;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 
 /**
  * The PDF issued with each licence and receipt: template version, printed facts, private storage
  * path and hash. Insert-only.
  */
-final class VersionZamcops1_3 extends AbstractMigration
+final class VersionZamcops1_3 extends AbstractMigration implements RunsOnFreshInstall
 {
     private const array IMMUTABLE = ['licensing_issued_documents'];
 

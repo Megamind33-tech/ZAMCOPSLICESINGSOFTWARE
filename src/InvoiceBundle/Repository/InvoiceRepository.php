@@ -683,4 +683,13 @@ class InvoiceRepository extends EntityRepository
 
         return $results;
     }
+
+    public function recordPayLinkOpened(Invoice $invoice, DateTimeImmutable $at): void
+    {
+        $this->getEntityManager()
+            ->createQuery('UPDATE ' . Invoice::class . ' i SET i.payLinkOpened = :at, i.payLinkOpens = i.payLinkOpens + 1 WHERE i.id = :id')
+            ->setParameter('at', $at, Types::DATETIME_IMMUTABLE)
+            ->setParameter('id', $invoice->getId(), UlidType::NAME)
+            ->execute();
+    }
 }

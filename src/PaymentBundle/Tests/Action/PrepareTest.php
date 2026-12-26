@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace SolidInvoice\PaymentBundle\Tests\Action;
 
 use Payum\Core\Registry\RegistryInterface;
+use Psr\Clock\ClockInterface;
 use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Response\FlashResponse;
+use SolidInvoice\FinanceBundle\Service\PaymentProofs;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\InvoiceBundle\Model\Graph;
@@ -61,6 +63,8 @@ final class PrepareTest extends KernelTestCase
             $invoiceRepository,
             self::getContainer()->get(SystemConfig::class),
             self::getContainer()->get(BankDetails::class),
+            self::getContainer()->get(ClockInterface::class),
+            self::getContainer()->get(PaymentProofs::class),
         );
 
         $action->setDoctrine(self::getContainer()->get('doctrine'));

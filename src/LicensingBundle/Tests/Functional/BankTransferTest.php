@@ -137,6 +137,23 @@ final class BankTransferTest extends WebTestCase
         }
     }
 
+    public function testTheInvoiceOffersBothWaysToPay(): void
+    {
+        $this->mobileMoney();
+        $link = '/payments/create/' . $this->invoice->getUuid();
+
+        foreach ([$this->pdf(), $this->email()] as $paper) {
+            self::assertStringContainsString('How to pay', $paper);
+            self::assertStringContainsString('Option 1: Mobile money, online', $paper);
+            self::assertStringContainsString($link, $paper);
+            // Something to click, not a long web address to read.
+            self::assertStringContainsString('Pay by mobile money', $paper);
+            self::assertStringNotContainsString($link . '</a>', $paper);
+            self::assertStringContainsString('Option 2: Bank transfer', $paper);
+            self::assertStringContainsString(self::ACCOUNT, $paper);
+        }
+    }
+
     public function testEveryDesignOfTheInvoiceHasTheAccount(): void
     {
         foreach (['classic', 'compact', 'editorial', 'friendly', 'modern', 'monochrome', 'photographer', 'studio'] as $design) {

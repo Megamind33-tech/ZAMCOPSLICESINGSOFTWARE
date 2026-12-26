@@ -1,0 +1,17 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# What is being paid, at the top of the card. #}
+{# @var invoice \SolidInvoice\InvoiceBundle\Entity\Invoice #}
+
+<div class="pay-summary">
+    <div class="opacity-75">{{ 'mobile_money.to_pay'|trans }}</div>
+    <div class="pay-amount">{{ invoice.balance|formatCurrency(invoice.currency) }}</div>
+    <div class="mt-2">{{ invoice.client.name }} · <a href="{{ path('_view_invoice_external', {uuid: invoice.uuid}) }}">{{ 'label.invoice'|trans }} {{ invoice.invoiceId }}</a></div>
+</div>

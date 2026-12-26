@@ -42,6 +42,7 @@ use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Test\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use function array_values;
@@ -159,14 +160,15 @@ final class PaymentCorrectionTest extends WebTestCase
             'paidAt' => new DateTimeImmutable('today')->format('Y-m-d'),
             '_token' => $crawler->filter('input[name="record_payment[_token]"]')->attr('value'),
         ]];
-        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', $values);
+        $values['record_payment']['proofMatches'] = '1';
+        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', $values, $this->slip('deposit DEP-77'));
         self::assertResponseRedirects(message: $this->browser->getCrawler()->filter('.invalid-feedback, .alert')->text(''));
         $payment = $this->em->getRepository(Payment::class)->findOneBy(['reference' => 'DEP-77']);
         self::assertInstanceOf(Payment::class, $payment);
         self::assertSame('30000', (string) $payment->getTotalAmount());
 
-        // The same slip a second time.
-        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', $values);
+        // The same reference a second time, with another picture of the slip.
+        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', $values, $this->slip('deposit DEP-77 again'));
         self::assertResponseIsSuccessful();
         self::assertCount(1, $this->em->getRepository(Payment::class)->findAll());
 
@@ -216,8 +218,9 @@ final class PaymentCorrectionTest extends WebTestCase
             'method' => $method->attr('value'),
             'reference' => 'MP2612.0915.A1',
             'paidAt' => new DateTimeImmutable('today')->format('Y-m-d'),
+            'proofMatches' => '1',
             '_token' => $crawler->filter('input[name="record_payment[_token]"]')->attr('value'),
-        ]]);
+        ]], $this->slip('mobile money message'));
         self::assertResponseRedirects();
         $payment = $this->em->getRepository(Payment::class)->findOneBy(['reference' => 'MP2612.0915.A1']);
         self::assertInstanceOf(Payment::class, $payment);
@@ -228,6 +231,47 @@ final class PaymentCorrectionTest extends WebTestCase
         $this->confirm($payment);
         $this->browser->request(Request::METHOD_GET, '/licensing/income');
         self::assertSelectorTextContains('.page-body', 'Mobile money $80.00');
+    }
+
+    public function testNothingIsRecordedByHandWithoutAProofThatMatches(): void
+    {
+        $crawler = $this->browser->request(Request::METHOD_GET, '/licensing/payments/new');
+        $values = ['record_payment' => [
+            'client' => (string) $this->client->getId(),
+            'amount' => '300.00',
+            'method' => (string) $this->bank->getId(),
+            'reference' => 'DEP-90',
+            'paidAt' => new DateTimeImmutable('today')->format('Y-m-d'),
+            'proofMatches' => '1',
+            '_token' => $crawler->filter('input[name="record_payment[_token]"]')->attr('value'),
+        ]];
+
+        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', $values);
+        self::assertSelectorTextContains('body', 'Attach the proof of payment');
+
+        unset($values['record_payment']['proofMatches']);
+        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', $values, $this->slip('slip'));
+        self::assertSelectorTextContains('body', 'then tick this box');
+        self::assertCount(0, $this->em->getRepository(Payment::class)->findAll());
+
+        $values['record_payment']['proofMatches'] = '1';
+        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', $values, $this->slip('slip'));
+        self::assertResponseRedirects();
+        $payment = $this->em->getRepository(Payment::class)->findOneBy(['reference' => 'DEP-90']);
+        self::assertInstanceOf(Payment::class, $payment);
+
+        $this->browser->request(Request::METHOD_GET, $this->page($payment));
+        self::assertSelectorTextContains('body', 'Open proof of payment');
+        $this->browser->request(Request::METHOD_GET, '/licensing/payments/' . $payment->getId()?->toBase58() . '/proof');
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('content-type', 'application/pdf');
+        self::assertSame("%PDF-1.4\nslip", $this->browser->getResponse()->getContent());
+
+        // One slip cannot stand behind two payments.
+        $values['record_payment']['reference'] = 'DEP-91';
+        $this->browser->request(Request::METHOD_POST, '/licensing/payments/new', $values, $this->slip('slip'));
+        self::assertSelectorTextContains('body', 'already the proof of another payment');
+        self::assertCount(1, $this->em->getRepository(Payment::class)->findAll());
     }
 
     public function testOtherStaffCanDoNoneOfThis(): void
@@ -342,5 +386,16 @@ final class PaymentCorrectionTest extends WebTestCase
         self::assertInstanceOf($entity::class, $fresh);
 
         return $fresh;
+    }
+
+    /**
+     * @return array{record_payment: array{proof: UploadedFile}}
+     */
+    private function slip(string $text): array
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'slip');
+        file_put_contents($path, "%PDF-1.4\n" . $text);
+
+        return ['record_payment' => ['proof' => new UploadedFile($path, 'slip.pdf', 'application/pdf', null, true)]];
     }
 }

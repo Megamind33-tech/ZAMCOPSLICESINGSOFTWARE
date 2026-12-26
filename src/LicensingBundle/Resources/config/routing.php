@@ -37,7 +37,9 @@ use SolidInvoice\LicensingBundle\Action\ShopTemplate;
 use SolidInvoice\LicensingBundle\Action\VerifyDocument;
 use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewChain;
+use SolidInvoice\LicensingBundle\Action\ViewEstimate;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
+use SolidInvoice\LicensingBundle\Action\ViewPaymentProof;
 use SolidInvoice\LicensingBundle\Action\ViewStatement;
 use SolidInvoice\LicensingBundle\Action\WhatsAppClient;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
@@ -61,7 +63,7 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_email_client', '/licensing/email/{kind}/{id}')
         ->controller(EmailClient::class)
-        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT . '|' . SendToClient::STATEMENT])
+        ->requirements(['kind' => SendToClient::INVOICE . '|' . SendToClient::DOCUMENT . '|' . SendToClient::STATEMENT . '|' . SendToClient::ESTIMATE])
         ->methods([Request::METHOD_POST]);
 
     $routingConfigurator
@@ -103,6 +105,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_licensing_application_view', '/licensing/applications/{id}')
         ->controller(ViewApplication::class)
         ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_estimate', '/licensing/applications/{id}/estimate.pdf')
+        ->controller(ViewEstimate::class)
+        ->methods([Request::METHOD_GET]);
 
     $routingConfigurator
         ->add('_licensing_application_step', '/licensing/applications/{id}/{step}')
@@ -150,6 +157,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_licensing_payments', '/licensing/payments')
         ->controller(ListRecords::class)
         ->defaults(['grid' => 'licensing_payments_grid', 'title' => 'licence.menu.payments', 'intro' => 'licence.intro.payments', 'create' => '_licensing_payment_new', 'createRole' => StaffRole::Finance->value, 'createLabel' => 'licence.record_payment.title'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_payment_proof', '/licensing/payments/{id}/proof')
+        ->controller(ViewPaymentProof::class)
         ->methods([Request::METHOD_GET]);
 
     $routingConfigurator

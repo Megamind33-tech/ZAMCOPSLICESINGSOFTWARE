@@ -15,11 +15,14 @@ namespace SolidInvoice\LicensingBundle\Form\Type;
 
 use Doctrine\ORM\QueryBuilder;
 use SolidInvoice\ClientBundle\Form\ClientAutocompleteType;
+use SolidInvoice\FinanceBundle\Service\PaymentProofs;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use SolidInvoice\PaymentBundle\Repository\PaymentMethodRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\MoneyType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -30,6 +33,11 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class RecordPaymentType extends AbstractType
 {
+    public function __construct(
+        private readonly PaymentProofs $proofs,
+    ) {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -67,6 +75,16 @@ final class RecordPaymentType extends AbstractType
                 'widget' => 'single_text',
                 'input' => 'datetime_immutable',
                 'constraints' => [new Assert\NotNull(), new Assert\LessThanOrEqual('today')],
+            ])
+            ->add('proof', FileType::class, [
+                'label' => 'payment.proof.label',
+                'help' => 'payment.proof.help',
+                'attr' => ['accept' => 'application/pdf,image/jpeg,image/png,image/webp'],
+                'constraints' => [new Assert\NotNull(message: 'payment.proof.required'), ...$this->proofs->constraints()],
+            ])
+            ->add('proofMatches', CheckboxType::class, [
+                'label' => 'payment.proof.matches',
+                'constraints' => new Assert\IsTrue(message: 'payment.proof.must_match'),
             ]);
     }
 }

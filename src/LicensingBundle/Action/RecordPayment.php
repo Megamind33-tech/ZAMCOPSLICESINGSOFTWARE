@@ -18,6 +18,8 @@ use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
+use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
+use SolidInvoice\FinanceBundle\Service\PaymentProofs;
 use SolidInvoice\FinanceBundle\Service\PaymentRecorder;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
 use SolidInvoice\LicensingBundle\Form\Type\RecordPaymentType;
@@ -26,6 +28,7 @@ use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use SolidInvoice\SettingsBundle\SystemConfig;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -44,6 +47,8 @@ final class RecordPayment extends AbstractController
         private readonly PaymentRecorder $recorder,
         private readonly SystemConfig $config,
         private readonly CurrentActor $actor,
+        private readonly FinanceTransaction $transaction,
+        private readonly PaymentProofs $proofs,
     ) {
     }
 
@@ -53,13 +58,21 @@ final class RecordPayment extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var array{client: Client, amount: BigNumber, method: PaymentMethod, reference: string, paidAt: DateTimeImmutable} $data */
+            /** @var array{client: Client, amount: BigNumber, method: PaymentMethod, reference: string, paidAt: DateTimeImmutable, proof: UploadedFile} $data */
             $data = $form->getData();
             $payment = null;
 
             if ($this->attempt(function () use (&$payment, $data): void {
                 $amount = BigNumber::of($data['amount'])->toScale(0, RoundingMode::HalfEven)->toBigInteger();
-                $payment = $this->recorder->record($data['client'], $amount, $this->config->getCurrency()->getCode(), $data['method'], $data['reference'], $data['paidAt'], $this->actor->get());
+                $by = $this->actor->get();
+
+                // Together or not at all: money recorded by hand always has its proof.
+                $payment = $this->transaction->run(function () use ($data, $amount, $by): Payment {
+                    $payment = $this->recorder->record($data['client'], $amount, $this->config->getCurrency()->getCode(), $data['method'], $data['reference'], $data['paidAt'], $by);
+                    $this->proofs->attach($payment, $data['proof'], $by->label);
+
+                    return $payment;
+                });
             }, 'licence.flash.payment_recorded') && $payment instanceof Payment) {
                 return $this->redirectToRoute('_licensing_payment_view', ['id' => $payment->getId()?->toBase58()]);
             }

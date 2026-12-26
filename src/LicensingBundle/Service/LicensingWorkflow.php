@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Service;
 
 use Brick\Math\BigInteger;
-use DateInterval;
 use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -55,6 +54,7 @@ use function trim;
 final readonly class LicensingWorkflow
 {
     public function __construct(
+        private LicencePeriod $period,
         private EntityManagerInterface $entityManager,
         private FinanceTransaction $transaction,
         private SequenceGenerator $sequences,
@@ -112,6 +112,37 @@ final readonly class LicensingWorkflow
             $application->transition(ApplicationStatus::Submitted, [ApplicationStatus::Draft], $this->now());
             $this->entityManager->flush();
             $this->audit->record('application.submitted', 'LicenceApplication', $application->getNumber(), $by);
+        });
+    }
+
+    /**
+     * The officer who takes an application bills it there and then: nobody else has to assess or approve it. The
+     * invoice goes to the client at once. The shops of a chain that pays together are invoiced from its page.
+     */
+    public function bill(LicenceApplication $application, Actor $officer): void
+    {
+        $this->transaction->run(function () use ($application, $officer): void {
+            $this->lock($application);
+
+            if (ApplicationStatus::Draft === $application->getStatus()) {
+                $this->submit($application, $officer);
+            }
+
+            if (ApplicationStatus::Submitted === $application->getStatus()) {
+                $this->assess($application, $application->getAnswers(), true, 'Recorded by the officer who took the application.', $officer);
+            }
+
+            if (ApplicationStatus::Assessed === $application->getStatus()) {
+                if (! $this->assessmentOf($application)->isRecommended()) {
+                    throw LicensingException::because('The assessor did not recommend this application, so it cannot be invoiced.');
+                }
+
+                $this->record($application, true, 'No separate approval is needed.', $officer);
+            }
+
+            if (! $application->getInvoice() instanceof Invoice && ! $this->chains->payer($application->getClient()) instanceof Client) {
+                $this->invoice($application, $officer);
+            }
         });
     }
 
@@ -247,18 +278,7 @@ final readonly class LicensingWorkflow
                 throw LicensingException::because('The assessor did not recommend this application, so it cannot be approved. Reject it instead.');
             }
 
-            $application->transition($approve ? ApplicationStatus::Approved : ApplicationStatus::Rejected, [ApplicationStatus::Assessed]);
-
-            $decision = new Decision($application, $approve, $reason, $approver->id, $approver->label, $this->now());
-            $this->entityManager->persist($decision);
-            $this->entityManager->flush();
-            $this->audit->record($approve ? 'application.approved' : 'application.rejected', 'LicenceApplication', $application->getNumber(), $approver, ['reason' => $reason]);
-
-            if ($approve) {
-                $this->automation->queue($application);
-            }
-
-            return $decision;
+            return $this->record($application, $approve, $reason, $approver);
         });
     }
 
@@ -308,7 +328,6 @@ final readonly class LicensingWorkflow
             }
 
             $today = $this->now()->setTime(0, 0);
-            $from = $today;
             $renews = $application->getRenews();
 
             // Checked again here, under a lock: the licence may have been renewed or revoked since the renewal was applied for.
@@ -320,22 +339,8 @@ final readonly class LicensingWorkflow
                 }
             }
 
-            // Renewing before expiry carries on from the old end date, so no paid time is lost.
-            if ($renews instanceof Licence && $renews->getValidUntil() >= $today) {
-                $from = $renews->getValidUntil()->add(new DateInterval('P1D'));
-            }
-
             $assessment = $this->assessmentOf($application);
-            $answers = $assessment->getAnswers();
-
-            if (isset($answers['first_day'])) {
-                // A stand at a show is licensed for the days it is there, not for a year.
-                $from = new DateTimeImmutable((string) $answers['first_day']);
-                $until = $from->add(new DateInterval('P' . ($assessment->getVerifiedUnits() - 1) . 'D'));
-            } else {
-                $months = 'quarterly' === ($answers['billing'] ?? null) ? 3 : $application->getLicenceType()->getValidityMonths();
-                $until = $from->add(new DateInterval('P' . $months . 'M'))->sub(new DateInterval('P1D'));
-            }
+            [$from, $until] = $this->period->dates($application, $this->period->paidOn($application->getInvoice()) ?? $today);
 
             $number = sprintf('ZAM-LIC-%06d', $this->sequences->next('licence'));
 
@@ -348,6 +353,11 @@ final readonly class LicensingWorkflow
 
             $this->entityManager->persist($licence);
             $this->entityManager->flush();
+            if (null !== $application->getInvoice()) {
+                $this->period->writeOn($application->getInvoice());
+                $this->entityManager->flush();
+            }
+
             $this->audit->record('licence.issued', 'Licence', $number, $by, ['application' => $application->getNumber(), 'valid_until' => $until->format('Y-m-d')]);
             $this->documents->issueLicence($licence, $by);
 
@@ -391,6 +401,22 @@ final readonly class LicensingWorkflow
 
             return $count;
         });
+    }
+
+    private function record(LicenceApplication $application, bool $approve, string $reason, Actor $approver): Decision
+    {
+        $application->transition($approve ? ApplicationStatus::Approved : ApplicationStatus::Rejected, [ApplicationStatus::Assessed]);
+
+        $decision = new Decision($application, $approve, $reason, $approver->id, $approver->label, $this->now());
+        $this->entityManager->persist($decision);
+        $this->entityManager->flush();
+        $this->audit->record($approve ? 'application.approved' : 'application.rejected', 'LicenceApplication', $application->getNumber(), $approver, ['reason' => $reason]);
+
+        if ($approve) {
+            $this->automation->queue($application);
+        }
+
+        return $decision;
     }
 
     /**

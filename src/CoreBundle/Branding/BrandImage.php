@@ -22,6 +22,10 @@ use function file_get_contents;
 enum BrandImage: string
 {
     case Logo = 'logo.png';
+    // As the office prints it on its invoices and receipts
+    case DocumentLogo = 'document-logo.png';
+    // Printed faintly behind the wording of every document
+    case Watermark = 'watermark.jpg';
 
     /** The disc and streamers alone, for places too small for the name. */
     case Icon = 'icon.png';

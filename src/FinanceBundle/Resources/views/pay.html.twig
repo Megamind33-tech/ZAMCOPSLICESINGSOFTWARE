@@ -16,27 +16,54 @@
 
 {% block pay %}
     {% if choice %}{{ include('@SolidInvoiceFinance/_ways.html.twig', {by: 'mobile'}) }}{% endif %}
-    <twig:Ui:Card title="{{ 'mobile_money.title'|trans }}">
-        {% if sandbox %}
-            <twig:Ui:Alert type="warning" icon="tabler:alert-triangle">{{ 'mobile_money.test_mode'|trans }}</twig:Ui:Alert>
-        {% endif %}
+    <div class="card pay-card">
+        {{ include('@SolidInvoiceFinance/_summary.html.twig') }}
+        <div class="card-body pay-body">
+            <h2 class="h3 text-center mb-1">{{ 'mobile_money.title'|trans }}</h2>
+            <p class="text-secondary text-center mb-4">{{ 'mobile_money.quick'|trans }}</p>
 
-        <dl class="row mb-4">
-            <dt class="col-5">{{ 'label.invoice'|trans }}</dt>
-            <dd class="col-7"><a href="{{ path('_view_invoice_external', {uuid: invoice.uuid}) }}">{{ invoice.invoiceId }}</a></dd>
-            <dt class="col-5">{{ 'label.client'|trans }}</dt>
-            <dd class="col-7">{{ invoice.client.name }}</dd>
-            <dt class="col-5">{{ 'mobile_money.to_pay'|trans }}</dt>
-            <dd class="col-7 fw-bold">{{ invoice.balance|formatCurrency(invoice.currency) }}</dd>
-        </dl>
+            {% if sandbox %}
+                <twig:Ui:Alert type="warning" icon="tabler:alert-triangle">{{ 'mobile_money.test_mode'|trans }}</twig:Ui:Alert>
+            {% endif %}
 
-        {{ form_start(form) }}
-        {{ form_errors(form) }}
-        {{ form_rest(form) }}
-        <button type="submit" class="btn btn-primary w-100">
-            {{ ux_icon('tabler:device-mobile', {width: 18, height: 18}) }}
-            {{ 'mobile_money.submit'|trans }}
-        </button>
-        {{ form_end(form) }}
-    </twig:Ui:Card>
+            {{ form_start(form) }}
+            {{ form_errors(form) }}
+
+            <fieldset class="mb-3">
+                <legend class="form-label required">{{ 'mobile_money.network'|trans }}</legend>
+                {% set logos = {airtel: 'airtel.png', mtn: 'mtn.svg', zamtel: 'zamtel.png'} %}
+                <div class="pay-networks">
+                    {% for network in form.network %}
+                        <label class="pay-network pay-network-{{ network.vars.value }}">
+                            <input type="radio" id="{{ network.vars.id }}" name="{{ network.vars.full_name }}" value="{{ network.vars.value }}" required{% if network.vars.checked %} checked{% endif %}>
+                            <span>
+                                {# The name is under the logo, so the picture itself says nothing more. #}
+                                <span class="pay-network-logo"><img src="{{ asset('img/networks/' ~ logos[network.vars.value]) }}" alt=""></span>
+                                <span class="pay-network-name">{{ network.vars.label }}</span>
+                            </span>
+                        </label>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.network) }}
+                {% do form.network.setRendered %}
+            </fieldset>
+
+            {{ form_row(form.phone, {attr: {class: 'form-control-lg'}}) }}
+            {{ form_row(form.amount) }}
+            {{ form_rest(form) }}
+
+            <button type="submit" class="btn btn-primary w-100 pay-button">
+                {{ ux_icon('tabler:lock', {width: 20, height: 20}) }}
+                {{ 'mobile_money.submit'|trans }}
+            </button>
+            {{ form_end(form) }}
+
+            <ol class="pay-steps">
+                <li>{{ 'mobile_money.step.pay'|trans }}</li>
+                <li>{{ 'mobile_money.step.approve'|trans }}</li>
+                <li>{{ 'mobile_money.step.done'|trans }}</li>
+            </ol>
+        </div>
+    </div>
+    <p class="text-secondary small text-center mt-3">{{ 'mobile_money.secure'|trans }}</p>
 {% endblock pay %}

@@ -13,11 +13,15 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Design;
 
+use SolidInvoice\CoreBundle\Branding\BrandImage;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
+use function base64_encode;
 use function count;
+use function file_get_contents;
 
 /**
- * The look ZAMCOPS documents always had, as the parts it is made of. It is what every document starts with.
+ * The licence and receipts as ZAMCOPS prints them, as the parts they are made of. It is what every document
+ * starts with.
  *
  * @phpstan-import-type Element from Design
  */
@@ -52,113 +56,83 @@ final class OriginalDesign
         /** @var list<Element> $elements */
         $elements = $self->elements;
 
-        return new Design(['colour' => DocumentKind::Licence === $kind ? '#fdf8ef' : '#ffffff', 'image' => '', 'opacity' => 1.0], $elements, $self->images);
+        return new Design(['colour' => '#ffffff', 'image' => isset($self->images['watermark']) ? 'watermark' : '', 'opacity' => 1.0], $elements, $self->images);
     }
 
     private function licence(): void
     {
         $s = $this->settings;
-        $navy = $s['primary_colour'];
-        $gold = $s['accent_colour'];
-        $pale = '#f0d080';
-        $grey = '#64748b';
+        $ink = '#111827';
+        $grey = '#374151';
 
-        $this->shape(0.7, 0.7, 208.6, 295.6, stroke: $gold, thickness: 0.5);
-        $this->shape(1.8, 1.8, 206.4, 293.4, stroke: $gold, thickness: 0.4);
-        $this->image('logo', 61.9, 8, 86.3, 20);
+        // The office's own licence, drawn again: flowing corners, gold brackets and seal.
+        $this->images['frame'] = 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../Resources/design/licence-frame.jpg'));
+        $this->image('frame', 0, 0, 210, 297, locked: true);
+        $this->image('logo', 40, 40, 130, 30.1);
 
-        $this->shape(2, 32.5, 206, 22.7, fill: $navy);
-        $this->shape(2, 55.2, 206, 1, fill: $gold);
-        $this->text('{{office_full_name}}', 10, 36, 190, 6, 12, $pale, 'center', spacing: 1.5);
-        $this->text('{{office_address_line}}  |  {{office_website}}', 10, 43.2, 190, 4, 8, '#94a3b8', 'center');
-        $this->text('{{office_ministry}}', 10, 48.6, 190, 4, 7, $pale, 'center', spacing: 1);
+        $this->text($s['title'], 15, 78, 180, 16, 34, $s['primary_colour'], 'center', font: 'freeserif', bold: true);
+        $this->text('ISSUED TO', 30, 105, 150, 9, 17, $grey, 'center', font: 'freeserif', bold: true);
+        $this->text('{{client}}', 18, 122, 174, 14, 25, $s['accent_colour'], 'center', font: 'freeserif', bold: true);
+        // Wording of the office's own; its licence has none.
+        $this->text($s['body'], 24, 138, 162, 11, 9.5, $ink, 'center', font: 'freeserif', italic: true);
+        $this->text('Fee Paid: {{fee_paid}}', 18, 153, 174, 9, 17, $ink, 'center', font: 'freeserif', bold: true);
+        $this->text('Valid from: {{valid_from}} to: {{valid_until}}', 18, 165, 174, 9, 17, $ink, 'center', font: 'freeserif', bold: true);
+        $this->text('License No. {{number}}', 18, 177, 174, 7, 13, $ink, 'center', font: 'freeserif');
 
-        $this->text($s['title'], 10, 63.5, 190, 10, 20, $navy, 'center', bold: true, spacing: 6);
-        $this->shape(88, 76, 34, 7, fill: $gold, radius: 3);
-        $this->text('{{status}}', 88, 77.5, 34, 4.5, 9, $navy, 'center', bold: true);
+        $this->shape(90.5, 188, 29, 29, fill: '#ffffff');
+        $this->elements[] = $this->place('qr', 92, 189.5, 26, 26);
+        $this->shape(40, 218.5, 130, 9.5, fill: '#ffffff', radius: 2);
+        $this->text("Scan to verify. Code: {{verification_code}}\n{{office_name}}, {{office_address_line}}", 35, 219, 140, 9, 7.5, $grey, 'center');
 
-        $this->text('This is to certify that', 10, 90, 190, 6, 11, $grey, 'center', italic: true);
-        $this->shape(9.5, 97.5, 191, 18, fill: $navy);
-        $this->shape(9.5, 97.5, 1.6, 18, fill: $gold);
-        $this->text('{{client}}', 14, 102, 183, 9.5, 20, '#ffffff', 'center', bold: true);
-        $this->text($s['body'], 16, 120, 178, 32, 10.5, '#334155', 'center', font: 'freeserif', italic: true, leading: 1.7);
+        $this->text("General Manager\nZAMCOPS", 35, 255, 50, 11, 11, $ink, 'center', font: 'freeserif', bold: true);
+        $this->text("Copyright Administrator\nPACRA", 122, 255, 56, 11, 11, $ink, 'center', font: 'freeserif', bold: true);
 
-        $this->block('details', 15, 156, 180, 50, $navy, $pale, 10);
-
-        $this->shape(15, 208.5, 180, 14, fill: $gold);
-        $this->text('VALID FROM', 20, 211, 70, 4, 8, $navy, bold: true);
-        $this->text('{{valid_from}}', 20, 214.8, 70, 6, 12, $navy, bold: true);
-        $this->text('VALID TO', 120, 211, 70, 4, 8, $navy, 'right', bold: true);
-        $this->text('{{valid_until}}', 120, 214.8, 70, 6, 12, $navy, 'right', bold: true);
-
-        $this->elements[] = $this->place('qr', 34.5, 229, 24, 24);
-        $this->text('Scan to verify', 30, 254.2, 33, 4, 7, $grey, 'center');
-
-        $this->signature(135, 244.5, 60, $navy, '{{office_name}}');
-        $this->text($s['footer'] . "\nVerify at {{verification_page}}   Code: {{verification_code}}", 14, 262, 182, 11, 8, $grey, 'center', italic: true);
-
-        $this->shape(0, 275.6, 210, 1, fill: $gold);
-        $this->shape(0, 276.6, 210, 20.4, fill: $navy);
-        $this->text('{{office_name}}  •  {{office_full_name}}', 10, 280.5, 190, 5, 9, '#ffffff', 'center', bold: true);
-        $this->text('{{office_address_line}}  |  {{office_website}}', 10, 285.2, 190, 4, 8, '#ffffff', 'center');
-        $this->text('Issued: {{issued_on}}  |  Ref: {{number}}', 10, 289.6, 190, 4, 8, '#94a3b8', 'center');
+        // Above the two lines. They are kept in the settings, and left off until they are there.
+        $this->image(isset($this->images['signature']) ? 'signature' : 'signaturegm', 40, 237, 40, 16);
+        $this->image('signaturepacra', 130, 237, 40, 16);
     }
 
     private function receipt(): void
     {
         $s = $this->settings;
-        $dark = $s['primary_colour'];
-        $accent = $s['accent_colour'];
-        $grey = '#64748b';
+        $ink = $s['primary_colour'];
         $partial = DocumentKind::PartialReceipt === $this->kind;
-        // A final receipt has no notice and no list of totals.
-        $up = $partial ? 0 : 20;
+        $bottom = $partial ? 192 : 156;
 
-        $this->image('logo', 14, 11, 73.3, 17);
-        $this->text('NO.', 130, 12, 66, 4, 9, '#1e293b', 'right', bold: true);
-        $this->text('{{number}}', 110, 16, 86, 5.5, 11, '#1e293b', 'right', bold: true);
-        $this->text('DATE', 130, 25, 66, 4, 9, '#1e293b', 'right', bold: true);
-        $this->text('{{date}}', 110, 29, 86, 5.5, 11, '#1e293b', 'right', bold: true);
+        $this->images['watermark'] = 'data:image/jpeg;base64,' . BrandImage::Watermark->base64();
 
-        $this->shape(0, 40, 210, 43, fill: $dark);
-        $this->shape(0, 83, 100, 5, fill: $accent);
-        $this->text('{{office_name}}', 13, 46, 66, 4.5, 8.5, '#ffffff', bold: true);
-        $this->text("{{office_tagline}}\n{{office_address}}\n{{office_tel}}\n{{office_email}}\n{{office_website}}", 13, 50.5, 66, 28, 8.5, '#cccccc', leading: 1.5);
-        $this->text('BILLED TO', 83, 46, 55, 4.5, 8.5, $accent, bold: true);
-        $this->text('{{client}}', 83, 50.5, 57, 9, 8.5, '#ffffff');
-        $this->text("{{client_contact}}\n{{client_address}}", 83, 59.5, 57, 18, 8.5, '#cccccc', leading: 1.5);
-        $this->text($s['title'], 140, 48, 57, 28, 30, '#ffffff', 'right', bold: true, spacing: 1, leading: 1.2);
+        // The office's own receipt: a rounded box, its logo, the number in red and one ruled line
+        $this->shape(12, 12, 186, $bottom - 12, stroke: '#111111', thickness: 0.4, radius: 2);
+
+        if ('' === $s['logo_url']) {
+            $this->images['mark'] = 'data:image/png;base64,' . BrandImage::DocumentLogo->base64();
+        }
+
+        $this->image('' === $s['logo_url'] ? 'mark' : 'logo', 14.5, 14, 68, 19.5);
+        $this->text($s['title'], 12, 43, 186, 12, 26, $ink, 'center', font: 'freeserif', bold: true);
+        $this->text("{{office_address}}\nTelefax: {{office_tel}}\nE-mail: {{office_email}}", 15, 61, 110, 27, 12, $ink, font: 'freeserif', leading: 1.25);
+        $this->text('No:', 140, 61, 20, 6, 12, $ink, 'right', font: 'freeserif');
+        $this->text('{{number}}', 162, 61, 34, 6, 12, $s['accent_colour'], font: 'freeserif');
+        $this->shape(15, 89, 180, 0.7, fill: '#111111');
+
+        $this->text('Received from:', 15, 92, 32, 6, 12, $ink, font: 'freeserif');
+        $this->text('{{client}}', 46, 92, 149, 6, 12, $ink, font: 'freeserif', bold: true);
+        $this->text('Date: {{date}}', 15, 101, 180, 6, 12, $ink, font: 'freeserif');
+        $this->text('For the purpose of: PAYMENT FOR COPYRIGHT LICENSE OF PUBLIC PERFORMANCE', 15, 110, 180, 6, 12, $ink, font: 'freeserif');
+        $this->text('Licence period: {{period}}', 15, 116, 180, 6, 12, $ink, font: 'freeserif');
+        $this->text('Amount: {{amount}}', 15, 125, 90, 6, 12, $ink, font: 'freeserif');
 
         if ($partial) {
-            $this->block('part_payment', 14, 94, 182, 14, '#92400e', '#f59e0b', 9);
+            $this->text("Invoice Total: {{invoice_total}}\nPreviously Paid: {{previously_paid}}\nAmount Paid: {{allocated}}\nBalance Due: {{balance}}", 15, 134, 100, 26, 12, $ink, font: 'freeserif', leading: 1.25);
+            $this->block('part_payment', 15, 162, 130, 12, $ink, $ink, 10);
         }
 
-        $this->block('items', 14, 115 - $up, 182, 24, $dark, $accent, 11);
-        $partial ? $this->block('totals', 96, 142, 100, 38, $dark, $accent, 11) : $this->block('totals', 96, 124, 100, 14, $dark, $accent, 11);
+        $foot = $bottom - 22;
+        $this->elements[] = $this->place('qr', 178, $foot, 16, 16);
+        $this->text("{{office_name}} verification code: {{verification_code}}\n" . $s['footer'], 15, $foot + 7, 158, 10, 8, $ink, font: 'freeserif');
 
-        if ('1' === $s['show_bank_details']) {
-            $this->text('PAYMENT INFO', 14, 184 - $up, 90, 4.5, 9, $accent, bold: true);
-            $this->text("Bank: {{bank_name}} - {{bank_branch}}\nA/C Name: {{bank_account_name}}\nAccount: {{bank_account_number}}\nBranch Code: {{bank_branch_code}}   Swift: {{bank_swift}}\nTPIN: {{office_tpin}}\nRef: {{invoice_number}}", 14, 189 - $up, 90, 33, 9, '#444444', leading: 1.7);
-        }
-
-        $this->text('Payment ref: {{payment_reference}}', 116, 217 - $up, 80, 4, 8, $grey, 'right');
-        $this->elements[] = $this->place('qr', 14, 228 - $up, 26, 26);
-        $this->signature(123, 243 - $up, 73, '#111111');
-        $this->text($s['footer'] . "\nVerification code: {{verification_code}}", 14, 260 - $up, 182, 12, 8, $grey);
-    }
-
-    private function signature(float $x, float $y, float $width, string $colour, string $below = ''): void
-    {
         if (isset($this->images['signature'])) {
-            $this->image('signature', $x + $width / 2 - 20, $y - 14, 40, 13);
-        }
-
-        $this->shape($x, $y, $width, 0.3, fill: $colour);
-        $this->text('' !== $this->settings['signatory_name'] ? $this->settings['signatory_name'] : '{{issued_by}}', $x, $y + 1.8, $width, 5, 10, $colour, 'center', bold: true);
-        $this->text($this->settings['signatory_title'], $x, $y + 6.4, $width, 4, 8, '#64748b', 'center');
-
-        if ('' !== $below) {
-            $this->text($below, $x, $y + 9.8, $width, 4, 8, $colour, 'center', bold: true);
+            $this->image('signature', 122, $foot - 14, 40, 13);
         }
     }
 
@@ -172,9 +146,9 @@ final class OriginalDesign
         $this->elements[] = $this->place('shape', $x, $y, $w, $h) + ['shape' => 'rect', 'fill' => $fill, 'stroke' => $stroke, 'thickness' => $thickness, 'radius' => $radius, 'opacity' => 1.0];
     }
 
-    private function image(string $src, float $x, float $y, float $w, float $h): void
+    private function image(string $src, float $x, float $y, float $w, float $h, bool $locked = false): void
     {
-        $this->elements[] = $this->place('image', $x, $y, $w, $h) + ['src' => $src, 'opacity' => 1.0];
+        $this->elements[] = ['locked' => $locked] + $this->place('image', $x, $y, $w, $h) + ['src' => $src, 'opacity' => 1.0];
     }
 
     private function block(string $block, float $x, float $y, float $w, float $h, string $colour, string $accent, float $size): void

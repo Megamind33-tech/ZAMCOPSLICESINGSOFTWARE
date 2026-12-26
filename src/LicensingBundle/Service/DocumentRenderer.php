@@ -23,19 +23,26 @@ use SolidInvoice\LicensingBundle\Entity\DocumentTemplate;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use function array_filter;
 use function array_map;
+use function base64_decode;
 use function base64_encode;
 use function explode;
+use function getimagesizefromstring;
 use function htmlspecialchars;
 use function implode;
+use function in_array;
+use function min;
 use function nl2br;
 use function preg_match_all;
 use function preg_replace_callback;
+use function round;
 use function rtrim;
 use function sprintf;
 use function sscanf;
 use function str_replace;
+use function strpos;
 use function strtoupper;
 use function strtr;
+use function substr;
 use function trim;
 
 /**
@@ -45,6 +52,7 @@ use function trim;
  * of a client, is made smaller by mPDF (overflow: auto), so a document is always one page. The designer in the
  * browser (assets/designer) draws the same parts the same way.
  *
+ * @phpstan-import-type ImagePart from Design
  * @phpstan-import-type TextPart from Design
  * @phpstan-import-type ShapePart from Design
  */
@@ -76,7 +84,7 @@ final readonly class DocumentRenderer
                 'text' => $this->place($element, nl2br($this->e($this->fill($element['text'], $values))), $this->type($element)),
                 // mPDF cuts off drawings that are very thin, and lines are.
                 'shape' => 'rect' === $element['shape'] && '' === $element['stroke'] && 0.0 === $element['radius'] ? $this->bar($element) : $this->place($element, $this->picture($this->shape($element), $element['w'], $element['h'], 1)),
-                'image' => $this->place($element, $this->picture('logo' === $element['src'] ? $this->logo($settings) : $design->images[$element['src']], $element['w'], $element['h'], $element['opacity'])),
+                'image' => '' === ($source = $this->source($element['src'], $design, $settings, $values)) ? '' : $this->image($element, $source),
                 'qr' => '' === ($values['verification_url'] ?? '') ? '' : $this->place($element, $this->picture($this->qr($values['verification_url']), $element['w'], $element['w'], 1)),
                 'block' => $this->place($element, strtr($blocks[$element['block']], [self::MAIN => $element['colour'], self::ACCENT => $element['accent']]), sprintf('font-size:%spt;overflow:auto;', $element['size'])),
                 default => '',
@@ -84,6 +92,17 @@ final readonly class DocumentRenderer
         }
 
         return sprintf('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:0;background-color:%1$s}body{margin:0;font-family:freesans;color:#111111;background-color:%1$s}table{border-collapse:collapse}td,th{padding:0}</style></head><body>%2$s</body></html>', $design->background['colour'], $page);
+    }
+
+    /**
+     * A signature that has not been uploaded yet is left off.
+     *
+     * @param array<string, string> $settings
+     * @param array<string, string> $values
+     */
+    private function source(string $src, Design $design, array $settings, array $values): string
+    {
+        return 'logo' === $src ? $this->logo($settings) : $design->images[$src] ?? $values[$src] ?? '';
     }
 
     /**
@@ -134,7 +153,7 @@ final readonly class DocumentRenderer
             DocumentKind::PartialReceipt => [
                 'items' => $this->items($values),
                 'totals' => $this->totals($values, true),
-                'part_payment' => '<table width="100%"><tr><td style="background-color:#fef3c7;border:0.3mm solid #accent;color:#main;padding:3mm 4mm;font-weight:bold">PART PAYMENT. This is not a final receipt and is not a licence. A licence is issued only when the invoice has been paid in full.</td></tr></table>',
+                'part_payment' => '<table width="100%"><tr><td style="border-top:0.3mm solid #accent;color:#main;padding:2mm 0;font-weight:bold">PART PAYMENT. This is not a final receipt and is not a licence. A licence is issued only when the invoice has been paid in full.</td></tr></table>',
             ],
         };
     }
@@ -145,6 +164,25 @@ final readonly class DocumentRenderer
     public function logo(array $settings): string
     {
         return '' !== $settings['logo_url'] ? $settings['logo_url'] : 'data:image/png;base64,' . BrandImage::Logo->base64();
+    }
+
+    /**
+     * @param ImagePart $element
+     */
+    private function image(array $element, string $source): string
+    {
+        // A signature keeps its shape, standing centred on the bottom of its space.
+        if (in_array($element['src'], ['signaturegm', 'signaturepacra'], true)) {
+            $size = getimagesizefromstring((string) base64_decode(substr($source, (int) strpos($source, ',') + 1), true));
+
+            if (false !== $size && $size[0] > 0 && $size[1] > 0) {
+                $scale = min($element['w'] / $size[0], $element['h'] / $size[1]);
+                [$w, $h] = [round($size[0] * $scale, 2), round($size[1] * $scale, 2)];
+                $element = ['x' => $element['x'] + ($element['w'] - $w) / 2, 'y' => $element['y'] + $element['h'] - $h, 'w' => $w, 'h' => $h] + $element;
+            }
+        }
+
+        return $this->place($element, $this->picture($source, $element['w'], $element['h'], $element['opacity']));
     }
 
     public function qr(string $url): string
@@ -185,8 +223,8 @@ final readonly class DocumentRenderer
     private function items(array $v): string
     {
         return sprintf(
-            '<table width="100%%" style="line-height:1.35"><tr><td style="width:75%%;font-size:0.86em;font-weight:bold;border-bottom:0.6mm solid #main;padding:0 0 2.5mm">DESCRIPTION</td><td style="width:25%%;font-size:0.86em;font-weight:bold;text-align:right;border-bottom:0.6mm solid #main;padding:0 0 2.5mm">TOTAL</td></tr>'
-            . '<tr><td style="padding:2.5mm 0;vertical-align:top">%s</td><td style="padding:2.5mm 0;text-align:right;vertical-align:top;font-weight:bold">%s</td></tr></table>',
+            '<table width="100%%" style="line-height:1.35"><tr style="background-color:#main"><td style="width:75%%;font-size:0.8em;font-weight:bold;color:#ffffff;padding:2.2mm 4mm">DESCRIPTION</td><td style="width:25%%;font-size:0.8em;font-weight:bold;color:#ffffff;text-align:right;padding:2.2mm 4mm">TOTAL</td></tr>'
+            . '<tr><td style="padding:2.5mm 4mm;vertical-align:top">%s</td><td style="padding:2.5mm 4mm;text-align:right;vertical-align:top;font-weight:bold">%s</td></tr></table>',
             nl2br($this->e($v['description'] ?? '')),
             $this->e($v['invoice_total'] ?? $v['amount'] ?? ''),
         );
@@ -198,7 +236,7 @@ final readonly class DocumentRenderer
     private function totals(array $v, bool $partial): string
     {
         if (! $partial) {
-            return sprintf('<table width="100%%"><tr style="background-color:#accent"><td style="color:#ffffff;font-weight:bold;padding:2.6mm 4mm">Amount Received</td><td style="color:#ffffff;font-weight:bold;font-size:1.36em;text-align:right;padding:2.6mm 4mm">%s</td></tr></table>', $this->e($v['amount'] ?? ''));
+            return sprintf('<table width="100%%"><tr style="background-color:#fff4ec"><td style="color:#main;font-weight:bold;padding:2.6mm 4mm">Amount Received</td><td style="color:#main;font-weight:bold;font-size:1.36em;text-align:right;padding:2.6mm 4mm">%s</td></tr></table>', $this->e($v['amount'] ?? ''));
         }
 
         $rows = '';

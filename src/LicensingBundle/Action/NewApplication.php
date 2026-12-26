@@ -15,13 +15,17 @@ namespace SolidInvoice\LicensingBundle\Action;
 
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
+use SolidInvoice\LicensingBundle\Action\Concerns\BillsApplications;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Form\Type\ApplicationType;
+use SolidInvoice\LicensingBundle\Message\SendToClient;
+use SolidInvoice\LicensingBundle\Model\Estimate;
 use SolidInvoice\LicensingBundle\Repository\AssessmentRepository;
 use SolidInvoice\LicensingBundle\Repository\LicenceRepository;
+use SolidInvoice\LicensingBundle\Service\ClientPapers;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
 use SolidInvoice\LicensingBundle\Service\LicensingWorkflow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,10 +35,11 @@ use Symfony\Component\Uid\Ulid;
 use function array_diff_key;
 
 /**
- * Records an application and sends it for assessment. With `?renews=` it renews that licence.
+ * Records an application and sends the client its invoice at once, or only an estimate. With `?renews=` it renews that licence.
  */
 final class NewApplication extends AbstractController
 {
+    use BillsApplications;
     use ReportsRefusals;
 
     public function __construct(
@@ -43,6 +48,7 @@ final class NewApplication extends AbstractController
         private readonly AssessmentRepository $assessments,
         private readonly ClientRepository $clients,
         private readonly CurrentActor $actor,
+        private readonly ClientPapers $papers,
     ) {
     }
 
@@ -60,15 +66,36 @@ final class NewApplication extends AbstractController
             \assert($client instanceof Client && $type instanceof LicenceType);
             $application = null;
 
-            if ($this->attempt(function () use (&$application, $client, $type, $data, $renews): void {
+            $estimate = $request->request->has('estimate');
+
+            if ($this->attempt(function () use (&$application, $client, $type, $data, $renews, $estimate): void {
                 $application = $this->workflow->apply($client, $type, $data['answers'] ?? [], $this->actor->get(), $renews);
-                $this->workflow->submit($application, $this->actor->get());
-            }, 'licence.flash.applied') && $application instanceof LicenceApplication) {
+
+                if ($estimate) {
+                    $this->workflow->submit($application, $this->actor->get());
+                } else {
+                    $this->workflow->bill($application, $this->actor->get());
+                }
+            }) && $application instanceof LicenceApplication) {
+                if ($estimate) {
+                    $this->sendEstimate($application);
+                } else {
+                    $this->sayWhereTheInvoiceWent($application);
+                }
+
                 return $this->redirectToRoute('_licensing_application_view', ['id' => $application->getId()?->toBase58()]);
             }
         }
 
         return $this->render('@SolidInvoiceLicensing/application_new.html.twig', ['form' => $form, 'renews' => $renews]);
+    }
+
+    private function sendEstimate(LicenceApplication $application): void
+    {
+        $estimate = $this->papers->find(SendToClient::ESTIMATE, (string) $application->getId());
+        \assert($estimate instanceof Estimate);
+        $this->clientMail->queue($estimate);
+        $this->addFlash('success', $this->clientMail->canEmail($estimate) ? 'licence.flash.estimated' : 'licence.flash.estimated_no_email');
     }
 
     /**

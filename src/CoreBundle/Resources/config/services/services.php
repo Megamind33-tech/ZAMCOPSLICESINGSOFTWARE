@@ -20,7 +20,6 @@ use SolidInvoice\CoreBundle\Export\Serializer\ExportSerializer;
 use SolidInvoice\CoreBundle\Feature\NullUpgradePromptProvider;
 use SolidInvoice\CoreBundle\Feature\UpgradePromptProvider;
 use SolidInvoice\CoreBundle\Form\Extension\FeatureRestrictedExtension;
-use SolidInvoice\CoreBundle\Form\Type\InvoiceTemplateType;
 use SolidInvoice\CoreBundle\Routing\Loader\AbstractDirectoryLoader;
 use SolidInvoice\CoreBundle\Search\MultiSearchService;
 use SolidInvoice\CoreBundle\Search\SearchQueryParser;
@@ -28,11 +27,8 @@ use SolidInvoice\CoreBundle\SolidInvoiceCoreBundle;
 use SolidInvoice\CoreBundle\Subscription\NullPaidSubscriptionGate;
 use SolidInvoice\CoreBundle\Templates\BillingDocumentType;
 use SolidInvoice\CoreBundle\Templates\BillingTemplateRegistry;
-use SolidInvoice\CoreBundle\Templates\BillingTemplateResolver;
 use SolidInvoice\CoreBundle\Translation\Extractor\MenuLabelExtractor;
 use SolidInvoice\CoreBundle\Twig\Extension\FeatureExtension;
-use SolidWorx\Platform\LicensingBundle\Entitlements;
-use SolidWorx\Platform\LicensingBundle\ProductCatalog;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Serializer\Encoder\CsvEncoder;
@@ -81,7 +77,6 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
             dirname(__DIR__, 3) . '/Feature/UnlicensedBrandingFeatureGate.php',
             dirname(__DIR__, 3) . '/Feature/OfficeFeatureGate.php',
             dirname(__DIR__, 3) . '/Licensing/CompanySubjectResolver.php',
-            dirname(__DIR__, 3) . '/Action/UnlockTemplateAction.php',
         ]);
 
     // The no-op FeatureExtension shadows the SaaS-only Twig function names so
@@ -103,8 +98,6 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
 
     $services
         ->load(SolidInvoiceCoreBundle::NAMESPACE . '\\Action\\', dirname(__DIR__, 3) . '/Action')
-        // Self-hosted only: registered from config/packages/selfhosted/licensing.php.
-        ->exclude(dirname(__DIR__, 3) . '/Action/UnlockTemplateAction.php')
         ->autowire(true)
         ->tag('controller.service_arguments');
 
@@ -132,14 +125,6 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
             BillingDocumentType::Invoice->value => '%kernel.project_dir%/src/InvoiceBundle/Resources/views/Templates',
             BillingDocumentType::Quote->value => '%kernel.project_dir%/src/QuoteBundle/Resources/views/Templates',
         ]);
-
-    // Entitlements only exists when the licensing bundle is loaded (self-hosted).
-    $services->set(BillingTemplateResolver::class)
-        ->arg('$entitlements', service(Entitlements::class)->nullOnInvalid());
-
-    $services->set(InvoiceTemplateType::class)
-        ->arg('$entitlements', service(Entitlements::class)->nullOnInvalid())
-        ->arg('$catalog', service(ProductCatalog::class)->nullOnInvalid());
 
     $services
         ->set(TimestampableListener::class)

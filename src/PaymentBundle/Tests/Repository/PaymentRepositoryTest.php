@@ -383,6 +383,8 @@ final class PaymentRepositoryTest extends KernelTestCase
                     'invoice' => 'INV-FOO',
                     'method' => 'test-payment',
                     'message' => 'test',
+                    'reference' => $payment->getReference(),
+                    'details' => $payment->getDetails(),
                     'invoice_ulid' => $payment->getInvoice()
                         ->getId(),
                 ]

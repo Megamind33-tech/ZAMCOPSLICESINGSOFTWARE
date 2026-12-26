@@ -16,17 +16,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use SolidInvoice\PaymentBundle\Entity\SecurityToken;
-use SolidInvoice\PaymentBundle\Form\Methods\AuthorizeNetAim;
-use SolidInvoice\PaymentBundle\Form\Methods\Be2billDirect;
-use SolidInvoice\PaymentBundle\Form\Methods\Be2billOffsite;
-use SolidInvoice\PaymentBundle\Form\Methods\KlarnaCheckout;
-use SolidInvoice\PaymentBundle\Form\Methods\KlarnaInvoice;
 use SolidInvoice\PaymentBundle\Form\Methods\Lenco;
-use SolidInvoice\PaymentBundle\Form\Methods\Payex;
-use SolidInvoice\PaymentBundle\Form\Methods\PaypalExpressCheckout;
-use SolidInvoice\PaymentBundle\Form\Methods\PaypalProCheckout;
-use SolidInvoice\PaymentBundle\Form\Methods\StripeCheckout;
-use SolidInvoice\PaymentBundle\Form\Methods\StripeJs;
 
 return App::config([
     'parameters' => [
@@ -67,16 +57,6 @@ return App::config([
             ['name' => 'card_terminal', 'factory' => 'offline'],
             ['name' => 'mobile_money', 'factory' => 'offline'],
             ['name' => 'lenco', 'factory' => 'lenco', 'form' => Lenco::class],
-            ['name' => 'paypal_express_checkout', 'factory' => 'paypal_express_checkout', 'form' => PaypalExpressCheckout::class],
-            ['name' => 'paypal_pro_checkout', 'factory' => 'paypal_pro_checkout', 'form' => PaypalProCheckout::class],
-            ['name' => 'stripe_checkout', 'factory' => 'stripe_checkout', 'form' => StripeCheckout::class],
-            ['name' => 'stripe_js', 'factory' => 'stripe_js', 'form' => StripeJs::class],
-            ['name' => 'klarna_invoice', 'factory' => 'klarna_invoice', 'form' => KlarnaInvoice::class],
-            ['name' => 'klarna_checkout', 'factory' => 'klarna_checkout', 'form' => KlarnaCheckout::class],
-            ['name' => 'be2bill_offsite', 'factory' => 'be2bill_offsite', 'form' => Be2billOffsite::class],
-            ['name' => 'be2bill_direct', 'factory' => 'be2bill_direct', 'form' => Be2billDirect::class],
-            ['name' => 'authorize_net_aim', 'factory' => 'authorize_net_aim', 'form' => AuthorizeNetAim::class],
-            ['name' => 'payex', 'factory' => 'payex', 'form' => Payex::class],
         ],
     ],
 ]);
