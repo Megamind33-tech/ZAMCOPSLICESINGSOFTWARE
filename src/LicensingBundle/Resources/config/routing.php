@@ -39,6 +39,7 @@ use SolidInvoice\LicensingBundle\Action\ViewApplication;
 use SolidInvoice\LicensingBundle\Action\ViewChain;
 use SolidInvoice\LicensingBundle\Action\ViewEstimate;
 use SolidInvoice\LicensingBundle\Action\ViewLicence;
+use SolidInvoice\LicensingBundle\Action\ViewPaymentProof;
 use SolidInvoice\LicensingBundle\Action\ViewStatement;
 use SolidInvoice\LicensingBundle\Action\WhatsAppClient;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
@@ -156,6 +157,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
         ->add('_licensing_payments', '/licensing/payments')
         ->controller(ListRecords::class)
         ->defaults(['grid' => 'licensing_payments_grid', 'title' => 'licence.menu.payments', 'intro' => 'licence.intro.payments', 'create' => '_licensing_payment_new', 'createRole' => StaffRole::Finance->value, 'createLabel' => 'licence.record_payment.title'])
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_licensing_payment_proof', '/licensing/payments/{id}/proof')
+        ->controller(ViewPaymentProof::class)
         ->methods([Request::METHOD_GET]);
 
     $routingConfigurator

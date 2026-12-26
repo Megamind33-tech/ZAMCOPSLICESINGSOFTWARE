@@ -2508,6 +2508,11 @@ payment:
         help: 'These notes are for internal use only'
         label: Notes
         placeholder: 'Add any additional notes about this payment...'
+    proof:
+        help: 'The deposit slip, bank advice or cash receipt, as a PDF or a photo (up to 5 MB). Needed for cash and bank payments.'
+        label: 'Proof of payment'
+        matches: 'The amount and the reference on the proof are the same as what I have entered.'
+        view: 'Open proof of payment'
     receipt:
         action:
             download: 'Download receipt'
@@ -2556,6 +2561,7 @@ payment:
             no_method: 'No enabled offline payment method is configured.'
             paid_at_future: 'The payment date cannot be in the future.'
             paid_at_too_old: 'The payment date cannot be more than a year before the invoice date.'
+            proof_required: 'This office records money only with its proof of payment. Record it in the application, on the invoice, and attach the proof.'
     reference:
         help: 'Optional reference number for this payment'
         label: Reference

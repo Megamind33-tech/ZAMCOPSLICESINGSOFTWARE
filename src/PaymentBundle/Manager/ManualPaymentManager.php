@@ -37,6 +37,7 @@ use SolidInvoice\PaymentBundle\Exception\InvalidPaymentException;
 use SolidInvoice\PaymentBundle\Exception\PaymentConflictException;
 use SolidInvoice\PaymentBundle\Repository\PaymentMethodRepository;
 use SolidInvoice\PaymentBundle\Repository\PaymentRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Workflow\Event\GuardEvent;
 use Symfony\Component\Workflow\Workflow;
@@ -78,6 +79,8 @@ final class ManualPaymentManager
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly WorkflowInterface $invoiceStateMachine,
         private readonly TranslatorInterface $translator,
+        #[Autowire(env: 'bool:SOLIDINVOICE_SINGLE_OFFICE')]
+        private readonly bool $singleOffice = false,
     ) {
     }
 
@@ -117,6 +120,12 @@ final class ManualPaymentManager
         }
 
         $paymentMethod = $this->resolveMethod($method);
+
+        // The API and the assistant tools carry no proof of payment, which this office requires.
+        if ($this->singleOffice && $paymentMethod->getGatewayName() !== self::CREDIT_METHOD) {
+            throw $this->invalid('method', 'payment.record.error.proof_required');
+        }
+
         $completed = $this->resolvePaidAt($invoice, $paidAt);
 
         return $this->transactional(fn (): Payment => $this->persistPayment($invoice, $client, $amount, $invoiceCurrency, $paymentMethod, $completed, $reference, $notes));

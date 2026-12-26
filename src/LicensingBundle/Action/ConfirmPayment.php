@@ -20,6 +20,7 @@ use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
+use SolidInvoice\FinanceBundle\Service\PaymentProofs;
 use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
 use SolidInvoice\FinanceBundle\Service\ReceiptIssuer;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
@@ -50,6 +51,7 @@ final class ConfirmPayment extends AbstractController
         private readonly ClientRepository $clients,
         private readonly CurrentActor $actor,
         private readonly PaymentCorrections $corrections,
+        private readonly PaymentProofs $proofs,
     ) {
     }
 
@@ -87,6 +89,7 @@ final class ConfirmPayment extends AbstractController
             'applications' => $invoice instanceof Invoice ? $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice], ['number' => 'ASC']) : [],
             'form' => $form,
             'correction' => $this->corrections->of($payment, $verification),
+            'proof' => $this->proofs->of($payment),
         ]);
     }
 }

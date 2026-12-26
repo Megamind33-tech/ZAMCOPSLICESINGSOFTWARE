@@ -24,6 +24,7 @@ use Psr\Clock\ClockInterface;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Response\FlashResponse;
 use SolidInvoice\CoreBundle\Traits\SaveableTrait;
+use SolidInvoice\FinanceBundle\Service\PaymentProofs;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Model\Graph;
 use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
@@ -41,6 +42,7 @@ use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -89,6 +91,7 @@ final class Prepare
         private readonly SystemConfig $config,
         private readonly BankDetails $bankDetails,
         private readonly ClockInterface $clock,
+        private readonly PaymentProofs $proofs,
     ) {
     }
 
@@ -245,6 +248,10 @@ final class Prepare
             $payment->setNotes($data['notes'] ?? null);
             $invoice->addPayment($payment);
             $this->save($payment);
+
+            if (($data['proof'] ?? null) instanceof UploadedFile) {
+                $this->proofs->attach($payment, $data['proof'], (string) $this->getUser()?->getUserIdentifier());
+            }
 
             if (filter_var($data['capture_online'], FILTER_VALIDATE_BOOLEAN)) {
                 $captureToken = $this->payum

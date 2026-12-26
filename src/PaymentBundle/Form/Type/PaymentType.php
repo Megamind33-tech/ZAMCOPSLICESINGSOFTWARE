@@ -13,24 +13,32 @@ declare(strict_types=1);
 
 namespace SolidInvoice\PaymentBundle\Form\Type;
 
+use const FILTER_VALIDATE_BOOLEAN;
 use Brick\Math\BigNumber;
 use Doctrine\Persistence\ManagerRegistry;
 use Money\Currency;
 use Override;
+use SolidInvoice\FinanceBundle\Service\PaymentProofs;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\MoneyType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\StimulusBundle\Helper\StimulusHelper;
 use function array_filter;
 use function array_values;
+use function filter_var;
 
 /**
  * @see \SolidInvoice\PaymentBundle\Tests\Form\Type\PaymentTypeTest
@@ -45,6 +53,8 @@ class PaymentType extends AbstractType
         private readonly StimulusHelper $stimulusHelper,
         #[Autowire(env: 'bool:SOLIDINVOICE_SINGLE_OFFICE')]
         private readonly bool $singleOffice = false,
+        private readonly ?PaymentProofs $proofs = null,
+        private readonly ?TranslatorInterface $translator = null,
     ) {
     }
 
@@ -109,7 +119,44 @@ class PaymentType extends AbstractType
 
             $builder->add('reference', null, ['required' => false]);
             $builder->add('notes', TextareaType::class, ['required' => false]);
+
+            // In this office money taken by hand is recorded only with its proof.
+            if ($this->singleOffice && null !== $this->proofs) {
+                $this->addProof($builder, $this->proofs);
+            }
         }
+    }
+
+    /**
+     * @param FormBuilderInterface<mixed> $builder
+     */
+    private function addProof(FormBuilderInterface $builder, PaymentProofs $proofs): void
+    {
+        $builder->add('proof', FileType::class, [
+            'label' => 'payment.proof.label',
+            'required' => false,
+            'attr' => ['accept' => 'application/pdf,image/jpeg,image/png,image/webp'],
+            'constraints' => $proofs->constraints(),
+        ]);
+        $builder->add('proof_matches', CheckboxType::class, ['label' => 'payment.proof.matches', 'required' => false]);
+
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            $form = $event->getForm();
+            $method = $form->get('payment_method')->getData();
+
+            // Credit is money already recorded, and a gateway brings its own proof.
+            if (! $method instanceof PaymentMethod || 'credit' === $method->getGatewayName() || (! $method->isOffline() && filter_var($form->get('capture_online')->getData(), FILTER_VALIDATE_BOOLEAN))) {
+                return;
+            }
+
+            if (null === $form->get('proof')->getData()) {
+                $form->get('proof')->addError(new FormError($this->translator?->trans('payment.proof.required', [], 'validators') ?? 'payment.proof.required'));
+            }
+
+            if (! filter_var($form->get('proof_matches')->getData(), FILTER_VALIDATE_BOOLEAN)) {
+                $form->get('proof_matches')->addError(new FormError($this->translator?->trans('payment.proof.must_match', [], 'validators') ?? 'payment.proof.must_match'));
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void
