@@ -360,6 +360,19 @@ class Payment extends BasePayment implements TenantAwareInterface
         return new Money($this->getTotalAmount(), new Currency($this->getCurrencyCode()));
     }
 
+    /**
+     * What Lenco calls this payment, once it has confirmed it.
+     */
+    public function getLencoReference(): ?string
+    {
+        return $this->getDetails()['lenco_reference'] ?? null;
+    }
+
+    public function getPayerPhone(): ?string
+    {
+        return $this->getDetails()['phone'] ?? null;
+    }
+
     public function getReference(): ?string
     {
         return $this->reference;

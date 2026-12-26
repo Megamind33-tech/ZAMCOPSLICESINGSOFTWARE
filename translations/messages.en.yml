@@ -1231,7 +1231,14 @@ invoice:
                 pause: 'Recurring invoice has been paused'
                 resume: 'Recurring invoice has been resumed'
     view:
+        lenco_reference: 'Lenco reference'
         online: 'View this invoice online at: %url%'
+        pay_link:
+            not_opened: 'Not opened by the client yet'
+            opened: 'Times opened: %times%. Last on %date%.'
+            title: 'Payment link'
+        payer_phone: Phone
+        payment_reference: Reference
         payments: Payments
         related_quote: 'Related Quote'
         toolbar:
@@ -2441,8 +2448,11 @@ payment:
             completed_date: 'Completed Date'
             invoice: Invoice
             invoice_number: 'Invoice #'
+            lenco_reference: 'Lenco reference'
             message: Message
             method: 'Payment Method'
+            phone: Phone
+            reference: Reference
         title: Payments
     marketplace:
         action:

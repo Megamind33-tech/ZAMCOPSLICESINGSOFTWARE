@@ -20,6 +20,7 @@ use Carbon\Carbon;
 use Generator;
 use Payum\Core\Payum;
 use Payum\Core\Registry\RegistryInterface;
+use Psr\Clock\ClockInterface;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Response\FlashResponse;
 use SolidInvoice\CoreBundle\Traits\SaveableTrait;
@@ -85,6 +86,7 @@ final class Prepare
         private readonly InvoiceRepository $invoiceRepository,
         private readonly SystemConfig $config,
         private readonly BankDetails $bankDetails,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -126,6 +128,11 @@ final class Prepare
         }
 
         $this->companySelector->switchCompany($invoice->getCompany()->getId());
+
+        // Staff are not counted: what Finance wants to know is whether the client got as far as this.
+        if (! $isAuthenticated && $request->isMethod(Request::METHOD_GET)) {
+            $this->invoiceRepository->recordPayLinkOpened($invoice, $this->clock->now());
+        }
 
         // A client who follows the payment link goes straight to the page for mobile money and bank transfers.
         if (! $isAuthenticated && $request->isMethod(Request::METHOD_GET)) {

@@ -129,6 +129,24 @@ final class AutomaticLicenceTest extends WebTestCase
         self::assertCount(3, $this->emails());
     }
 
+    public function testTheOfficeSeesThatTheClientOpenedThePaymentLink(): void
+    {
+        $invoice = $this->invoiced()->getInvoice();
+        $uuid = $invoice->getUuid();
+        $id = $invoice->getId();
+
+        $browser = self::getClient();
+        $browser->request('GET', '/payments/create/' . $uuid);
+        $browser->request('GET', '/payments/create/' . $uuid);
+
+        self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $invoice = $em->find(Invoice::class, $id);
+        self::assertSame(2, $invoice?->getPayLinkOpens());
+        self::assertNotNull($invoice->getPayLinkOpened());
+    }
+
     public function testFullPaymentBringsTheReceiptAndTheLicence(): void
     {
         $application = $this->invoiced();

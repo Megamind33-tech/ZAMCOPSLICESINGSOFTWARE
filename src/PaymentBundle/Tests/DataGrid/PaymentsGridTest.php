@@ -38,7 +38,7 @@ final class PaymentsGridTest extends TestCase
 
     public function testColumnsCount(): void
     {
-        self::assertCount(8, $this->grid->columns());
+        self::assertCount(11, $this->grid->columns());
     }
 
     /**
