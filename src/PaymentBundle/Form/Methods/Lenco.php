@@ -17,6 +17,7 @@ use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -37,6 +38,13 @@ final class Lenco extends AbstractType
                 'trim' => true,
                 // Otherwise the browser puts the password of whoever is signed in here.
                 'attr' => ['autocomplete' => 'new-password'],
+            ])
+            ->add('public_key', TextType::class, [
+                'label' => 'payment.gateway.field.lenco.public_key.label',
+                'help' => 'payment.gateway.field.lenco.public_key.help',
+                'required' => false,
+                'trim' => true,
+                'attr' => ['autocomplete' => 'off'],
             ])
             ->add('sandbox', CheckboxType::class, [
                 'label' => 'payment.gateway.field.lenco.sandbox.label',

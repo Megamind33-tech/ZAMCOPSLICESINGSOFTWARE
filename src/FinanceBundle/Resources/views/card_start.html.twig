@@ -1,0 +1,42 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# @var invoice \SolidInvoice\InvoiceBundle\Entity\Invoice #}
+{# @var form \Symfony\Component\Form\FormView #}
+{# @var sandbox bool #}
+
+{% extends '@SolidInvoiceFinance/layout.html.twig' %}
+
+{% block head_title %}{{ 'card_payment.title'|trans }} · {{ company_name() }}{% endblock %}
+
+{% block pay %}
+    {{ include('@SolidInvoiceFinance/_ways.html.twig', {by: 'card'}) }}
+    <div class="card pay-card">
+        {{ include('@SolidInvoiceFinance/_summary.html.twig') }}
+        <div class="card-body pay-body">
+            <h2 class="h3 text-center mb-3">{{ 'card_payment.title'|trans }}</h2>
+
+            {% if sandbox %}
+                <twig:Ui:Alert type="warning" icon="tabler:alert-triangle">{{ 'card_payment.test_mode'|trans }}</twig:Ui:Alert>
+            {% endif %}
+
+            {{ form_start(form, {attr: {'data-turbo': 'false'}}) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.email) }}
+            {{ form_row(form.amount) }}
+            {{ form_rest(form) }}
+            <button type="submit" class="btn btn-primary w-100 pay-button">
+                {{ ux_icon('tabler:credit-card', {width: 20, height: 20}) }}
+                {{ 'card_payment.continue'|trans }}
+            </button>
+            {{ form_end(form) }}
+        </div>
+    </div>
+    <p class="text-secondary small text-center mt-3">{{ 'card_payment.secure'|trans }}</p>
+{% endblock pay %}

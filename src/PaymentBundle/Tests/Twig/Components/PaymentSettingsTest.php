@@ -118,6 +118,7 @@ final class PaymentSettingsTest extends LiveComponentTest
         self::assertTrue($paymentMethod->isEnabled());
         self::assertSame([
             'api_token' => 'foo-bar-baz',
+            'public_key' => null,
             'sandbox' => true,
         ], $paymentMethod->getConfig());
 

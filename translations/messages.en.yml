@@ -61,6 +61,23 @@ billing:
     tax: Tax
     total: Total
     withholding: 'Withholding & adjustments'
+card_payment:
+    check: 'I have paid: check the payment'
+    continue: 'Continue to card details'
+    email: 'Email address'
+    email_help: 'Lenco asks for it for a card payment.'
+    failed: 'The bank said: %reason%. No payment was recorded.'
+    open: 'Enter card details'
+    other: 'Pay another way'
+    secure: 'Card payments are processed by Lenco. Your card number is typed into the Lenco window and is never seen or kept by this system.'
+    tab: 'Card'
+    test_mode: 'Test mode: no money moves and invoices stay unpaid. Use only the test cards of Lenco.'
+    title: 'Pay by card'
+    unavailable: 'The card window could not be loaded. Check your connection and reload the page, or pay another way.'
+    waiting:
+        text: 'Keep this page open. It changes by itself once your bank has confirmed the payment. If you closed the card window without paying, nothing was taken.'
+        title: 'Waiting for the card payment'
+    window: 'A secure Lenco window opens for your card. Amount: %amount%.'
 change_password:
     form:
         confirm_password: 'Confirm New Password'
@@ -2393,6 +2410,9 @@ payment:
                 api_token:
                     help: 'The secret API token from the Lenco Pay section of your Lenco dashboard. It is stored encrypted.'
                     label: 'API token'
+                public_key:
+                    help: 'Only for card payments. The public key from the same Lenco Pay section. Leave empty to offer no cards.'
+                    label: 'Public key'
                 sandbox:
                     help: 'For trying it out with a token of the Lenco test system. No money moves and invoices stay unpaid.'
                     label: 'Test mode'

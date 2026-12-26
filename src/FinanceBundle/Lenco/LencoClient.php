@@ -73,7 +73,7 @@ final readonly class LencoClient
     {
         [$code, $body] = $this->call($method, 'GET', '/collections/status/' . rawurlencode($reference));
 
-        return Response::HTTP_NOT_FOUND === $code ? null : $this->collection($body, $code);
+        return $this->isUnknown($code, $body) ? null : $this->collection($body, $code);
     }
 
     /**
@@ -104,11 +104,7 @@ final readonly class LencoClient
     {
         [$code, $body] = $this->call($method, 'GET', '/transfers/status/' . rawurlencode($reference));
 
-        // Its documentation says 404; the live service says so in words under another status.
-        $unknown = Response::HTTP_NOT_FOUND === $code
-            || ($code < 500 && false === ($body['status'] ?? null) && false !== stripos($this->text($body['message'] ?? null) ?? '', 'not found'));
-
-        return $unknown ? null : $this->sentMoney($body, $code);
+        return $this->isUnknown($code, $body) ? null : $this->sentMoney($body, $code);
     }
 
     /**
@@ -125,6 +121,18 @@ final readonly class LencoClient
         }
 
         return array_values(array_filter($body['data'], is_array(...)));
+    }
+
+    /**
+     * Whether Lenco does not know the reference asked about. Its documentation says 404; the live
+     * service says so in words under another status.
+     *
+     * @param array<mixed> $body
+     */
+    private function isUnknown(int $code, array $body): bool
+    {
+        return Response::HTTP_NOT_FOUND === $code
+            || ($code < 500 && false === ($body['status'] ?? null) && false !== stripos($this->text($body['message'] ?? null) ?? '', 'not found'));
     }
 
     /**
