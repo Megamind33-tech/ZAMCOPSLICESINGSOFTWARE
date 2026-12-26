@@ -242,44 +242,7 @@
 </div>
 {% endif %}
 
-{# ============================================================================
-   PAYMENT INSTRUCTIONS (only show if invoice not paid and payments configured)
-============================================================================ #}
-{% if invoice.status != enum('SolidInvoice\\InvoiceBundle\\Enum\\InvoiceStatus').Paid and payments_configured(false) > 0 %}
-    {% set paymentUrl = url("_payments_create", {"uuid" : invoice.uuid}) %}
-    <div class="payment-section" style="margin-top: 24px; padding: 20px; background-color: #f8fafc; border: 1px solid #e2e8f0;">
-        <table cellpadding="0" cellspacing="0" style="width: 100%;">
-            <tr>
-                <td style="vertical-align: middle;">
-                    <div style="font-size: 10pt; font-weight: bold; color: #111111; margin-bottom: 4px;">
-                        {{ 'invoice.pdf.payment_title'|trans }}
-                    </div>
-                    <div style="font-size: 9pt; color: #475569;">
-                        {{ 'invoice.pdf.payment_description'|trans }}
-                    </div>
-                </td>
-                <td style="text-align: right; vertical-align: middle; width: 140px;">
-                    <table cellpadding="0" cellspacing="0" style="margin-left: auto;">
-                        <tr>
-                            <td style="background-color: #111111; padding: 10px 20px; border-radius: 6px; text-align: center;">
-                                <a href="{{ paymentUrl }}" style="color: #ffffff; font-size: 10pt; font-weight: bold; text-decoration: none;">
-                                    {{ 'invoice.action.pay_now'|trans }}
-                                </a>
-                            </td>
-                        </tr>
-                    </table>
-                </td>
-            </tr>
-        </table>
-        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
-            <div style="font-size: 8pt; color: #475569;">
-                {{ 'invoice.pdf.payment_url_label'|trans }}: <a href="{{ paymentUrl }}" style="color: #111111;">{{ paymentUrl }}</a>
-            </div>
-        </div>
-    </div>
-{% endif %}
-
-{{ inv.bank_details(invoice) }}
+{{ inv.how_to_pay(invoice) }}
 
 </body>
 </html>

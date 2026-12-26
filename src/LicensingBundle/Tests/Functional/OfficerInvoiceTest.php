@@ -123,7 +123,7 @@ final class OfficerInvoiceTest extends WebTestCase
 
         // The invoice says what is owed from now on.
         $this->browser->request('GET', $estimate);
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseRedirects('/invoices/view/' . $this->invoiceOf($this->reload($application))->getId() . '.pdf');
     }
 
     private function client(?string $email): Client

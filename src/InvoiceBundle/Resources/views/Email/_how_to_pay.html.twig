@@ -1,0 +1,57 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{# The ways to pay an invoice, one after the other: online, and by bank transfer. #}
+{# @var invoice \SolidInvoice\InvoiceBundle\Entity\Invoice #}
+{% import "@SolidInvoiceCore/Layout/Email/components.html.twig" as email %}
+
+{# A heading over the whole width: a row of a table would squeeze it into a column. #}
+{% macro heading(text, size = 16) %}
+    {% apply inky_to_html %}
+        <row>
+            <columns small="12">
+                <p style="font-weight: 700; font-size: {{ size }}px; color: #1e293b; margin: 0 0 4px 0; Margin: 0 0 4px 0;">{{ text }}</p>
+            </columns>
+        </row>
+    {% endapply %}
+{% endmacro %}
+
+{% if invoice.status.value not in ['paid', 'cancelled'] %}
+    {% set online = payments_configured(false) > 0 %}
+    {% set bank = bank_details() %}
+    {% set mobile = online and mobile_money_ready() %}
+    {% if online or bank %}
+        {{ email.divider('lg') }}
+        {{ _self.heading('payment_options.title'|trans, 18) }}
+    {% endif %}
+    {% if online %}
+        {% set way = (mobile ? 'payment_options.mobile' : 'payment_options.online')|trans %}
+        {{ email.spacer('sm') }}
+        {{ _self.heading(bank ? 'payment_options.option'|trans({'%number%': 1, '%way%': way}) : way) }}
+        {% apply inky_to_html %}
+            <row>
+                <columns small="12">
+                    <p style="color: #626976; font-size: 14px; line-height: 1.6; margin: 8px 0; Margin: 8px 0;">{{ (mobile ? 'payment_options.mobile_how' : 'payment_options.online_how')|trans }}</p>
+                </columns>
+            </row>
+        {% endapply %}
+        {{ email.button((mobile ? 'payment_options.mobile_button' : 'payment_options.online_button')|trans, url('_payments_create', {'uuid': invoice.uuid}), 'primary', 'large') }}
+    {% endif %}
+    {% if bank %}
+        {% set way = 'bank_transfer.tab'|trans %}
+        {{ email.spacer('md') }}
+        {{ _self.heading(online ? 'payment_options.option'|trans({'%number%': 2, '%way%': way}) : way) }}
+        {% for label, value in bank %}
+            {{ email.spacer('xs') }}
+            {{ email.info_row(label|trans, value) }}
+        {% endfor %}
+        {{ email.spacer('xs') }}
+        {{ email.info_row('bank_transfer.reference'|trans, invoice.invoiceId, true) }}
+    {% endif %}
+{% endif %}

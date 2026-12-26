@@ -261,18 +261,37 @@
             </tr>
         </table>
     {% endif %}
-    {{ _self.bank_details(invoice) }}
+    {{ _self.how_to_pay(invoice) }}
 {% endmacro %}
 
 {# Where to send a bank transfer. Plain on purpose: it has to fit every template. #}
-{% macro bank_details(invoice) %}
-    {% set bank = bank_details() %}
-    {% if bank and invoice.status.value not in ['paid', 'cancelled'] %}
-        <div style="margin-top: 16px; font-size: 9pt; line-height: 1.5;">
-            <strong>{{ 'bank_transfer.title'|trans }}</strong>
-            {% for label, value in bank %}<br>{{ label|trans }}: {{ value }}{% endfor %}
-            <br>{{ 'bank_transfer.reference'|trans }}: <strong>{{ invoice.invoiceId }}</strong>
-        </div>
+{% macro how_to_pay(invoice) %}
+    {% if invoice.status.value not in ['paid', 'cancelled'] %}
+        {% set online = payments_configured(false) > 0 %}
+        {% set bank = bank_details() %}
+        {% set mobile = online and mobile_money_ready() %}
+        {% if online or bank %}
+            <div style="margin-top: 16px; padding: 12px; border: 1px solid #cbd5e1; font-size: 10pt; line-height: 1.6;">
+                <div style="font-size: 12pt; font-weight: bold;">{{ 'payment_options.title'|trans }}</div>
+                {% if online %}
+                    {% set way = (mobile ? 'payment_options.mobile' : 'payment_options.online')|trans %}
+                    {% set link = url('_payments_create', {uuid: invoice.uuid}) %}
+                    <div style="margin-top: 8px;">
+                        <strong>{{ bank ? 'payment_options.option'|trans({'%number%': 1, '%way%': way}) : way }}</strong><br>
+                        {{ (mobile ? 'payment_options.mobile_how' : 'payment_options.online_how')|trans }}<br>
+                        <a href="{{ link }}" style="color: #c2410c; font-weight: bold;">{{ link }}</a>
+                    </div>
+                {% endif %}
+                {% if bank %}
+                    {% set way = 'bank_transfer.tab'|trans %}
+                    <div style="margin-top: 8px;">
+                        <strong>{{ online ? 'payment_options.option'|trans({'%number%': 2, '%way%': way}) : way }}</strong>
+                        {% for label, value in bank %}<br>{{ label|trans }}: {{ value }}{% endfor %}
+                        <br>{{ 'bank_transfer.reference'|trans }}: <strong>{{ invoice.invoiceId }}</strong>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
     {% endif %}
 {% endmacro %}
 

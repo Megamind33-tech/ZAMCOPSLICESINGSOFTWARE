@@ -1054,9 +1054,6 @@ invoice:
             to: 'To'
             tpin: 'TPIN'
         overdue_by: 'OVERDUE BY %days% DAYS'
-        payment_description: 'Click the button or visit the URL below to pay securely online.'
-        payment_title: 'Pay This Invoice Online'
-        payment_url_label: 'Payment URL'
         title: INVOICE
     recurring:
         activate_start: 'Activate and Start'
@@ -2621,6 +2618,15 @@ payment:
             not_captured: 'Only a completed payment can be voided.'
             not_manual: 'Only a manually recorded payment can be voided. Refund an online payment through its gateway.'
             too_old: 'A payment can only be voided within %days% days of being paid.'
+payment_options:
+    mobile: 'Mobile money, online'
+    mobile_button: 'Pay by mobile money'
+    mobile_how: 'Open the link, choose Airtel, MTN or Zamtel, enter your number and approve the payment on your phone.'
+    online: 'Online'
+    online_button: 'Pay online'
+    online_how: 'Open the link and pay on our website.'
+    option: 'Option %number%: %way%'
+    title: 'How to pay'
 payment_terms:
     custom: Custom
     due_on_receipt: 'Due on receipt'

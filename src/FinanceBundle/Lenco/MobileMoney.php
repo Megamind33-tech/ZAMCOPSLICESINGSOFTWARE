@@ -43,6 +43,7 @@ use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Workflow\WorkflowInterface;
 use Throwable;
+use Twig\Attribute\AsTwigFunction;
 use function count;
 use function hash;
 use function hash_equals;
@@ -93,6 +94,12 @@ final readonly class MobileMoney
     public function method(): ?PaymentMethod
     {
         return $this->entityManager->getRepository(PaymentMethod::class)->findOneBy(['factoryName' => self::FACTORY, 'enabled' => true]);
+    }
+
+    #[AsTwigFunction('mobile_money_ready')]
+    public function isOffered(): bool
+    {
+        return $this->method() instanceof PaymentMethod;
     }
 
     /** Also works before an office is selected: the method itself is not loaded, because its key is encrypted. */
