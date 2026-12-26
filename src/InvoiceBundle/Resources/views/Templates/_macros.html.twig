@@ -287,7 +287,10 @@
                                 <span style="background-color: #007a37; color: #ffffff; font-weight: bold;">&nbsp;&nbsp;{{ 'pay_now.network.zamtel'|trans }}&nbsp;&nbsp;</span>
                             </div>
                         {% endif %}
-                        <a href="{{ link }}" style="color: #c2410c; font-weight: bold;">{{ (mobile ? 'payment_options.mobile_button' : 'payment_options.online_button')|trans }}</a>
+                        {# A button that mPDF can draw and click: the spaces belong to the link, so all of the colour can be pressed. #}
+                        <div style="margin-top: 8px; line-height: 2.6;">
+                            <a href="{{ link }}" style="text-decoration: none;"><span style="background-color: #b84600; color: #ffffff; font-size: 14pt; font-weight: bold;">&nbsp;&nbsp;&nbsp;&nbsp;{{ (mobile ? 'payment_options.mobile_button' : 'payment_options.online_button')|trans }}&nbsp;&nbsp;&raquo;&nbsp;&nbsp;&nbsp;&nbsp;</span></a>
+                        </div>
                     </div>
                 {% endif %}
                 {% if bank %}
