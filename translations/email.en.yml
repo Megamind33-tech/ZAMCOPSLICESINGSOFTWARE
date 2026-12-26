@@ -140,7 +140,7 @@ invoice:
     title: 'Invoice %id%'
     total: Total
     view:
-        online: 'View this online at %url%'
+        online: 'View this online'
     withholding: Withholding
 issued_document:
     amount: 'Amount'

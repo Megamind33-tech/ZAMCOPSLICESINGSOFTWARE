@@ -146,6 +146,9 @@ final class BankTransferTest extends WebTestCase
             self::assertStringContainsString('How to pay', $paper);
             self::assertStringContainsString('Option 1: Mobile money, online', $paper);
             self::assertStringContainsString($link, $paper);
+            // Something to click, not a long web address to read.
+            self::assertStringContainsString('Pay by mobile money', $paper);
+            self::assertStringNotContainsString($link . '</a>', $paper);
             self::assertStringContainsString('Option 2: Bank transfer', $paper);
             self::assertStringContainsString(self::ACCOUNT, $paper);
         }

@@ -356,9 +356,8 @@
 {% macro view_online_link(url, text='') %}
     {% if not text %}
         {% set url_attr = url|e('html_attr') %}
-        {% set url_text = url|e %}
-        {% set link_html = '<a rel="external" target="_blank" href="' ~ url_attr ~ '" style="color: #b84600; text-decoration: none;">' ~ url_text ~ '</a>' %}
-        {% set text = 'invoice.view.online'|trans({'%url%': link_html}, 'email') %}
+        {# The words are the link: a long web address means nothing to the person reading. #}
+        {% set text = '<a rel="external" target="_blank" href="' ~ url_attr ~ '" style="color: #b84600; text-decoration: none;">' ~ 'invoice.view.online'|trans([], 'email')|e ~ '</a>' %}
     {% endif %}
 
     <div style="text-align: center; padding: 12px 0;" class="text-center">

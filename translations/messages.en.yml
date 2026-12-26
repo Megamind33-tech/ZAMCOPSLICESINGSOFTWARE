@@ -2621,10 +2621,10 @@ payment:
 payment_options:
     mobile: 'Mobile money, online'
     mobile_button: 'Pay by mobile money'
-    mobile_how: 'Open the link, choose Airtel, MTN or Zamtel, enter your number and approve the payment on your phone.'
+    mobile_how: 'Click below, choose Airtel, MTN or Zamtel, enter your number and approve the payment on your phone.'
     online: 'Online'
     online_button: 'Pay online'
-    online_how: 'Open the link and pay on our website.'
+    online_how: 'Click below to pay on our website.'
     option: 'Option %number%: %way%'
     title: 'How to pay'
 payment_terms:

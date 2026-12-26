@@ -279,7 +279,7 @@
                     <div style="margin-top: 8px;">
                         <strong>{{ bank ? 'payment_options.option'|trans({'%number%': 1, '%way%': way}) : way }}</strong><br>
                         {{ (mobile ? 'payment_options.mobile_how' : 'payment_options.online_how')|trans }}<br>
-                        <a href="{{ link }}" style="color: #c2410c; font-weight: bold;">{{ link }}</a>
+                        <a href="{{ link }}" style="color: #c2410c; font-weight: bold;">{{ (mobile ? 'payment_options.mobile_button' : 'payment_options.online_button')|trans }}</a>
                     </div>
                 {% endif %}
                 {% if bank %}
