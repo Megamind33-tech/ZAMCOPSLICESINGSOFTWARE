@@ -2408,7 +2408,7 @@ payment:
                 label: Enabled
             lenco:
                 api_token:
-                    help: 'The secret API token from the Lenco Pay section of your Lenco dashboard. It is stored encrypted.'
+                    help: 'The secret API token from the Lenco Pay section of your Lenco dashboard. It is stored encrypted. Once saved, leave this empty to keep it.'
                     label: 'API token'
                 public_key:
                     help: 'Only for card payments. The public key from the same Lenco Pay section. Leave empty to offer no cards.'

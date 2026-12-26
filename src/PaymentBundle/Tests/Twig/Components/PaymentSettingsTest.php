@@ -260,4 +260,27 @@ final class PaymentSettingsTest extends LiveComponentTest
             yield $method => [$method];
         }
     }
+
+    public function testTheSavedLencoTokenNeedNotBeTypedAgain(): void
+    {
+        /** @var Registry $doctrine */
+        $doctrine = self::getContainer()->get('doctrine');
+        $repository = $doctrine->getRepository(PaymentMethod::class);
+        $save = function (array $config): void {
+            $this->createLiveComponent(name: PaymentSettings::class, data: ['method' => 'lenco'], client: $this->client)
+                ->actingAs($this->getUser())
+                ->set('payment_methods', ['name' => 'Lenco', 'config' => $config, 'enabled' => true])
+                ->call('save');
+        };
+
+        $save(['api_token' => 'saved-token']);
+        $save(['api_token' => '', 'public_key' => 'pub-card-key']);
+        $doctrine->getManager()->clear();
+        self::assertSame(['api_token' => 'saved-token', 'public_key' => 'pub-card-key', 'sandbox' => false], $repository->findOneBy(['gatewayName' => 'lenco'])?->getConfig());
+
+        // Emptying the public key switches cards off again.
+        $save(['api_token' => '', 'public_key' => '']);
+        $doctrine->getManager()->clear();
+        self::assertSame(['api_token' => 'saved-token', 'public_key' => null, 'sandbox' => false], $repository->findOneBy(['gatewayName' => 'lenco'])?->getConfig());
+    }
 }
