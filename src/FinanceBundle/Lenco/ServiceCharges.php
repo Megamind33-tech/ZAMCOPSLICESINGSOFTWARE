@@ -22,14 +22,11 @@ use Psr\Log\LoggerInterface;
 use SolidInvoice\FinanceBundle\Entity\Reversal;
 use SolidInvoice\FinanceBundle\Entity\ServiceCharge;
 use SolidInvoice\FinanceBundle\Enum\ServiceChargeStatus;
-use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\MoneyBundle\Currency\CurrencyScale;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
-use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Twig\Attribute\AsTwigFunction;
 use function array_filter;
 use function array_map;
 use function array_values;
@@ -42,7 +39,8 @@ use function sprintf;
 /**
  * The service charge: a share of every online payment, sent out of the office's Lenco account to the
  * account named in the server's settings. It is deliberately not a setting inside the application,
- * so that nobody signed in to it can send the money elsewhere. Nothing is charged while that
+ * so that nobody signed in to it can send the money elsewhere. The charges are an in-house record:
+ * no page or document of the application shows them. Nothing is charged while that
  * setting is empty, and nothing that was paid before it was filled in.
  *
  * @see \SolidInvoice\FinanceBundle\Tests\Functional\ServiceChargeTest
@@ -79,26 +77,6 @@ final readonly class ServiceCharges
         if ($amount->isPositive()) {
             $this->entityManager->persist(new ServiceCharge($payment, $amount, $this->clock->now()));
         }
-    }
-
-    /**
-     * @return list<ServiceCharge>
-     */
-    #[AsTwigFunction('service_charges')]
-    public function ofInvoice(Invoice $invoice): array
-    {
-        /** @var list<ServiceCharge> $charges */
-        $charges = $this->entityManager->createQueryBuilder()
-            ->select('c')
-            ->from(ServiceCharge::class, 'c')
-            ->join('c.payment', 'p')
-            ->where('p.invoice = :invoice')
-            ->setParameter('invoice', $invoice->getId(), UlidType::NAME)
-            ->orderBy('c.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        return $charges;
     }
 
     /** Sends what is still due in the current office, and asks after what is on its way. */

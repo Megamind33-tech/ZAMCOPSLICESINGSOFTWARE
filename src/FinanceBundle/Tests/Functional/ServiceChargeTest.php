@@ -96,7 +96,7 @@ final class ServiceChargeTest extends WebTestCase
         self::assertSame(InvoiceStatus::Paid, $this->fresh($this->invoice)->getStatus());
     }
 
-    public function testStaffSeeTheChargeOnTheInvoice(): void
+    public function testTheChargeIsNotShownOnTheInvoice(): void
     {
         $this->office();
         $this->paid();
@@ -106,8 +106,8 @@ final class ServiceChargeTest extends WebTestCase
         $this->browser->request(Request::METHOD_GET, '/invoices/view/' . $this->invoice->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertAnySelectorTextContains('.doc-sidebar-card', 'Service charge');
-        self::assertAnySelectorTextContains('.doc-sidebar-card', '52.52 · Sent (250001)');
+        self::assertStringNotContainsStringIgnoringCase('service charge', (string) $this->browser->getResponse()->getContent());
+        self::assertStringNotContainsString('52.52', (string) $this->browser->getResponse()->getContent());
     }
 
     public function testAnotherBusinessOnLencoIsPaidByItsTillNumber(): void
