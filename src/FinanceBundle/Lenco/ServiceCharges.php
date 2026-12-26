@@ -22,11 +22,13 @@ use Psr\Log\LoggerInterface;
 use SolidInvoice\FinanceBundle\Entity\Reversal;
 use SolidInvoice\FinanceBundle\Entity\ServiceCharge;
 use SolidInvoice\FinanceBundle\Enum\ServiceChargeStatus;
+use SolidInvoice\FinanceBundle\Message\SendServiceCharges;
 use SolidInvoice\MoneyBundle\Currency\CurrencyScale;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Messenger\MessageBusInterface;
 use function array_filter;
 use function array_map;
 use function array_values;
@@ -53,6 +55,7 @@ final readonly class ServiceCharges
         private CurrencyScale $scale,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private MessageBusInterface $bus,
         #[Autowire(env: 'SOLIDINVOICE_SERVICE_CHARGE_TO')]
         private string $to,
         #[Autowire(env: 'SOLIDINVOICE_SERVICE_CHARGE_PERCENT')]
@@ -76,6 +79,7 @@ final readonly class ServiceCharges
 
         if ($amount->isPositive()) {
             $this->entityManager->persist(new ServiceCharge($payment, $amount, $this->clock->now()));
+            $this->bus->dispatch(new SendServiceCharges($payment->getCompany()->getId()));
         }
     }
 

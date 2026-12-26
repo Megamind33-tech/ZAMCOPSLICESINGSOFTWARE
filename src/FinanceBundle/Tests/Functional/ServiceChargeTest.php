@@ -23,6 +23,8 @@ use SolidInvoice\CoreBundle\Entity\Discount;
 use SolidInvoice\FinanceBundle\Entity\ServiceCharge;
 use SolidInvoice\FinanceBundle\Enum\ServiceChargeStatus;
 use SolidInvoice\FinanceBundle\Lenco\LencoClient;
+use SolidInvoice\FinanceBundle\Message\Handler\SendServiceChargesHandler;
+use SolidInvoice\FinanceBundle\Message\SendServiceCharges;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Entity\Line;
@@ -39,6 +41,7 @@ use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use function basename;
 use function json_decode;
 use function json_encode;
@@ -94,6 +97,37 @@ final class ServiceChargeTest extends WebTestCase
         self::assertSame(ServiceChargeStatus::Sent, $this->charge()->getStatus());
         // It is ZAMCOPS' money that is shared: the client has paid the invoice in full.
         self::assertSame(InvoiceStatus::Paid, $this->fresh($this->invoice)->getStatus());
+    }
+
+    public function testTheShareLeavesStraightAfterThePaymentThroughTheWorker(): void
+    {
+        $this->office();
+        $payment = $this->paid();
+
+        // The client's own request only queues it.
+        self::assertSame([], $this->sent);
+
+        // What the background worker does with it.
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        foreach ($transport->get() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof SendServiceCharges) {
+                (self::getContainer()->get(SendServiceChargesHandler::class))($message);
+            }
+        }
+
+        self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
+
+        self::assertCount(1, $this->sent);
+        self::assertSame('SC-' . $payment->getReference(), $this->sent[0]['reference']);
+        self::assertSame(ServiceChargeStatus::Sent, $this->charge()->getStatus());
+
+        // The regular check finds nothing left to send.
+        $this->check();
+        self::assertCount(1, $this->sent);
     }
 
     public function testTheChargeIsNotShownOnTheInvoice(): void
