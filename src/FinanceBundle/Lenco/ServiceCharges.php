@@ -175,6 +175,11 @@ final readonly class ServiceCharges
      */
     private function recipient(): array
     {
+        // Another business is paid by its till number; an account id only reaches one's own accounts.
+        if (1 === preg_match('/^lenco:[0-9]{4,12}$/', $this->to)) {
+            return ['/transfers/lenco-merchant', ['tillNumber' => explode(':', $this->to)[1]]];
+        }
+
         if (1 === preg_match('/^lenco:[0-9a-f-]{36}$/i', $this->to)) {
             return ['/transfers/account', ['creditAccountId' => explode(':', $this->to)[1]]];
         }

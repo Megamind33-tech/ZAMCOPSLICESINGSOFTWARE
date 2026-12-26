@@ -69,6 +69,9 @@ final class ServiceChargeTest extends WebTestCase
 
     private bool $sandbox = false;
 
+    /** @var list<string> where each transfer was asked for */
+    private array $urls = [];
+
     protected function tearDown(): void
     {
         unset($_SERVER['SOLIDINVOICE_SERVICE_CHARGE_TO']);
@@ -102,6 +105,17 @@ final class ServiceChargeTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertAnySelectorTextContains('.doc-sidebar-card', 'Service charge');
         self::assertAnySelectorTextContains('.doc-sidebar-card', '52.52 · Sent (250001)');
+    }
+
+    public function testAnotherBusinessOnLencoIsPaidByItsTillNumber(): void
+    {
+        $this->office('lenco:0000123');
+        $this->paid();
+        $this->check();
+
+        self::assertStringEndsWith('/transfers/lenco-merchant', $this->urls[0]);
+        self::assertSame('0000123', $this->sent[0]['tillNumber']);
+        self::assertArrayNotHasKey('creditAccountId', $this->sent[0]);
     }
 
     public function testNothingIsChargedWhileNoAccountIsNamed(): void
@@ -204,6 +218,7 @@ final class ServiceChargeTest extends WebTestCase
 
             if (str_contains($url, '/transfers/')) {
                 $this->sent[] = $request;
+                $this->urls[] = $url;
 
                 if ('refused' === $this->answer) {
                     return $this->lenco(400, null, 'Insufficient funds in account');
