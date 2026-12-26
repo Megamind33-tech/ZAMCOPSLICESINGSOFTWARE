@@ -409,7 +409,7 @@ final class MobileMoneyTest extends WebTestCase
     {
         $this->browser->request(Request::METHOD_GET, '/pay/' . $this->invoice->getUuid());
         self::assertResponseIsSuccessful();
-        $this->browser->submitForm('Pay now', ['mobile_money[network]' => 'airtel', 'mobile_money[phone]' => $phone, 'mobile_money[amount]' => $amount]);
+        $this->browser->submitForm('Pay online now', ['mobile_money[network]' => 'airtel', 'mobile_money[phone]' => $phone, 'mobile_money[amount]' => $amount]);
     }
 
     private function pay(string $phone = '0977123456', string $amount = '1500.50'): Payment

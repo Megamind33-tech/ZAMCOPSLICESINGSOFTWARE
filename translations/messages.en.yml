@@ -2133,12 +2133,18 @@ mobile_money:
         wait_shops: 'We email the licence of each shop as soon as the last checks are done.'
     phone: 'Phone number'
     phone_help: 'The number with the mobile money account that pays.'
+    quick: 'Quick and easy: it takes less than 30 seconds.'
     received:
         credit: 'The invoice had already been paid, so ZAMCOPS keeps this money as your credit. Contact us if you want it back.'
         text: 'Thank you. ZAMCOPS will send your official receipt by email.'
         title: 'We have received %amount%'
     reference: 'Payment reference: %reference%'
-    submit: 'Pay now'
+    secure: 'Payments are processed by Lenco. You type your PIN only on your own phone, never on this page.'
+    step:
+        approve: 'Approve with your PIN on your phone.'
+        done: 'Your receipt is emailed to you once the payment is confirmed.'
+        pay: 'Choose your network, enter your number and press the button.'
+    submit: 'Pay online now'
     test_done:
         text: 'It worked, but no money moved, so the invoice has not been paid.'
         title: 'This was a test payment'
@@ -2287,6 +2293,15 @@ onboarding:
     flash:
         first_invoice: 'Your company is set up. Last step: add your client and send your first invoice.'
     page_title: 'Get started - %app_name%'
+pay_now:
+    button: 'PAY ONLINE NOW'
+    headline: 'Pay online now. It takes less than 30 seconds.'
+    kicker: 'The quickest way to pay'
+    kicker_licence: 'The quickest way to get your licence'
+    networks: 'Airtel Money · MTN MoMo · Zamtel Money'
+    no_queue: 'Easy: only your phone. No queue, no visit, no proof to send.'
+    sent_licence: 'Your receipt and licence are emailed to you once the payment is confirmed.'
+    sent_receipt: 'Your receipt is emailed to you once the payment is confirmed.'
 payment:
     action:
         pay: 'Pay Now'

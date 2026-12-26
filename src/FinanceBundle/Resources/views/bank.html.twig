@@ -17,15 +17,10 @@
 
 {% block pay %}
     {% if choice %}{{ include('@SolidInvoiceFinance/_ways.html.twig', {by: 'bank'}) }}{% endif %}
-    <twig:Ui:Card title="{{ 'bank_transfer.title'|trans }}">
-        <dl class="row mb-4">
-            <dt class="col-5">{{ 'label.invoice'|trans }}</dt>
-            <dd class="col-7"><a href="{{ path('_view_invoice_external', {uuid: invoice.uuid}) }}">{{ invoice.invoiceId }}</a></dd>
-            <dt class="col-5">{{ 'label.client'|trans }}</dt>
-            <dd class="col-7">{{ invoice.client.name }}</dd>
-            <dt class="col-5">{{ 'mobile_money.to_pay'|trans }}</dt>
-            <dd class="col-7 fw-bold">{{ invoice.balance|formatCurrency(invoice.currency) }}</dd>
-        </dl>
+    <div class="card pay-card">
+        {{ include('@SolidInvoiceFinance/_summary.html.twig') }}
+        <div class="card-body">
+            <h2 class="h3 text-center mb-3">{{ 'bank_transfer.title'|trans }}</h2>
 
         <p>{{ 'bank_transfer.how'|trans }}</p>
         <dl class="row mb-0">
@@ -36,5 +31,6 @@
             <dt class="col-5">{{ 'bank_transfer.reference'|trans }}</dt>
             <dd class="col-7"><strong>{{ invoice.invoiceId }}</strong><br><span class="text-secondary small">{{ 'bank_transfer.reference_help'|trans }}</span></dd>
         </dl>
-    </twig:Ui:Card>
+        </div>
+    </div>
 {% endblock pay %}

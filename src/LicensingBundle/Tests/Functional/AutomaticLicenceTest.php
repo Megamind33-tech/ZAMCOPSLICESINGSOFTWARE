@@ -91,6 +91,17 @@ final class AutomaticLicenceTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testTheInvoiceEmailUrgesPayingOnline(): void
+    {
+        $this->invoiced();
+        $this->work();
+
+        $email = $this->emails()[0];
+        $email->assertHtmlContains('PAY ONLINE NOW')
+            ->assertHtmlContains('less than 30 seconds')
+            ->assertHtmlContains('Your receipt and licence are emailed to you');
+    }
+
     public function testFullPaymentBringsTheReceiptAndTheLicence(): void
     {
         $application = $this->invoiced();

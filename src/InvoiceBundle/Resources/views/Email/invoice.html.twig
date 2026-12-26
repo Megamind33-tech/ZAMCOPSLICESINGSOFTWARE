@@ -81,6 +81,8 @@
 
     {{ email.spacer('sm') }}
 
+    {{ include('@SolidInvoiceInvoice/Email/_pay_now.html.twig', {invoice: invoice}, with_context = false) }}
+
     {# Invoice details section #}
     {{ email.info_row('invoice.number'|trans({}, 'email'), invoice.invoiceId) }}
     {{ email.spacer('xs') }}
