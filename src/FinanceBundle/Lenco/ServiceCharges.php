@@ -31,10 +31,13 @@ use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twig\Attribute\AsTwigFunction;
 use function array_filter;
+use function array_map;
 use function array_values;
 use function count;
 use function explode;
+use function implode;
 use function preg_match;
+use function sprintf;
 
 /**
  * The service charge: a share of every online payment, sent out of the office's Lenco account to the
@@ -211,10 +214,14 @@ final readonly class ServiceCharges
             return $this->from;
         }
 
-        $kwacha = array_values(array_filter($this->lenco->accounts($method), static fn (array $account): bool => MobileMoney::CURRENCY === ($account['currency'] ?? null)));
+        $accounts = $this->lenco->accounts($method);
+        $kwacha = array_values(array_filter($accounts, static fn (array $account): bool => MobileMoney::CURRENCY === ($account['currency'] ?? null)));
 
         if (1 !== count($kwacha) || '' === (string) ($kwacha[0]['id'] ?? '')) {
-            throw new LencoException('Lenco does not show exactly one kwacha account. Set SERVICE_CHARGE_FROM to the one to take the money from.');
+            // Listed so that whoever reads this can copy the right id into the setting.
+            $shown = array_map(static fn (array $account): string => sprintf('%s %s %s', $account['currency'] ?? '?', $account['id'] ?? '?', $account['details']['accountName'] ?? ''), $accounts);
+
+            throw new LencoException(sprintf('Set SERVICE_CHARGE_FROM to the id of the account to pay from. Lenco shows: %s', [] === $shown ? 'no accounts' : implode('; ', $shown)));
         }
 
         return (string) $kwacha[0]['id'];

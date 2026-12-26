@@ -69,6 +69,9 @@ final class ServiceChargeTest extends WebTestCase
 
     private bool $sandbox = false;
 
+    /** @var list<array<string, string>> */
+    private array $moreAccounts = [];
+
     /** @var list<string> where each transfer was asked for */
     private array $urls = [];
 
@@ -116,6 +119,18 @@ final class ServiceChargeTest extends WebTestCase
         self::assertStringEndsWith('/transfers/lenco-merchant', $this->urls[0]);
         self::assertSame('0000123', $this->sent[0]['tillNumber']);
         self::assertArrayNotHasKey('creditAccountId', $this->sent[0]);
+    }
+
+    public function testWithTwoKwachaAccountsTheyAreListedAndNothingIsSent(): void
+    {
+        $this->moreAccounts = [['id' => 'second-account', 'currency' => 'ZMW']];
+        $this->office();
+        $this->paid();
+        $this->check();
+
+        self::assertSame([], $this->sent);
+        self::assertStringContainsString('ZMW zmw-account', (string) $this->charge()->getMessage());
+        self::assertStringContainsString('ZMW second-account', (string) $this->charge()->getMessage());
     }
 
     public function testNothingIsChargedWhileNoAccountIsNamed(): void
@@ -209,7 +224,7 @@ final class ServiceChargeTest extends WebTestCase
             $request = json_decode((string) ($options['body'] ?? ''), true) ?? [];
 
             if (str_contains($url, '/accounts')) {
-                return $this->lenco(200, [['id' => 'usd-account', 'currency' => 'USD'], ['id' => 'zmw-account', 'currency' => 'ZMW']]);
+                return $this->lenco(200, [['id' => 'usd-account', 'currency' => 'USD'], ['id' => 'zmw-account', 'currency' => 'ZMW'], ...$this->moreAccounts]);
             }
 
             if (str_contains($url, '/transfers/status/')) {
