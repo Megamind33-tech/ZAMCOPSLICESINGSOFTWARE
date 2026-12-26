@@ -41,6 +41,9 @@
                 </columns>
             </row>
         {% endapply %}
+        {% if mobile %}
+            {{ include('@SolidInvoiceInvoice/Templates/_networks.html.twig') }}
+        {% endif %}
         {{ email.button((mobile ? 'payment_options.mobile_button' : 'payment_options.online_button')|trans, url('_payments_create', {'uuid': invoice.uuid}), 'primary', 'large') }}
     {% endif %}
     {% if bank %}

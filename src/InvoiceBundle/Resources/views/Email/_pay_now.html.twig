@@ -26,7 +26,7 @@
                         </td>
                     </tr>
                 </table>
-                <p style="margin: 12px 0 0 0; Margin: 12px 0 0 0; font-size: 13px; color: #626976; text-align: center;">{{ 'pay_now.networks'|trans }}</p>
+                <div style="margin-top: 8px;">{{ include('@SolidInvoiceInvoice/Templates/_networks.html.twig') }}</div>
                 <p style="margin: 14px 0 0 0; Margin: 14px 0 0 0; font-size: 14px; line-height: 1.8; color: #1e293b; text-align: center;">
                     &#10003; {{ 'pay_now.no_queue'|trans }}<br>
                     &#10003; {{ (licence ? 'pay_now.sent_licence' : 'pay_now.sent_receipt')|trans }}

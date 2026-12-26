@@ -29,7 +29,10 @@ use SolidInvoice\FinanceBundle\Service\PaymentAllocator;
 use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
 use SolidInvoice\FinanceBundle\Service\ReceiptIssuer;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
+use SolidInvoice\InvoiceBundle\Email\InvoiceReminderEmail;
+use SolidInvoice\InvoiceBundle\Email\ManualInvoiceReminderEmail;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\InvoiceBundle\Entity\ReminderType;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
@@ -49,6 +52,7 @@ use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use SolidInvoice\PaymentBundle\Test\Factory\PaymentMethodFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Zenstruck\Mailer\Test\InteractsWithMailer;
 use Zenstruck\Mailer\Test\TestEmail;
@@ -99,7 +103,30 @@ final class AutomaticLicenceTest extends WebTestCase
         $email = $this->emails()[0];
         $email->assertHtmlContains('PAY ONLINE NOW')
             ->assertHtmlContains('less than 30 seconds')
+            ->assertHtmlContains('Airtel Money')
+            ->assertHtmlContains('Zamtel Money')
             ->assertHtmlContains('Your receipt and licence are emailed to you');
+    }
+
+    public function testAReminderCanBePaidFromToo(): void
+    {
+        $invoice = $this->invoiced()->getInvoice();
+        $this->work();
+
+        $mailer = self::getContainer()->get(MailerInterface::class);
+
+        foreach ([new ManualInvoiceReminderEmail($invoice), new InvoiceReminderEmail($invoice, ReminderType::Overdue1)] as $reminder) {
+            $mailer->send($reminder->from('office@zamcops.example'));
+            $this->work();
+
+            $emails = $this->emails();
+            $emails[array_key_last($emails)]
+                ->assertHtmlContains('PAY ONLINE NOW')
+                ->assertHtmlContains('/payments/create/' . $invoice->getUuid())
+                ->assertHtmlContains('Zamtel Money');
+        }
+
+        self::assertCount(3, $this->emails());
     }
 
     public function testFullPaymentBringsTheReceiptAndTheLicence(): void

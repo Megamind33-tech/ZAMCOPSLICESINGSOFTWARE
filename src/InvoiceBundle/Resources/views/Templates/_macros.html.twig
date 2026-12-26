@@ -279,6 +279,14 @@
                     <div style="margin-top: 8px;">
                         <strong>{{ bank ? 'payment_options.option'|trans({'%number%': 1, '%way%': way}) : way }}</strong><br>
                         {{ (mobile ? 'payment_options.mobile_how' : 'payment_options.online_how')|trans }}<br>
+                        {% if mobile %}
+                            {# Spans, not the table of the emails: mPDF squeezes a table inside this box to nothing. #}
+                            <div style="margin: 4px 0; line-height: 2;">
+                                <span style="background-color: #e40000; color: #ffffff; font-weight: bold;">&nbsp;&nbsp;{{ 'pay_now.network.airtel'|trans }}&nbsp;&nbsp;</span>&nbsp;&nbsp;
+                                <span style="background-color: #ffcc00; color: #111111; font-weight: bold;">&nbsp;&nbsp;{{ 'pay_now.network.mtn'|trans }}&nbsp;&nbsp;</span>&nbsp;&nbsp;
+                                <span style="background-color: #007a37; color: #ffffff; font-weight: bold;">&nbsp;&nbsp;{{ 'pay_now.network.zamtel'|trans }}&nbsp;&nbsp;</span>
+                            </div>
+                        {% endif %}
                         <a href="{{ link }}" style="color: #c2410c; font-weight: bold;">{{ (mobile ? 'payment_options.mobile_button' : 'payment_options.online_button')|trans }}</a>
                     </div>
                 {% endif %}

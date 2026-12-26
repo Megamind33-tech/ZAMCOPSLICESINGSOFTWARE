@@ -2298,7 +2298,10 @@ pay_now:
     headline: 'Pay online now. It takes less than 30 seconds.'
     kicker: 'The quickest way to pay'
     kicker_licence: 'The quickest way to get your licence'
-    networks: 'Airtel Money · MTN MoMo · Zamtel Money'
+    network:
+        airtel: 'Airtel Money'
+        mtn: 'MTN MoMo'
+        zamtel: 'Zamtel Money'
     no_queue: 'Easy: only your phone. No queue, no visit, no proof to send.'
     sent_licence: 'Your receipt and licence are emailed to you once the payment is confirmed.'
     sent_receipt: 'Your receipt is emailed to you once the payment is confirmed.'
