@@ -17,8 +17,12 @@ use Exception;
 use Generator;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Entity\Company;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Repository\CompanyRepository;
 use SolidInvoice\CoreBundle\Response\FlashResponse;
+use SolidInvoice\FinanceBundle\Service\AuditTrail;
+use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
+use SolidInvoice\LicensingBundle\Service\CurrentActor;
 use SolidInvoice\SaasBundle\Feature\Feature;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Entity\UserInvitation;
@@ -36,7 +40,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use function array_column;
 use function assert;
+use function implode;
 
 final class InviteUser extends AbstractController
 {
@@ -50,6 +56,9 @@ final class InviteUser extends AbstractController
         private readonly SendUserInvitation $userInvitation,
         private readonly UserInvitationRepository $userInvitationRepository,
         private readonly FeatureGate $featureGate,
+        private readonly FinanceTransaction $transaction,
+        private readonly AuditTrail $audit,
+        private readonly CurrentActor $actor,
     ) {
     }
 
@@ -68,7 +77,9 @@ final class InviteUser extends AbstractController
             return $this->render('@SolidInvoiceUser/Users/invite_gated.html.twig');
         }
 
-        $form = $this->createForm(UserInviteType::class);
+        $form = $this->createForm(UserInviteType::class, null, [
+            'may_give_roles' => $this->isGranted(StaffRole::Administrator->value),
+        ]);
 
         $form->handleRequest($request);
 
@@ -96,6 +107,7 @@ final class InviteUser extends AbstractController
             }
 
             $this->userInvitationRepository->save($data);
+            $this->recordRoles($data);
 
             $this->userInvitation->sendUserInvitation($data);
 
@@ -115,6 +127,18 @@ final class InviteUser extends AbstractController
                 'form' => $form,
             ]
         );
+    }
+
+    private function recordRoles(UserInvitation $invitation): void
+    {
+        if ([] === $invitation->getStaffRoles()) {
+            return;
+        }
+
+        $this->transaction->run(fn () => $this->audit->record('staff.invited_with_roles', 'UserInvitation', (string) $invitation->getId()?->toBase58(), $this->actor->get(), [
+            'member' => (string) $invitation->getEmail(),
+            'after' => implode(', ', array_column($invitation->getStaffRoles(), 'value')),
+        ]));
     }
 
     private function userAlreadyInvitedResponse(ConstraintViolationListInterface $validation): RedirectResponse

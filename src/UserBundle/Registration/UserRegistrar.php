@@ -15,6 +15,7 @@ namespace SolidInvoice\UserBundle\Registration;
 
 use SensitiveParameter;
 use SolidInvoice\CoreBundle\Entity\Company;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Enum\SignupMethod;
 use SolidInvoice\UserBundle\Repository\UserRepository;
@@ -31,7 +32,10 @@ final readonly class UserRegistrar
     ) {
     }
 
-    public function register(string $email, #[SensitiveParameter] string $plainPassword, SignupMethod $signupMethod, ?Company $company = null): User
+    /**
+     * @param list<StaffRole> $roles the staff roles in that company
+     */
+    public function register(string $email, #[SensitiveParameter] string $plainPassword, SignupMethod $signupMethod, ?Company $company = null, array $roles = []): User
     {
         $user = new User();
         $user->setEmail($email);
@@ -40,7 +44,7 @@ final readonly class UserRegistrar
         $user->setEnabled(true);
 
         if ($company instanceof Company) {
-            $user->addCompany($company);
+            $user->addCompany($company, $roles);
         }
 
         $this->userRepository->save($user);

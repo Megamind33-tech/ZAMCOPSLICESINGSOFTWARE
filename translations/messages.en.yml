@@ -3532,6 +3532,7 @@ tax:
         type:
             select: Select
 users:
+    edit_roles: 'Edit roles'
     empty:
         description: 'Get started by inviting your first team member to collaborate.'
         title: 'No users yet'
@@ -3544,6 +3545,7 @@ users:
             expires: Expires
             invited: Invited
             invited_by: 'Invited By'
+            roles: 'Roles'
         joined: Joined
         never_logged_in: Never
     invitation:
@@ -3565,6 +3567,9 @@ users:
             help: 'The user will receive an invitation email with instructions to set up their account'
             label: 'Email Address'
         info: 'The invited user will receive an email with a link to accept the invitation and set up their account. The invitation link will expire after 7 days.'
+        roles:
+            description: 'What the person may do once they join. You can change this later under Staff roles.'
+            title: 'Roles'
         send: 'Send Invitation'
         subtitle: 'Send an invitation to a new user to join your organization'
         title: 'Invite User'

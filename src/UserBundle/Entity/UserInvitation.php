@@ -18,6 +18,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\CoreBundle\Traits\Entity\CompanyAware;
 use SolidInvoice\UserBundle\Enum\InvitationStatus;
 use SolidInvoice\UserBundle\Repository\UserInvitationRepository;
@@ -27,6 +28,9 @@ use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Validator\Constraints as Assert;
+use function array_column;
+use function array_filter;
+use function array_values;
 
 #[ORM\Table(name: UserInvitation::TABLE_NAME)]
 #[ORM\Entity(repositoryClass: UserInvitationRepository::class)]
@@ -70,6 +74,14 @@ class UserInvitation implements TenantAwareInterface
     #[ORM\JoinColumn(name: 'invited_by_id', nullable: false)]
     private ?User $invitedBy = null;
 
+    /**
+     * The staff roles the person gets on joining. Null means none.
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(name: 'staff_roles', type: Types::JSON, nullable: true)]
+    private ?array $staffRoles = null;
+
     public function __construct()
     {
         $now = CarbonImmutable::now();
@@ -90,6 +102,24 @@ class UserInvitation implements TenantAwareInterface
     public function setEmail(string $email): self
     {
         $this->email = $email;
+
+        return $this;
+    }
+
+    /**
+     * @return list<StaffRole>
+     */
+    public function getStaffRoles(): array
+    {
+        return array_values(array_filter(StaffRole::cases(), fn (StaffRole $role): bool => \in_array($role->value, $this->staffRoles ?? [], true)));
+    }
+
+    /**
+     * @param array<StaffRole> $roles
+     */
+    public function setStaffRoles(array $roles): self
+    {
+        $this->staffRoles = [] === $roles ? null : array_values(array_column($roles, 'value'));
 
         return $this;
     }

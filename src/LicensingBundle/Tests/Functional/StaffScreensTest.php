@@ -156,6 +156,18 @@ final class StaffScreensTest extends WebTestCase
         self::assertSame([StaffRole::Issuer], $this->membership($this->clerk)->getStaffRoles());
     }
 
+    public function testTheServerCommandGivesAPersonTheAdministratorRole(): void
+    {
+        $this->give($this->approver, StaffRole::Finance);
+        $application = new Application($this->browser->getKernel());
+        $application->setAutoExit(false);
+        $tester = new ApplicationTester($application);
+
+        self::assertSame(0, $tester->run(['command' => 'zamcops:staff:make-administrator', 'email' => $this->approver->getEmail()]));
+        self::assertSame([StaffRole::Administrator, StaffRole::Finance], $this->membership($this->approver)->getStaffRoles());
+        self::assertSame(1, $tester->run(['command' => 'zamcops:staff:make-administrator', 'email' => 'nobody@example.com']));
+    }
+
     public function testRolesCannotBeGivenInAnotherCompany(): void
     {
         self::getContainer()->get('security.token_storage')->setToken(null);
