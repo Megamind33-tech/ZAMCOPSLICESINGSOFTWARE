@@ -94,15 +94,14 @@ final class InvitationRolesTest extends WebTestCase
         self::assertSelectorExists('a[href="/licensing/staff"]');
     }
 
-    public function testOnlyAnAdministratorChoosesRoles(): void
+    public function testOnlyAnAdministratorInvites(): void
     {
         $this->membership($this->admin)->setStaffRoles([StaffRole::Finance]);
         $this->em->flush();
 
         $this->browser->request(Request::METHOD_GET, '/users/invite');
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('input[name="user_invite[staffRoles][]"]');
+        self::assertResponseStatusCodeSame(403);
     }
 
     private function membership(User $user): CompanyUser

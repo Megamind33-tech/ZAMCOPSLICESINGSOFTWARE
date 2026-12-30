@@ -127,7 +127,7 @@ class MainMenu
             'menu.top.integrations',
             [
                 'route' => '_notification_integration',
-                'extras' => ['icon' => 'apps'],
+                'extras' => ['icon' => 'apps', 'role' => StaffRole::Administrator->value],
             ],
         );
     }
@@ -138,7 +138,7 @@ class MainMenu
             'menu.top.tax',
             [
                 'route' => '_tax_rates',
-                'extras' => ['icon' => 'tax'],
+                'extras' => ['icon' => 'tax', 'role' => StaffRole::Administrator->value],
             ],
         );
     }
@@ -149,14 +149,14 @@ class MainMenu
             'menu.top.users',
             [
                 'route' => '_users_list',
-                'extras' => ['icon' => 'users'],
+                'extras' => ['icon' => 'users', 'role' => StaffRole::Administrator->value],
             ],
         );
     }
 
     public function addCustomFields(ItemInterface $item): ItemInterface
     {
-        $extras = ['icon' => 'forms'];
+        $extras = ['icon' => 'forms', 'role' => StaffRole::Administrator->value];
 
         if (! $this->featureGate->isEnabled(Feature::CustomFields->value)) {
             $planLabel = $this->upgradePromptProvider->menuLabel(Feature::CustomFields->value);
