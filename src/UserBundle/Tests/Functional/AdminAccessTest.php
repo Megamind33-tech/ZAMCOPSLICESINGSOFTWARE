@@ -29,7 +29,7 @@ final class AdminAccessTest extends WebTestCase
 {
     use EnsureApplicationInstalled;
 
-    private const array PAGES = ['/users', '/users/invite', '/tax/rates', '/tax/rates/add', '/settings', '/settings/custom-fields', '/notifications/integrations', '/payments/methods', '/licensing/staff'];
+    private const array PAGES = ['/users', '/users/invite', '/tax/rates', '/tax/rates/add', '/settings', '/settings/custom-fields', '/notifications/integrations', '/payments/methods', '/licensing/staff', '/profile/api'];
 
     public function testOnlyAnAdministratorOpensTheSetUpPages(): void
     {

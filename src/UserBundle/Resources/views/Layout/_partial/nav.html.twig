@@ -25,12 +25,14 @@
                 </span>
                 <span class="profile-nav-text">{{ 'profile.nav.notifications'|trans }}</span>
             </a>
-            <a href="{{ path('_api_keys_index') }}" class="profile-nav-item{{ menuItem is defined and menuItem is same as('api-tokens') ? ' active' : '' }}">
-                <span class="profile-nav-icon">
-                    {{ ux_icon('tabler:key', {width: 20, height: 20}) }}
-                </span>
-                <span class="profile-nav-text">{{ 'profile.nav.api_keys'|trans }}</span>
-            </a>
+            {% if is_granted('STAFF_ADMINISTRATOR') %}
+                <a href="{{ path('_api_keys_index') }}" class="profile-nav-item{{ menuItem is defined and menuItem is same as('api-tokens') ? ' active' : '' }}">
+                    <span class="profile-nav-icon">
+                        {{ ux_icon('tabler:key', {width: 20, height: 20}) }}
+                    </span>
+                    <span class="profile-nav-text">{{ 'profile.nav.api_keys'|trans }}</span>
+                </a>
+            {% endif %}
             {% if toggle('ai_access') %}
             <a href="{{ path('mcp_connected_apps_list') }}" class="profile-nav-item{{ menuItem is defined and menuItem is same as('connected-apps') ? ' active' : '' }}">
                 <span class="profile-nav-icon">

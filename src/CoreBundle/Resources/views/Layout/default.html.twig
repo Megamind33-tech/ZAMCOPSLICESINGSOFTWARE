@@ -24,10 +24,12 @@
         {{ 'layout.profile'|trans }}
     </a>
     <div class="dropdown-divider"></div>
-    <a href="{{ path('_api_keys_index') }}" class="dropdown-item">
-        {{ ux_icon('tabler:lock', {width: 16, height: 16}) }}
-        {{ 'layout.api_keys'|trans }}
-    </a>
+    {% if is_granted('STAFF_ADMINISTRATOR') %}
+        <a href="{{ path('_api_keys_index') }}" class="dropdown-item">
+            {{ ux_icon('tabler:lock', {width: 16, height: 16}) }}
+            {{ 'layout.api_keys'|trans }}
+        </a>
+    {% endif %}
     {% if is_granted('VIEW_INCOME') %}
     <a href="{{ path('_export_list') }}" class="dropdown-item">
         {{ ux_icon('tabler:database-export', {width: 16, height: 16}) }}

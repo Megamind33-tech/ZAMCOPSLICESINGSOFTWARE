@@ -80,7 +80,7 @@ class MainMenu
     {
         return $item->addChild(
             'menu.top.api',
-            ['route' => '_api_keys_index', 'extras' => ['icon' => 'shield-lock']],
+            ['route' => '_api_keys_index', 'extras' => ['icon' => 'shield-lock', 'role' => StaffRole::Administrator->value]],
         );
     }
 

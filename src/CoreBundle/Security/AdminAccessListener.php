@@ -26,8 +26,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use function in_array;
 
 /**
- * Closes the pages, live forms and REST writes that set the office up to everybody but an
- * administrator. Kept in one place, as those come from many bundles. The settings, payment
+ * Closes the pages, live forms and REST writes that set the office up, or let other software in,
+ * to everybody but an administrator. Kept in one place, as those come from many bundles. The settings, payment
  * method and design pages say so on their own classes.
  *
  * @see \SolidInvoice\UserBundle\Tests\Functional\AdminAccessTest
@@ -50,9 +50,17 @@ final readonly class AdminAccessListener
         '_notification_integration',
         '_delete_company',
         'custom_field_reorder',
+        // Both let other software into the system: an API key, and connecting an AI tool.
+        '_api_keys_index',
+        'mcp_oauth_authorize',
     ];
 
     private const array COMPONENTS = [
+        'ApiTokenHistoryModal',
+        'ApiTokenList',
+        'ApiTokenStats',
+        'ApiTokens',
+        'CreateApiToken',
         'CompanyTaxIdentifiers',
         'CustomFieldForm',
         'NotificationIntegrations',
@@ -73,7 +81,7 @@ final readonly class AdminAccessListener
     {
         // Signing in comes first: the firewall sends a visitor to the login page.
         if ($this->setsUpTheOffice($event->getRequest()) && ! $this->security->isGranted(StaffRole::Administrator->value)) {
-            throw new AccessDeniedException('Only an administrator can change how the office is set up.');
+            throw new AccessDeniedException('Only an administrator can set up the office or let other software in.');
         }
     }
 
