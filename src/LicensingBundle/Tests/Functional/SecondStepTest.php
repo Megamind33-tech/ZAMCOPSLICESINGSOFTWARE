@@ -26,10 +26,12 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use function str_contains;
 
 /**
- * Whoever gives out roles, sets fees, approves or handles money signs in with a code from their phone as well.
+ * The code from a phone is a choice, and an administrator helps whoever cannot sign in.
  */
 #[Group('functional')]
 final class SecondStepTest extends WebTestCase
@@ -64,28 +66,46 @@ final class SecondStepTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testTheRolesThatNeedItSetItUpBeforeAnythingElse(): void
+    public function testNobodyHasToSetItUp(): void
     {
-        foreach (['admin', 'finance', 'chief', 'approver'] as $name) {
+        foreach (['admin', 'finance', 'chief', 'approver', 'assessor'] as $name) {
             $this->signIn($name);
-
-            foreach (['/dashboard', '/invoices/', '/profile', '/licensing/staff', '/profile/two-factor'] as $page) {
-                $this->browser->request('GET', $page);
-                self::assertResponseRedirects('/profile/2fa', null, $name . ' ' . $page);
-            }
-
+            $this->browser->request('GET', '/dashboard');
+            self::assertResponseIsSuccessful($name);
             $this->browser->request('GET', '/profile/2fa');
-            self::assertResponseIsSuccessful();
-            self::assertSelectorTextContains('.two-factor-settings', 'Your role needs a second step');
+            self::assertResponseIsSuccessful($name);
             self::assertSelectorTextNotContains('.two-factor-settings', 'Email Authentication');
             $this->browser->getCookieJar()->clear();
         }
+    }
 
-        $this->signIn('assessor');
-        $this->browser->request('GET', '/dashboard');
-        self::assertResponseIsSuccessful();
-        $this->browser->request('GET', '/profile/2fa');
-        self::assertSelectorTextNotContains('.two-factor-settings', 'Your role needs');
+    public function testAnAdministratorGivesSomebodyANewPassword(): void
+    {
+        $this->browser->loginUser($this->user('admin'));
+        $crawler = $this->browser->request('GET', '/licensing/staff');
+        $action = $this->passwordAction($crawler, 'finance@zamcops.example');
+        // Not for themselves
+        self::assertCount(5, $crawler->filter('input[name=new_password]'));
+        $token = $crawler->filter('input[name=_token]')->first()->attr('value');
+
+        $this->browser->request('POST', $action, ['_token' => $token, 'new_password' => 'short']);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('body', 'Not done');
+
+        $this->browser->request('POST', $action, ['_token' => $token, 'new_password' => 'Another-Long-passw0rd!']);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('body', 'The new password is set');
+        self::assertCount(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEvent::class)->findBy(['action' => 'staff.password_set']));
+
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        self::assertTrue($hasher->isPasswordValid($this->user('finance'), 'Another-Long-passw0rd!'));
+    }
+
+    public function testOnlyAnAdministratorSetsPasswords(): void
+    {
+        $this->browser->loginUser($this->user('finance'));
+        $this->browser->request('GET', '/licensing/staff');
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testThePasswordAloneIsNotEnoughOnceItIsOn(): void
@@ -134,7 +154,6 @@ final class SecondStepTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/licensing/staff');
         // Not for themselves
         self::assertCount(1, $crawler->filter('button[name=reset_phone]'));
-        self::assertSelectorTextContains('body', 'Phone code not set up yet');
         $this->browser->submit($crawler->filter('button[name=reset_phone]')->form());
         $this->browser->followRedirect();
         self::assertSelectorNotExists('button[name=reset_phone]');
@@ -167,6 +186,13 @@ final class SecondStepTest extends WebTestCase
         $em = $container->get(EntityManagerInterface::class);
         $em->getRepository(CompanyUser::class)->findOneBy(['user' => $user])?->setStaffRoles([$role]);
         $em->flush();
+    }
+
+    private function passwordAction(Crawler $crawler, string $email): string
+    {
+        $card = $crawler->filter('form')->reduce(static fn (Crawler $form): bool => str_contains($form->text(), $email));
+
+        return (string) $card->attr('action');
     }
 
     private function user(string $name): User

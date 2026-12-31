@@ -51,8 +51,6 @@
                             {% if person.id != app.user.id %}
                                 <button type="submit" name="reset_phone" value="1" class="btn btn-sm btn-ghost" onclick="return confirm('{{ 'licence.staff.phone_reset_confirm'|trans|e('js') }}')">{{ 'licence.staff.phone_reset'|trans }}</button>
                             {% endif %}
-                        {% elseif phoneRoles|filter(role => member.hasStaffRole(role)) is not empty %}
-                            <span class="status-chip status-chip--warning">{{ 'licence.staff.phone_missing'|trans }}</span>
                         {% else %}
                             <span class="status-chip status-chip--neutral">{{ 'licence.staff.phone_off'|trans }}</span>
                         {% endif %}
@@ -67,7 +65,20 @@
                     {% endfor %}
                     <button type="submit" class="btn btn-outline-primary ms-sm-auto">{{ 'action.save'|trans }}</button>
                 </div>
+                {% if person.id != app.user.id %}
+                    {# Its own form, further down, so that Enter in this box sets a password and nothing else. #}
+                    <div class="d-flex flex-wrap align-items-end gap-2 mt-3 pt-3 border-top">
+                        <label class="mb-0">
+                            <span class="form-label">{{ 'licence.staff.password_new'|trans }}</span>
+                            <input type="password" class="form-control" name="new_password" form="password-{{ member.id.toBase58 }}" autocomplete="new-password" minlength="8" required>
+                        </label>
+                        <button type="submit" class="btn btn-ghost" form="password-{{ member.id.toBase58 }}">{{ 'licence.staff.password_set'|trans }}</button>
+                    </div>
+                {% endif %}
             </twig:Ui:Card>
+        </form>
+        <form method="post" id="password-{{ member.id.toBase58 }}" action="{{ path('_licensing_staff_save', {id: member.id.toBase58}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('staff_roles') }}">
         </form>
     {% endfor %}
 {% endblock %}
