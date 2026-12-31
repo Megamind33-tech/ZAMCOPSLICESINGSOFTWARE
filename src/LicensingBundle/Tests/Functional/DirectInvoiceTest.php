@@ -17,6 +17,7 @@ use Brick\Math\BigInteger;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
+use SolidInvoice\ClientBundle\Entity\Address;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Test\Factory\ClientFactory;
 use SolidInvoice\ClientBundle\Test\Factory\ContactFactory;
@@ -36,10 +37,12 @@ use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Entity\Line;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\InvoiceBundle\Test\Factory\InvoiceFactory;
+use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
+use SolidInvoice\LicensingBundle\Enum\DocumentKind;
 use SolidInvoice\LicensingBundle\Message\ConfirmProvenPayment;
 use SolidInvoice\LicensingBundle\Message\Handler\ConfirmProvenPaymentHandler;
 use SolidInvoice\LicensingBundle\Message\Handler\IssueLicenceHandler;
@@ -238,11 +241,17 @@ final class DirectInvoiceTest extends WebTestCase
     {
         $officer = $this->signIn(StaffRole::Finance);
         $client = $this->client('owner@mosi.example');
+        $client->addAddress(new Address()->setStreet1('Manda Hill')->setCity('Lusaka')->setCompany($this->em->getReference(Company::class, $this->company->getId())));
+        $this->em->flush();
         $invoice = InvoiceFactory::createOne(['company' => $this->company, 'client' => $client, 'status' => InvoiceStatus::Pending, 'archived' => null, 'discount' => new Discount(), 'lines' => [new Line()->setDescription('Copyright fee')->setPrice(150_000)->setQty(1)]]);
         $this->pay($officer, $client, $invoice);
         $this->work();
 
         self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
+        // The licence says which shop it is for.
+        $printed = $this->em->getRepository(IssuedDocument::class)->findOneBy(['kind' => DocumentKind::Licence]);
+        self::assertInstanceOf(IssuedDocument::class, $printed);
+        self::assertSame($client->getName() . ' - Manda Hill, Lusaka', $printed->getFacts()['client']);
         self::assertCount(1, $this->em->getRepository(Invoice::class)->findAll(), 'The client is not billed twice');
     }
 

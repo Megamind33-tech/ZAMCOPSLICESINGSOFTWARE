@@ -73,6 +73,8 @@ final readonly class DocumentValues
     {
         return [
             ...$this->client($licence->getClient()),
+            // Each shop's licence has to say which shop it is.
+            'client' => $this->nameWithLocation($licence->getClient()),
             ...$this->signatures->pictures(),
             'number' => $licence->getNumber(),
             'licence_type' => $licence->getLicenceType()->getName(),
@@ -261,6 +263,21 @@ final readonly class DocumentValues
         $periods = array_unique(array_map(fn (LicenceApplication $one): string => $this->period->describe($one, $paidOn, $paidInFull), $applications));
 
         return 1 === count($periods) ? $fee . "\nLicence period: " . implode('', $periods) : $fee;
+    }
+
+    /** The client's name, a dash, and where it is: the street and town of its first address. */
+    private function nameWithLocation(Client $client): string
+    {
+        $name = (string) $client->getName();
+        $address = $client->getAddresses()->first();
+
+        if (! $address instanceof Address) {
+            return $name;
+        }
+
+        $location = implode(', ', array_filter([trim((string) $address->getStreet1()), trim((string) $address->getCity())]));
+
+        return '' === $location || false !== mb_stripos($name, $location) ? $name : $name . ' - ' . $location;
     }
 
     /**
