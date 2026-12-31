@@ -27,6 +27,17 @@ use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
+use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
+use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
+use SolidInvoice\PaymentBundle\Event\PaymentCompleteEvent;
+use SolidInvoice\PaymentBundle\Event\PaymentEvents;
+use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
+use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
+use SolidInvoice\FinanceBundle\Service\ReceiptIssuer;
+use SolidInvoice\FinanceBundle\Service\Actor;
+use SolidInvoice\LicensingBundle\Message\IssueLicence;
+use SolidInvoice\LicensingBundle\Message\Handler\IssueLicenceHandler;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
@@ -147,6 +158,26 @@ final class DirectInvoiceTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testPayingItBringsTheLicence(): void
+    {
+        $officer = $this->signIn(StaffRole::Finance);
+        $client = $this->client('owner@mosi.example');
+        $this->send($client, '1500');
+        $application = $this->em->getRepository(LicenceApplication::class)->findOneBy([]);
+        self::assertInstanceOf(LicenceApplication::class, $application);
+        $invoice = $application->getInvoice();
+        self::assertInstanceOf(Invoice::class, $invoice);
+        $actor = new Actor($officer->getId()->toBase58(), 'Officer');
+        $method = PaymentMethodFactory::createOne(['company' => $this->company, 'name' => 'Bank transfer', 'gatewayName' => 'bank_transfer', 'factoryName' => 'offline', 'internal' => true, 'enabled' => true]);
+        $payment = PaymentFactory::createOne(['company' => $this->company, 'client' => $client, 'invoice' => $invoice, 'method' => $method, 'totalAmount' => 150_000, 'currencyCode' => 'ZMW', 'status' => PaymentStatus::Captured, 'completed' => new DateTimeImmutable()]);
+        self::getContainer()->get(EventDispatcherInterface::class)->dispatch(new PaymentCompleteEvent($payment), PaymentEvents::PAYMENT_COMPLETE);
+        self::getContainer()->get(PaymentVerifier::class)->verify($payment, VerificationMethod::BankStatement, 'STMT-1', $actor);
+        self::getContainer()->get(ReceiptIssuer::class)->issue($payment, $actor);
+        $this->work();
+
+        self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
+    }
+
     private function signIn(StaffRole $role): User
     {
         // The first member of a company is its administrator, so somebody else comes first.
@@ -195,7 +226,7 @@ final class DirectInvoiceTest extends WebTestCase
         return $client;
     }
 
-    /** Does what the background worker does. */
+    /** Does what the background worker does, until there is nothing left to do. */
     private function work(): void
     {
         $transport = self::getContainer()->get('messenger.transport.async');
@@ -206,10 +237,13 @@ final class DirectInvoiceTest extends WebTestCase
                 $transport->ack($envelope);
                 $message = $envelope->getMessage();
 
-                if ($message instanceof SendToClient) {
-                    (self::getContainer()->get(SendToClientHandler::class))($message);
-                    self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
-                }
+                match (true) {
+                    $message instanceof SendToClient => (self::getContainer()->get(SendToClientHandler::class))($message),
+                    $message instanceof IssueLicence => (self::getContainer()->get(IssueLicenceHandler::class))($message),
+                    default => null,
+                };
+
+                self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
             }
         }
     }
