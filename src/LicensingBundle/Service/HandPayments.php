@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace SolidInvoice\LicensingBundle\Service;
 
+use Doctrine\ORM\EntityManagerInterface;
+use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
+use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
 use SolidInvoice\FinanceBundle\Service\ReceiptIssuer;
@@ -30,16 +33,22 @@ final readonly class HandPayments
         private ReceiptIssuer $receipts,
         private CurrentActor $actor,
         private FinanceTransaction $transaction,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
-    public function confirm(Payment $payment): void
+    public function confirm(Payment $payment, ?Actor $by = null): void
     {
-        $by = $this->actor->get();
+        $by ??= $this->actor->get();
         $reference = trim((string) $payment->getReference());
 
         // Together or not at all: a confirmed payment always has its receipt.
         $this->transaction->run(function () use ($payment, $reference, $by): void {
+            // Never a second receipt for money that was confirmed in the meantime.
+            if (null !== $this->entityManager->getRepository(PaymentVerification::class)->findOneBy(['payment' => $payment])) {
+                return;
+            }
+
             $this->verifier->verify($payment, VerificationMethod::ManualEvidence, '' === $reference ? 'Proof of payment attached' : $reference, $by);
             $this->receipts->issue($payment, $by);
         });

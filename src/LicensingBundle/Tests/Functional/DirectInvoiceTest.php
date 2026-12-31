@@ -25,6 +25,8 @@ use SolidInvoice\CoreBundle\Entity\Company;
 use SolidInvoice\CoreBundle\Entity\CompanyUser;
 use SolidInvoice\CoreBundle\Entity\Discount;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
+use SolidInvoice\FinanceBundle\Entity\PaymentProof;
+use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
@@ -38,9 +40,13 @@ use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
+use SolidInvoice\LicensingBundle\Message\ConfirmProvenPayment;
+use SolidInvoice\LicensingBundle\Message\Handler\ConfirmProvenPaymentHandler;
 use SolidInvoice\LicensingBundle\Message\Handler\IssueLicenceHandler;
+use SolidInvoice\LicensingBundle\Message\Handler\LicensePaidInvoiceHandler;
 use SolidInvoice\LicensingBundle\Message\Handler\SendToClientHandler;
 use SolidInvoice\LicensingBundle\Message\IssueLicence;
+use SolidInvoice\LicensingBundle\Message\LicensePaidInvoice;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
 use SolidInvoice\LicensingBundle\Twig\Components\DirectInvoiceForm;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
@@ -50,8 +56,10 @@ use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use SolidInvoice\PaymentBundle\Test\Factory\PaymentMethodFactory;
 use SolidInvoice\UserBundle\Entity\User;
 use SolidInvoice\UserBundle\Test\Factory\UserFactory;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -226,11 +234,51 @@ final class DirectInvoiceTest extends WebTestCase
         self::assertRouteSame('_invoices_create');
     }
 
+    public function testAFullyPaidInvoiceGetsItsLicenceWithNobodyAsking(): void
+    {
+        $officer = $this->signIn(StaffRole::Finance);
+        $client = $this->client('owner@mosi.example');
+        $invoice = InvoiceFactory::createOne(['company' => $this->company, 'client' => $client, 'status' => InvoiceStatus::Pending, 'archived' => null, 'discount' => new Discount(), 'lines' => [new Line()->setDescription('Copyright fee')->setPrice(150_000)->setQty(1)]]);
+        $this->pay($officer, $client, $invoice);
+        $this->work();
+
+        self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
+        self::assertCount(1, $this->em->getRepository(Invoice::class)->findAll(), 'The client is not billed twice');
+    }
+
+    public function testMoneyTakenEarlierIsCaughtUpWhenTheServerStarts(): void
+    {
+        $officer = $this->signIn(StaffRole::Finance);
+        $client = $this->client('owner@mosi.example');
+        $invoice = InvoiceFactory::createOne(['company' => $this->company, 'client' => $client, 'status' => InvoiceStatus::Pending, 'archived' => null, 'discount' => new Discount(), 'lines' => [new Line()->setDescription('Copyright fee')->setPrice(150_000)->setQty(1)]]);
+        $method = PaymentMethodFactory::createOne(['company' => $this->company, 'name' => 'Bank transfer', 'gatewayName' => 'bank_transfer', 'factoryName' => 'offline', 'internal' => true, 'enabled' => true]);
+        $payment = PaymentFactory::createOne(['company' => $this->company, 'client' => $client, 'invoice' => $invoice, 'method' => $method, 'totalAmount' => 150_000, 'currencyCode' => 'ZMW', 'status' => PaymentStatus::Captured, 'completed' => new DateTimeImmutable()]);
+        self::getContainer()->get(EventDispatcherInterface::class)->dispatch(new PaymentCompleteEvent($payment), PaymentEvents::PAYMENT_COMPLETE);
+        // Recorded with its proof, and never confirmed.
+        $this->em->persist(new PaymentProof($payment, '%PDF-1.4', 'application/pdf', str_repeat('a', 64), (string) $officer->getUserIdentifier(), new DateTimeImmutable()));
+        $this->em->flush();
+        $this->work();
+        self::assertSame([], $this->em->getRepository(Licence::class)->findAll());
+
+        $application = new Application(self::$kernel);
+        $application->setAutoExit(false);
+        $command = new ApplicationTester($application);
+        self::assertSame(0, $command->run(['command' => 'zamcops:licences:catch-up']), $command->getDisplay());
+        self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
+        $this->work();
+
+        self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
+        self::assertCount(1, $this->em->getRepository(Receipt::class)->findAll());
+    }
+
     public function testALicenceCanBeAddedToAPaidInvoiceThatHasNone(): void
     {
         $officer = $this->signIn(StaffRole::Finance);
         $client = $this->client('owner@mosi.example');
         $invoice = InvoiceFactory::createOne(['company' => $this->company, 'client' => $client, 'status' => InvoiceStatus::Pending, 'archived' => null, 'discount' => new Discount(), 'lines' => [new Line()->setDescription('Copyright fee')->setPrice(150_000)->setQty(1)]]);
+        // With two on offer the software cannot know which was paid for.
+        $this->em->persist(new LicenceType('B', 'Guest house', 'ZMW', BigInteger::of(50_000), BigInteger::of(0), 12, 'room', true)->setCompany($this->em->getReference(Company::class, $this->company->getId())));
+        $this->em->flush();
         $this->pay($officer, $client, $invoice);
         $this->work();
         self::assertSame([], $this->em->getRepository(Licence::class)->findAll());
@@ -317,6 +365,8 @@ final class DirectInvoiceTest extends WebTestCase
                 match (true) {
                     $message instanceof SendToClient => (self::getContainer()->get(SendToClientHandler::class))($message),
                     $message instanceof IssueLicence => (self::getContainer()->get(IssueLicenceHandler::class))($message),
+                    $message instanceof LicensePaidInvoice => (self::getContainer()->get(LicensePaidInvoiceHandler::class))($message),
+                    $message instanceof ConfirmProvenPayment => (self::getContainer()->get(ConfirmProvenPaymentHandler::class))($message),
                     default => null,
                 };
 

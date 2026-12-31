@@ -19,6 +19,7 @@ use SolidInvoice\FinanceBundle\Event\ReceiptIssued;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Message\IssueLicence;
+use SolidInvoice\LicensingBundle\Message\LicensePaidInvoice;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Workflow\Event\CompletedEvent;
@@ -70,8 +71,14 @@ final readonly class LicenceAutomation
     {
         foreach ($invoices as $invoice) {
             // The invoice of a chain is for several shops, and each of them gets its own licence.
-            foreach ($this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice], ['number' => 'ASC']) as $application) {
+            $applications = $this->entityManager->getRepository(LicenceApplication::class)->findBy(['invoice' => $invoice], ['number' => 'ASC']);
+
+            foreach ($applications as $application) {
                 $this->queue($application);
+            }
+
+            if ([] === $applications) {
+                $this->bus->dispatch(new LicensePaidInvoice($invoice->getId(), $invoice->getCompany()->getId()));
             }
         }
     }

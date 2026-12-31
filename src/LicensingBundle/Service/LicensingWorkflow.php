@@ -20,6 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Enum\ChainBilling;
+use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\FinanceBundle\Repository\PaymentVerificationRepository;
 use SolidInvoice\FinanceBundle\Service\Actor;
 use SolidInvoice\FinanceBundle\Service\AuditTrail;
@@ -223,6 +224,43 @@ final readonly class LicensingWorkflow
 
             return $application;
         });
+    }
+
+    /**
+     * The office sells one licence, so a fully paid invoice that names none is for that one. Does nothing while
+     * money is still owed or unconfirmed, or when there is more than one licence it could be.
+     */
+    public function licensePaidInvoice(Invoice $invoice): void
+    {
+        $this->transaction->run(function () use ($invoice): void {
+            $this->entityManager->refresh($invoice, LockMode::PESSIMISTIC_WRITE);
+
+            $types = $this->entityManager->getRepository(LicenceType::class)->findBy(['active' => true], limit: 2);
+
+            if (
+                1 !== \count($types)
+                || InvoiceStatus::Paid !== $invoice->getStatus()
+                || $invoice->getBalance()->isPositive()
+                || ! $invoice->getTotal()->toBigInteger()->isPositive()
+                || $invoice->getClient()?->getCurrency()->getCode() !== $types[0]->getCurrency()
+                || [] !== $this->verifications->findUnconfirmedPayments($invoice)
+                || $this->entityManager->getRepository(LicenceApplication::class)->findOneBy(['invoice' => $invoice]) instanceof LicenceApplication
+            ) {
+                return;
+            }
+
+            $this->licenseInvoice($invoice, $types[0], [], $this->whoConfirmed($invoice));
+        });
+    }
+
+    /** The officer named on a licence nobody asked for: whoever confirmed its money. */
+    private function whoConfirmed(Invoice $invoice): Actor
+    {
+        $verification = $this->entityManager->getRepository(PaymentVerification::class)->findOneBy(['payment' => $invoice->getPayments()->toArray()], ['verifiedAt' => 'DESC']);
+
+        return $verification instanceof PaymentVerification
+            ? new Actor($verification->getVerifiedById(), $verification->getVerifiedByLabel())
+            : new Actor('system', 'System');
     }
 
     /**

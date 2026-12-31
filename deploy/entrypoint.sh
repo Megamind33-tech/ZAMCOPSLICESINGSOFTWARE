@@ -61,6 +61,8 @@ fi
 unset ADMIN_PASSWORD
 console mcp:keys:generate
 console messenger:setup-transports
+# Money already taken gets its licence without anyone asking for it. The worker does the work below.
+console zamcops:licences:catch-up || echo 'Could not queue licences already paid for.'
 
 host="${SOLIDINVOICE_APPLICATION_URL#*://}"
 host="${host%%/*}"
