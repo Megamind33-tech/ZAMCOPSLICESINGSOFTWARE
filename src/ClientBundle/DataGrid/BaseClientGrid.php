@@ -56,7 +56,8 @@ abstract class BaseClientGrid extends Grid
     {
         return [
             StringColumn::new('name')
-                ->label('label.name'),
+                ->label('label.name')
+                ->linkToRoute('_clients_view', ['id' => 'id']),
             UrlColumn::new('website')
                 ->label('client.grid.website'),
             CurrencyColumn::new('currencyCode')
