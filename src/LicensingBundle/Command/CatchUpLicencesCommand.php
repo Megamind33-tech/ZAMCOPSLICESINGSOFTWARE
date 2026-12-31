@@ -19,11 +19,14 @@ use SolidInvoice\FinanceBundle\Entity\PaymentProof;
 use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
+use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
+use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\LicensingBundle\Message\ConfirmProvenPayment;
 use SolidInvoice\LicensingBundle\Message\IssueLicence;
 use SolidInvoice\LicensingBundle\Message\LicensePaidInvoice;
+use SolidInvoice\LicensingBundle\Message\ReprintLicence;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
 use SolidWorx\Platform\PlatformBundle\Console\Command;
@@ -92,6 +95,10 @@ final class CatchUpLicencesCommand extends Command
                     $messages[] = new IssueLicence($application->getId(), $company->getId());
                 }
 
+                foreach ($this->entityManager->getRepository(Licence::class)->findBy(['status' => LicenceStatus::Active]) as $licence) {
+                    $messages[] = new ReprintLicence($licence->getId(), $company->getId());
+                }
+
                 foreach ($messages as $message) {
                     $this->bus->dispatch($message);
                 }
@@ -100,7 +107,7 @@ final class CatchUpLicencesCommand extends Command
             });
         }
 
-        $this->io->success(sprintf('Queued %d step(s) towards licences already paid for.', $queued));
+        $this->io->success(sprintf('Queued %d step(s) for licences.', $queued));
 
         return self::SUCCESS;
     }

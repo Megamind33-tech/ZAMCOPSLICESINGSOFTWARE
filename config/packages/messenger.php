@@ -21,6 +21,7 @@ use SolidInvoice\InvoiceBundle\Message\SendInvoiceReminderMessage;
 use SolidInvoice\LicensingBundle\Message\ConfirmProvenPayment;
 use SolidInvoice\LicensingBundle\Message\IssueLicence;
 use SolidInvoice\LicensingBundle\Message\LicensePaidInvoice;
+use SolidInvoice\LicensingBundle\Message\ReprintLicence;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
 use SolidInvoice\QuoteBundle\Message\ExpireQuotes;
 use SolidInvoice\SaasBundle\Message\SendOnboardingEmailMessage;
@@ -65,6 +66,7 @@ return App::config([
                 SendToClient::class => ['async'],
                 IssueLicence::class => ['async'],
                 LicensePaidInvoice::class => ['async'],
+                ReprintLicence::class => ['async'],
                 ConfirmProvenPayment::class => ['async'],
                 // The service charge leaves straight after a payment, outside the client's own request.
                 SendServiceCharges::class => ['async'],

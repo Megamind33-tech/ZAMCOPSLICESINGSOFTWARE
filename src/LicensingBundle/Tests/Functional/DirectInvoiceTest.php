@@ -47,9 +47,11 @@ use SolidInvoice\LicensingBundle\Message\ConfirmProvenPayment;
 use SolidInvoice\LicensingBundle\Message\Handler\ConfirmProvenPaymentHandler;
 use SolidInvoice\LicensingBundle\Message\Handler\IssueLicenceHandler;
 use SolidInvoice\LicensingBundle\Message\Handler\LicensePaidInvoiceHandler;
+use SolidInvoice\LicensingBundle\Message\Handler\ReprintLicenceHandler;
 use SolidInvoice\LicensingBundle\Message\Handler\SendToClientHandler;
 use SolidInvoice\LicensingBundle\Message\IssueLicence;
 use SolidInvoice\LicensingBundle\Message\LicensePaidInvoice;
+use SolidInvoice\LicensingBundle\Message\ReprintLicence;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
 use SolidInvoice\LicensingBundle\Twig\Components\DirectInvoiceForm;
 use SolidInvoice\PaymentBundle\Enum\PaymentStatus;
@@ -255,6 +257,32 @@ final class DirectInvoiceTest extends WebTestCase
         self::assertCount(1, $this->em->getRepository(Invoice::class)->findAll(), 'The client is not billed twice');
     }
 
+    public function testALicencePrintedWithoutItsLocationIsPrintedAgainWhenTheServerStarts(): void
+    {
+        $officer = $this->signIn(StaffRole::Finance);
+        $client = $this->client('owner@mosi.example');
+        $invoice = InvoiceFactory::createOne(['company' => $this->company, 'client' => $client, 'status' => InvoiceStatus::Pending, 'archived' => null, 'discount' => new Discount(), 'lines' => [new Line()->setDescription('Copyright fee')->setPrice(150_000)->setQty(1)]]);
+        $this->pay($officer, $client, $invoice);
+        $this->work();
+        $printed = $this->em->getRepository(IssuedDocument::class)->findOneBy(['kind' => DocumentKind::Licence]);
+        self::assertInstanceOf(IssuedDocument::class, $printed);
+        $before = $printed->getSha256();
+        $client->addAddress(new Address()->setStreet1('Manda Hill')->setCity('Lusaka')->setCompany($this->em->getReference(Company::class, $this->company->getId())));
+        $this->em->flush();
+
+        $application = new Application(self::$kernel);
+        $application->setAutoExit(false);
+        $command = new ApplicationTester($application);
+        self::assertSame(0, $command->run(['command' => 'zamcops:licences:catch-up']), $command->getDisplay());
+        self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
+        $this->work();
+
+        $this->em->refresh($printed);
+        self::assertSame($client->getName() . ' - Manda Hill, Lusaka', $printed->getFacts()['client']);
+        self::assertNotSame($before, $printed->getSha256());
+        self::assertCount(1, $this->em->getRepository(IssuedDocument::class)->findBy(['kind' => DocumentKind::Licence]));
+    }
+
     public function testMoneyTakenEarlierIsCaughtUpWhenTheServerStarts(): void
     {
         $officer = $this->signIn(StaffRole::Finance);
@@ -375,6 +403,7 @@ final class DirectInvoiceTest extends WebTestCase
                     $message instanceof SendToClient => (self::getContainer()->get(SendToClientHandler::class))($message),
                     $message instanceof IssueLicence => (self::getContainer()->get(IssueLicenceHandler::class))($message),
                     $message instanceof LicensePaidInvoice => (self::getContainer()->get(LicensePaidInvoiceHandler::class))($message),
+                    $message instanceof ReprintLicence => (self::getContainer()->get(ReprintLicenceHandler::class))($message),
                     $message instanceof ConfirmProvenPayment => (self::getContainer()->get(ConfirmProvenPaymentHandler::class))($message),
                     default => null,
                 };

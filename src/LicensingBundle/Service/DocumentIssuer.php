@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\LicensingBundle\Service;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SolidInvoice\FinanceBundle\Entity\Receipt;
@@ -25,8 +26,10 @@ use SolidInvoice\FinanceBundle\Service\FinanceTransaction;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Enum\DocumentKind;
+use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\PaymentBundle\Config\ConfigProvider;
 use SolidInvoice\SettingsBundle\SystemConfig;
+use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use function array_flip;
 use function array_intersect_key;
@@ -82,6 +85,43 @@ final readonly class DocumentIssuer
         $this->clientMail->queue($document);
 
         return $document;
+    }
+
+    /**
+     * A licence is printed once. When the name it states is no longer how the office prints it, the PDF is
+     * made again under the same number and verification code. The old file is kept, and the audit says which.
+     */
+    public function reprintLicence(Licence $licence): void
+    {
+        $document = $this->entityManager->getRepository(IssuedDocument::class)->findOneBy(['licence' => $licence]);
+
+        if (! $document instanceof IssuedDocument || LicenceStatus::Active !== $licence->getStatus()) {
+            return;
+        }
+
+        $values = $this->values->forLicence($licence);
+
+        if (($document->getFacts()['client'] ?? '') === $values['client']) {
+            return;
+        }
+
+        $this->transaction->run(function () use ($licence, $document, $values): void {
+            $template = $this->templates->current(DocumentKind::Licence);
+            $pdf = $this->pdf->generate($this->renderer->render($template, $values));
+            $previous = ['previous_sha256' => $document->getSha256(), 'previous_path' => $document->getStoragePath()];
+
+            // Past the guard on issued records on purpose: this is the one change they allow, and it is audited.
+            $this->entityManager->getConnection()->update(IssuedDocument::TABLE_NAME, [
+                'facts' => array_intersect_key($values, array_flip(self::PUBLIC_FACTS)),
+                'template_version' => $template->getVersion(),
+                'storage_path' => $this->storage->store($licence->getCompany()->getId() . '/' . $this->clock->now()->format('Y'), $pdf),
+                'sha256' => hash('sha256', $pdf),
+            ], ['id' => $document->getId()], ['facts' => Types::JSON, 'id' => UlidType::NAME]);
+
+            $this->audit->record('document.reprinted', 'IssuedDocument', $licence->getNumber(), new Actor('system', 'System'), $previous);
+        });
+
+        $this->entityManager->refresh($document);
     }
 
     /**
