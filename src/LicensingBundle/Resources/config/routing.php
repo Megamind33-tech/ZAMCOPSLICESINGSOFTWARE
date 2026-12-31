@@ -23,6 +23,7 @@ use SolidInvoice\LicensingBundle\Action\EditLicenceType;
 use SolidInvoice\LicensingBundle\Action\EditTemplate;
 use SolidInvoice\LicensingBundle\Action\EmailClient;
 use SolidInvoice\LicensingBundle\Action\IncomeReportPage;
+use SolidInvoice\LicensingBundle\Action\LicenseInvoice;
 use SolidInvoice\LicensingBundle\Action\ListChains;
 use SolidInvoice\LicensingBundle\Action\ListRecords;
 use SolidInvoice\LicensingBundle\Action\ManageStaff;
@@ -105,6 +106,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_invoice_new', '/licensing/invoices/new')
         ->controller(DirectInvoice::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_invoice_licence', '/licensing/invoices/{id}/licence')
+        ->controller(LicenseInvoice::class)
         ->methods([Request::METHOD_GET, Request::METHOD_POST]);
 
     $routingConfigurator

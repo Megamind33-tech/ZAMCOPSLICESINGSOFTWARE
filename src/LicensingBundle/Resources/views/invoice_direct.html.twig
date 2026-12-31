@@ -21,6 +21,7 @@
         <twig:Ui:Card>
             <p>{{ 'licence.direct.intro'|trans }}</p>
             <twig:DirectInvoiceForm :form="form" />
+            <p class="mt-3 mb-0"><a href="{{ path('_invoices_create', {client: app.request.query.get('client'), other: 1}) }}">{{ 'licence.direct.not_a_licence'|trans }}</a></p>
         </twig:Ui:Card>
     </div>
 </div>

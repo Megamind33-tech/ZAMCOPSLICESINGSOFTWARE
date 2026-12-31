@@ -62,7 +62,7 @@ final class UnusedFeaturesTest extends WebTestCase
 
     public function testNoPageOffersThem(): void
     {
-        foreach (['/dashboard', $this->clientPage, '/invoices/', '/invoices/create', '/settings', '/settings/custom-fields', '/settings/custom-fields/new', '/profile/notifications'] as $page) {
+        foreach (['/dashboard', $this->clientPage, '/invoices/', '/invoices/create?other=1', '/settings', '/settings/custom-fields', '/settings/custom-fields/new', '/profile/notifications'] as $page) {
             $crawler = $this->browser->request('GET', $page);
             self::assertResponseIsSuccessful($page);
 

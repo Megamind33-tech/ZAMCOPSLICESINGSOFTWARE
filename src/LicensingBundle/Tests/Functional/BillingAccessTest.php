@@ -114,14 +114,14 @@ final class BillingAccessTest extends WebTestCase
         }
 
         // Raising a new invoice is their job.
-        foreach (['/invoices/create', '/licensing/invoices/new'] as $page) {
+        foreach (['/invoices/create?other=1', '/licensing/invoices/new'] as $page) {
             $this->browser->request(Request::METHOD_GET, $page);
             self::assertResponseIsSuccessful($page);
         }
 
         $this->browser->loginUser($this->finance);
 
-        foreach (['/invoices/create', '/payments/create/' . $this->invoice->getUuid()] as $page) {
+        foreach (['/invoices/create?other=1', '/payments/create/' . $this->invoice->getUuid()] as $page) {
             $this->browser->request(Request::METHOD_GET, $page);
             self::assertResponseIsSuccessful($page);
         }

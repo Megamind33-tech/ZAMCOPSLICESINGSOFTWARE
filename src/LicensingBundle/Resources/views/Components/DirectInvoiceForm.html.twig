@@ -14,7 +14,7 @@
 
     <div class="d-flex justify-content-end gap-2 mt-4">
         <a href="{{ path('_licensing_applications') }}" class="btn btn-ghost">{{ 'action.cancel'|trans }}</a>
-        <button type="submit" class="btn btn-primary">{{ 'licence.application.submit'|trans }}</button>
+        <button type="submit" class="btn btn-primary">{{ (attaching ? 'licence.direct.add' : 'licence.application.submit')|trans }}</button>
     </div>
     {{ form_end(form) }}
 </div>

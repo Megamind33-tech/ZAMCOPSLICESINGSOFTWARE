@@ -25,10 +25,12 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Validator\Constraints as Assert;
 use function array_filter;
 use function array_values;
+use function count;
 use function is_array;
 use function is_string;
 
@@ -47,11 +49,17 @@ final class DirectInvoiceType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder
-            ->add('client', ClientAutocompleteType::class, [
+        $attach = true === $options['attach'];
+
+        // An invoice that already exists says who the client is and how much it is for.
+        if (! $attach) {
+            $builder->add('client', ClientAutocompleteType::class, [
                 'label' => 'label.client',
                 'constraints' => new Assert\NotNull(),
-            ])
+            ]);
+        }
+
+        $builder
             ->add('type', EntityType::class, [
                 'label' => 'licence.field.type',
                 'class' => LicenceType::class,
@@ -63,30 +71,47 @@ final class DirectInvoiceType extends AbstractType
                 'constraints' => new Assert\NotNull(),
             ]);
 
-        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
-            $this->ask($event->getForm(), null);
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) use ($attach): void {
+            // With one licence on offer there is nothing to choose.
+            $types = $this->types->findBy(['active' => true], null, 2);
+            $only = 1 === count($types) ? $types[0] : null;
+
+            if ($only instanceof LicenceType) {
+                $data = $event->getData();
+                $event->setData([...(is_array($data) ? $data : []), 'type' => $only]);
+            }
+
+            $this->ask($event->getForm(), $only, $attach);
         });
 
-        $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event): void {
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event) use ($attach): void {
             $id = is_array($event->getData()) ? ($event->getData()['type'] ?? null) : null;
-            $this->ask($event->getForm(), is_string($id) && Ulid::isValid($id) ? $this->types->find(Ulid::fromString($id)) : null);
+            $this->ask($event->getForm(), is_string($id) && Ulid::isValid($id) ? $this->types->find(Ulid::fromString($id)) : null, $attach);
         });
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefault('attach', false);
+        $resolver->setAllowedTypes('attach', 'bool');
     }
 
     /**
      * @param FormInterface<mixed> $form
      */
-    private function ask(FormInterface $form, ?LicenceType $type): void
+    private function ask(FormInterface $form, ?LicenceType $type, bool $attach): void
     {
         $form->remove('amount');
         $form->remove('answers');
 
-        // Shown in the currency of the chosen licence. That it is more than nothing is checked on saving.
-        $form->add('amount', MoneyType::class, [
-            'label' => 'licence.direct.amount',
-            'constraints' => new Assert\NotBlank(),
-            ...($type instanceof LicenceType ? ['currency' => new Currency($type->getCurrency())] : []),
-        ]);
+        if (! $attach) {
+            // Shown in the currency of the chosen licence. That it is more than nothing is checked on saving.
+            $form->add('amount', MoneyType::class, [
+                'label' => 'licence.direct.amount',
+                'constraints' => new Assert\NotBlank(),
+                ...($type instanceof LicenceType ? ['currency' => new Currency($type->getCurrency())] : []),
+            ]);
+        }
 
         if (! $type instanceof LicenceType) {
             return;

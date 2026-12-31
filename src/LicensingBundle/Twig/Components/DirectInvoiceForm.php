@@ -17,6 +17,7 @@ use SolidInvoice\LicensingBundle\Form\Type\DirectInvoiceType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -27,11 +28,15 @@ final class DirectInvoiceForm extends AbstractController
     use DefaultActionTrait;
     use ComponentWithFormTrait;
 
+    /** Adding a licence to an invoice that exists, which asks for neither the client nor the amount. */
+    #[LiveProp]
+    public bool $attaching = false;
+
     /**
      * @return FormInterface<mixed>
      */
     protected function instantiateForm(): FormInterface
     {
-        return $this->createForm(DirectInvoiceType::class);
+        return $this->createForm(DirectInvoiceType::class, null, ['attach' => $this->attaching]);
     }
 }

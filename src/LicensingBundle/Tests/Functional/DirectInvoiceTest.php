@@ -23,6 +23,7 @@ use SolidInvoice\ClientBundle\Test\Factory\ContactFactory;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Entity\Company;
 use SolidInvoice\CoreBundle\Entity\CompanyUser;
+use SolidInvoice\CoreBundle\Entity\Discount;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\FinanceBundle\Enum\VerificationMethod;
 use SolidInvoice\FinanceBundle\Service\Actor;
@@ -30,7 +31,9 @@ use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
 use SolidInvoice\FinanceBundle\Service\ReceiptIssuer;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\InvoiceBundle\Entity\Line;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
+use SolidInvoice\InvoiceBundle\Test\Factory\InvoiceFactory;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Entity\LicenceType;
@@ -118,6 +121,11 @@ final class DirectInvoiceTest extends WebTestCase
     public function testChoosingTheLicenceShowsWhatElseItNeeds(): void
     {
         $officer = $this->signIn(StaffRole::Finance);
+        // With a second licence on offer, neither is chosen for the officer.
+        $other = new LicenceType('B', 'Guest house', 'ZMW', BigInteger::of(50_000), BigInteger::of(0), 12, 'room', true);
+        $other->setCompany($this->em->getReference(Company::class, $this->company->getId()));
+        $this->em->persist($other);
+        $this->em->flush();
         // Rendering a form outside a request needs one with a session.
         $request = new Request();
         $request->setSession(new Session(new MockArraySessionStorage()));
@@ -167,15 +175,57 @@ final class DirectInvoiceTest extends WebTestCase
         self::assertInstanceOf(LicenceApplication::class, $application);
         $invoice = $application->getInvoice();
         self::assertInstanceOf(Invoice::class, $invoice);
-        $actor = new Actor($officer->getId()->toBase58(), 'Officer');
+        $this->pay($officer, $client, $invoice);
+        $this->work();
+
+        self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
+    }
+
+    public function testCreateInvoiceAsksWhichLicenceItIsFor(): void
+    {
+        $this->signIn(StaffRole::Assessor);
+        $client = $this->client(null);
+
+        $this->browser->request('GET', '/invoices/create/' . $client->getId());
+        self::assertResponseRedirects('/licensing/invoices/new?client=' . $client->getId());
+
+        // The only licence on offer is chosen already.
+        $page = $this->browser->followRedirect();
+        self::assertSame((string) $this->type->getId(), $page->filter('select[name="direct_invoice[type]"] option[selected]')->attr('value'));
+        self::assertCount(1, $page->filter('input[name="direct_invoice[answers][units]"]'));
+
+        $this->browser->click($page->selectLink('Not for a licence? Create an invoice for something else')->link());
+        self::assertResponseIsSuccessful();
+        self::assertRouteSame('_invoices_create');
+    }
+
+    public function testALicenceCanBeAddedToAPaidInvoiceThatHasNone(): void
+    {
+        $officer = $this->signIn(StaffRole::Finance);
+        $client = $this->client('owner@mosi.example');
+        $invoice = InvoiceFactory::createOne(['company' => $this->company, 'client' => $client, 'status' => InvoiceStatus::Pending, 'archived' => null, 'discount' => new Discount(), 'lines' => [new Line()->setDescription('Copyright fee')->setPrice(150_000)->setQty(1)]]);
+        $this->pay($officer, $client, $invoice);
+        $this->work();
+        self::assertSame([], $this->em->getRepository(Licence::class)->findAll());
+
+        $url = '/licensing/invoices/' . $invoice->getId()?->toBase58() . '/licence';
+        $token = $this->browser->request('GET', $url)->filter('input[name="direct_invoice[_token]"]')->attr('value');
+        $this->browser->request('POST', $url, ['direct_invoice' => ['type' => (string) $this->type->getId(), 'answers' => ['units' => '7'], '_token' => $token]]);
+        self::assertResponseRedirects();
+        $this->work();
+
+        self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
+        self::assertCount(1, $this->em->getRepository(Invoice::class)->findAll(), 'The client is not billed twice');
+    }
+
+    private function pay(User $officer, Client $client, Invoice $invoice): void
+    {
+        $actor = new Actor((string) $officer->getId()->toBase58(), 'Officer');
         $method = PaymentMethodFactory::createOne(['company' => $this->company, 'name' => 'Bank transfer', 'gatewayName' => 'bank_transfer', 'factoryName' => 'offline', 'internal' => true, 'enabled' => true]);
         $payment = PaymentFactory::createOne(['company' => $this->company, 'client' => $client, 'invoice' => $invoice, 'method' => $method, 'totalAmount' => 150_000, 'currencyCode' => 'ZMW', 'status' => PaymentStatus::Captured, 'completed' => new DateTimeImmutable()]);
         self::getContainer()->get(EventDispatcherInterface::class)->dispatch(new PaymentCompleteEvent($payment), PaymentEvents::PAYMENT_COMPLETE);
         self::getContainer()->get(PaymentVerifier::class)->verify($payment, VerificationMethod::BankStatement, 'STMT-1', $actor);
         self::getContainer()->get(ReceiptIssuer::class)->issue($payment, $actor);
-        $this->work();
-
-        self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
     }
 
     private function signIn(StaffRole $role): User

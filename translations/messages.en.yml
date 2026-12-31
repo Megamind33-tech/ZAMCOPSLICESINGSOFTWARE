@@ -1567,10 +1567,13 @@ licence:
         write: 'Edit text'
     details: 'Licence'
     direct:
+        add: 'Add a licence'
+        add_intro: 'Invoice %invoice% to %client%, for %total%, has no licence. Choose which licence it was for. No new invoice is raised. The licence is issued once the invoice is paid in full and the payment is confirmed.'
         amount: 'Amount to pay'
         fee: 'Licence fee as agreed'
-        intro: 'For a client you already have. Choose the client and the licence, type the amount, and the invoice goes to them. The receipt and licence follow payment.'
-        title: 'Invoice an existing client'
+        intro: 'Choose the client and the licence, type the amount, and the invoice goes to them. The receipt and licence follow payment.'
+        not_a_licence: 'Not for a licence? Create an invoice for something else'
+        title: 'Create a licence invoice'
     empty:
         applications:
             description: 'Record an application to start assessing it.'
@@ -1633,6 +1636,7 @@ licence:
         invalid_csrf: 'That page had expired. Please try again.'
         invoiced: 'Invoice created.'
         issued: 'Licence issued.'
+        licence_added: 'Licence added. It is issued once the invoice is paid in full and the payment is confirmed.'
         password_set: 'The new password is set. Give it to them privately.'
         payment_allocated: 'The payment was used for the invoice.'
         payment_confirmed: 'Payment confirmed and receipt issued.'
