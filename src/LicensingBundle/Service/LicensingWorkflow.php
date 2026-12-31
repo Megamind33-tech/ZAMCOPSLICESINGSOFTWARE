@@ -37,9 +37,13 @@ use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
 use SolidInvoice\LicensingBundle\Tariff\TariffCalculator;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use function array_filter;
 use function array_map;
 use function array_values;
 use function bin2hex;
+use function is_int;
+use function is_string;
 use function random_bytes;
 use function sprintf;
 use function trim;
@@ -67,6 +71,7 @@ final readonly class LicensingWorkflow
         private TariffCalculator $tariffs,
         private LicenceAutomation $automation,
         private Chains $chains,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -143,6 +148,51 @@ final readonly class LicensingWorkflow
             if (! $application->getInvoice() instanceof Invoice && ! $this->chains->payer($application->getClient()) instanceof Client) {
                 $this->invoice($application, $officer);
             }
+        });
+    }
+
+    /**
+     * For a client on the books: invoices the licence at the amount the officer states, with no application form and
+     * no tariff. A current licence of this type that the client holds here is renewed by it. From the payment on it
+     * is like any other: receipt, then licence.
+     *
+     * @param array<array-key, mixed> $details what the licence says besides, such as the number of rooms
+     */
+    public function billDirectly(Client $client, LicenceType $type, BigInteger $amount, array $details, Actor $officer): LicenceApplication
+    {
+        if (! $type->isActive()) {
+            throw LicensingException::because('This licence type is no longer offered.');
+        }
+
+        if ($client->getCurrency()->getCode() !== $type->getCurrency()) {
+            throw LicensingException::because(sprintf('This client is billed in %s, but the licence type is priced in %s.', $client->getCurrency()->getCode(), $type->getCurrency()));
+        }
+
+        if (! $amount->isPositive()) {
+            throw LicensingException::because('The amount must be more than nothing.');
+        }
+
+        $question = $type->getUnitsQuestion();
+        $units = null !== $question && is_int($details[$question] ?? null) ? $details[$question] : 1;
+        $answers = array_filter($details, static fn (mixed $answer): bool => is_int($answer) || is_string($answer));
+
+        return $this->transaction->run(function () use ($client, $type, $amount, $units, $answers, $officer): LicenceApplication {
+            $renews = $this->entityManager->getRepository(Licence::class)->findOneBy(['client' => $client, 'licenceType' => $type, 'status' => [LicenceStatus::Active, LicenceStatus::Expired]], ['validUntil' => 'DESC']);
+            $number = sprintf('ZAM-APP-%06d', $this->sequences->next('application'));
+            $application = new LicenceApplication($number, $client, $type, $units, $renews, $answers);
+            $this->entityManager->persist($application);
+            $this->entityManager->flush();
+            $this->audit->record('application.created_directly', 'LicenceApplication', $number, $officer, ['type' => $type->getCode(), 'fee' => (string) $amount]);
+            $this->submit($application, $officer);
+
+            $application->transition(ApplicationStatus::Assessed, [ApplicationStatus::Submitted]);
+            $lines = [['label' => $this->translator->trans('licence.direct.fee'), 'detail' => '', 'amount' => (string) $amount]];
+            $this->entityManager->persist(new Assessment($application, $officer->id, $officer->label, $units, true, 'Amount stated by the officer on a direct invoice.', $amount, BigInteger::zero(), $amount, $type->getCurrency(), $this->now(), $answers, $lines));
+            $this->entityManager->flush();
+
+            $this->bill($application, $officer);
+
+            return $application;
         });
     }
 

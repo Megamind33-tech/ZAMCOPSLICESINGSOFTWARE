@@ -17,6 +17,7 @@ use SolidInvoice\LicensingBundle\Action\AdvanceChain;
 use SolidInvoice\LicensingBundle\Action\AdvancePayment;
 use SolidInvoice\LicensingBundle\Action\ConfirmPayment;
 use SolidInvoice\LicensingBundle\Action\DecideReversal;
+use SolidInvoice\LicensingBundle\Action\DirectInvoice;
 use SolidInvoice\LicensingBundle\Action\DownloadDocument;
 use SolidInvoice\LicensingBundle\Action\EditLicenceType;
 use SolidInvoice\LicensingBundle\Action\EditTemplate;
@@ -99,6 +100,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_licensing_application_new', '/licensing/applications/new')
         ->controller(NewApplication::class)
+        ->methods([Request::METHOD_GET, Request::METHOD_POST]);
+
+    $routingConfigurator
+        ->add('_licensing_invoice_new', '/licensing/invoices/new')
+        ->controller(DirectInvoice::class)
         ->methods([Request::METHOD_GET, Request::METHOD_POST]);
 
     $routingConfigurator

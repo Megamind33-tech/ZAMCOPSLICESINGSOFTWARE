@@ -353,7 +353,7 @@ dashboard:
         add_client: 'Add Client'
         confirm_payments: 'Payments to confirm'
         create_invoice: 'New Invoice'
-        new_application: 'New application'
+        new_application: 'New client application'
         title: 'Quick Actions'
     activity:
         generated_from_recurring: 'generated automatically'
@@ -1332,7 +1332,7 @@ licence:
         choose_type: 'Choose a licence type'
         details: 'Application'
         estimate: 'Send estimate only'
-        new: 'New application'
+        new: 'New client application'
         submit: 'Create invoice and send'
     assessment:
         not_recommend: 'Do not recommend'
@@ -1566,6 +1566,11 @@ licence:
         use: 'Add this picture to the page'
         write: 'Edit text'
     details: 'Licence'
+    direct:
+        amount: 'Amount to pay'
+        fee: 'Licence fee as agreed'
+        intro: 'For a client you already have. Choose the client and the licence, type the amount, and the invoice goes to them. The receipt and licence follow payment.'
+        title: 'Invoice an existing client'
     empty:
         applications:
             description: 'Record an application to start assessing it.'
@@ -1698,6 +1703,7 @@ licence:
     menu:
         applications: 'Applications'
         chains: 'Chain stores'
+        direct_invoice: 'Invoice existing client'
         documents: 'Issued documents'
         income: 'Income report'
         licences: 'Licences'

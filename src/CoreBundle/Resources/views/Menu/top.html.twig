@@ -38,6 +38,12 @@
         {{ 'action.create'|trans }}
     </button>
     <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+        {% if is_granted('MANAGE_BILLING') %}
+        <a href="{{ path('_licensing_invoice_new') }}" class="dropdown-item">
+            {{ ux_icon('tabler:file-invoice', {width: 16, height: 16}) }}
+            {{ 'licence.menu.direct_invoice'|trans }}
+        </a>
+        {% endif %}
         <a href="{{ path('_licensing_application_new') }}" class="dropdown-item">
             {{ ux_icon('tabler:shield-check', {width: 16, height: 16}) }}
             {{ 'dashboard.create.application'|trans }}

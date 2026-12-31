@@ -14,6 +14,15 @@
         </twig:block>
 
         <div class="quick-actions-grid">
+            {% if is_granted('MANAGE_BILLING') %}
+            <a href="{{ path('_licensing_invoice_new') }}" class="quick-action-btn quick-action-btn--primary">
+                <span class="quick-action-icon">
+                    {{ ux_icon('tabler:file-invoice', {width: 24, height: 24}) }}
+                </span>
+                <span class="quick-action-label">{{ 'licence.menu.direct_invoice'|trans }}</span>
+            </a>
+            {% endif %}
+
             <a href="{{ path('_licensing_application_new') }}" class="quick-action-btn quick-action-btn--primary">
                 <span class="quick-action-icon">
                     {{ ux_icon('tabler:shield-check', {width: 24, height: 24}) }}

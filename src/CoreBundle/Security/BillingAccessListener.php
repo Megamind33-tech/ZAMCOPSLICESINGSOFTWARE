@@ -49,9 +49,10 @@ final readonly class BillingAccessListener
         '_action_invoice',
         '_action_recurring_invoice',
         '_clients_delete',
+        '_licensing_invoice_new',
     ];
 
-    private const array COMPONENTS = ['CreateInvoice', 'CreateRecurringInvoice'];
+    private const array COMPONENTS = ['CreateInvoice', 'CreateRecurringInvoice', 'DirectInvoiceForm'];
 
     public const array RESOURCES = [Invoice::class, Line::class, RecurringInvoice::class, RecurringInvoiceLine::class, Payment::class];
 

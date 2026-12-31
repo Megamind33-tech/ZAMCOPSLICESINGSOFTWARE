@@ -30,7 +30,10 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 use function array_combine;
+use function array_filter;
 use function array_map;
+use function array_values;
+use function in_array;
 use function is_array;
 use function is_string;
 
@@ -45,7 +48,11 @@ final class TariffAnswersType extends AbstractType
     {
         /** @var LicenceType $type */
         $type = $options['licence_type'];
-        $questions = $type->getQuestions();
+        /** @var list<string>|null $only */
+        $only = $options['only'];
+        $questions = null === $only
+            ? $type->getQuestions()
+            : array_values(array_filter($type->getQuestions(), static fn (Question $question): bool => in_array($question->key, $only, true)));
         $currency = new Currency($type->getCurrency());
 
         $build = static function (FormInterface $form, array $answers) use ($type, $questions, $currency): void {
@@ -88,7 +95,8 @@ final class TariffAnswersType extends AbstractType
         $resolver->setRequired('licence_type');
         $resolver->setAllowedTypes('licence_type', LicenceType::class);
         // Answers to questions that are no longer asked may still be posted.
-        $resolver->setDefaults(['allow_extra_fields' => true, 'label' => false]);
+        $resolver->setDefaults(['allow_extra_fields' => true, 'label' => false, 'only' => null]);
+        $resolver->setAllowedTypes('only', ['null', 'array']);
     }
 
     /**

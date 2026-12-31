@@ -77,7 +77,7 @@ final readonly class LicenceInvoicer
         $invoice->setClient($client);
         $invoice->setInvoiceDate(DateTimeImmutable::createFromInterface($this->clock->now()));
         $invoice->setDue(DateTimeImmutable::createFromInterface($this->clock->now())->modify('+30 days'));
-        $invoice->setTerms(1 === count($applications) ? sprintf('Licence application %s', $applications[0]) : sprintf('Licence fees of %d premises. Each of them gets its own licence once this invoice is paid in full.', count($applications)));
+        $invoice->setTerms(1 === count($applications) ? sprintf('Licence reference %s', $applications[0]) : sprintf('Licence fees of %d premises. Each of them gets its own licence once this invoice is paid in full.', count($applications)));
 
         foreach ($assessments as $assessment) {
             $this->charge($invoice, $assessment);
