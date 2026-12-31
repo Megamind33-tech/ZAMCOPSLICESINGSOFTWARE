@@ -1,0 +1,116 @@
+// The page where a client pays. Most come to it on a phone.
+
+.pay-page {
+    max-width: 29rem;
+}
+
+.pay-card {
+    border-radius: 1rem;
+    box-shadow: 0 0.75rem 2rem rgb(30 41 59 / 10%);
+    overflow: hidden;
+}
+
+.pay-summary {
+    background: linear-gradient(135deg, $brand-base, color.adjust($brand-base, $lightness: -12%));
+    color: #ffffff;
+    padding: 1.5rem;
+    text-align: center;
+
+    a {
+        color: inherit;
+        text-decoration: underline;
+    }
+}
+
+.pay-amount {
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.pay-body {
+    padding: 1.75rem 1.5rem;
+
+    .form-label {
+        font-weight: 600;
+    }
+}
+
+.pay-networks {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.pay-network {
+    cursor: pointer;
+    position: relative;
+
+    input {
+        opacity: 0;
+        position: absolute;
+    }
+
+    > span {
+        border: 2px solid var(--tblr-border-color);
+        border-radius: 0.75rem;
+        display: block;
+        height: 100%;
+        padding: 0.5rem;
+        text-align: center;
+    }
+
+    input:checked + span {
+        background: rgba($brand-base, 0.07);
+        border-color: $brand-base;
+    }
+
+    input:focus-visible + span {
+        outline: 3px solid rgba($brand-base, 0.45);
+        outline-offset: 2px;
+    }
+}
+
+.pay-network-logo {
+    align-items: center;
+    background: #ffffff;
+    border-radius: 0.5rem;
+    display: flex;
+    height: 3.25rem;
+    justify-content: center;
+    padding: 0.35rem;
+
+    img {
+        max-height: 100%;
+        max-width: 100%;
+    }
+}
+
+// The MTN mark is black and belongs on their yellow.
+
+.pay-network-mtn .pay-network-logo {
+    background: #ffcb05;
+}
+
+.pay-network-name {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-top: 0.4rem;
+}
+
+.pay-steps {
+    border-top: 1px solid var(--tblr-border-color);
+    color: var(--tblr-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    margin: 1.5rem 0 0;
+    padding: 1rem 0 0 1.1rem;
+}
+
+.pay-button {
+    font-size: 1.15rem;
+    font-weight: 700;
+    padding: 0.9rem;
+}

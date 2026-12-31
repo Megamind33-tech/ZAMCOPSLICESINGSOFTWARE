@@ -46,6 +46,7 @@ export interface Filling {
     blocks: Record<string, string>;
     images: Record<string, string>;
     logo: string;
+    signatures?: Record<string, string>;
     qr: string;
 }
 
@@ -64,22 +65,46 @@ const fill = (text: string, facts: Record<string, string>): string => text
     .map((line) => line.replace(/\{\{(\w+)}}/g, (_, name: string) => facts[name] ?? '').trimEnd())
     .join('\n');
 
-const picture = (src: string, opacity: number): string => `<img src="${escape(src)}" alt="" draggable="false" style="width:100%;height:100%;opacity:${opacity}">`;
+// Built as an element, so that an address can never be read as markup.
+const picture = (src: string, opacity: number): HTMLImageElement => {
+    const image = document.createElement('img');
+    image.src = src;
+    image.alt = '';
+    image.draggable = false;
+    Object.assign(image.style, { width: '100%', height: '100%', opacity: String(opacity) });
 
-const shape = (part: Part): string => {
+    return image;
+};
+
+// Built as elements too, so that no value of a part can be read as markup.
+const svg = (tag: string, attributes: Record<string, string | number>): SVGElement => {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) {
+        element.setAttribute(name, String(value));
+    }
+
+    return element;
+};
+
+const shape = (part: Part): SVGElement => {
     const line = '' === part.stroke ? 0 : Math.min(part.thickness ?? 0, part.w, part.h);
-    const look = `fill="${part.fill || 'none'}" stroke="${part.stroke || 'none'}" stroke-width="${line}" opacity="${part.opacity}"`;
+    const look = { fill: part.fill || 'none', stroke: part.stroke || 'none', 'stroke-width': line, opacity: part.opacity ?? 1 };
     const width = part.w - line;
     const height = part.h - line;
     const radius = Math.min(part.radius ?? 0, width / 2, height / 2);
 
-    const outline = (paint: string): string => 'ellipse' === part.shape
-        ? `<ellipse cx="${part.w / 2}" cy="${part.h / 2}" rx="${width / 2}" ry="${height / 2}" ${paint}/>`
-        : `<rect x="${line / 2}" y="${line / 2}" width="${width}" height="${height}" rx="${radius}" ry="${radius}" ${paint}/>`;
-    // One can click through a frame, and its thin line is easier to hit than it looks.
-    const grip = '' === part.fill ? outline('class="grip" fill="none" stroke="transparent" stroke-width="3"') : '';
+    const outline = (paint: Record<string, string | number>): SVGElement => 'ellipse' === part.shape
+        ? svg('ellipse', { cx: part.w / 2, cy: part.h / 2, rx: width / 2, ry: height / 2, ...paint })
+        : svg('rect', { x: line / 2, y: line / 2, width, height, rx: radius, ry: radius, ...paint });
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${part.w} ${part.h}" preserveAspectRatio="none">${outline(look)}${grip}</svg>`;
+    const root = svg('svg', { viewBox: `0 0 ${part.w} ${part.h}`, preserveAspectRatio: 'none' });
+    root.append(outline(look));
+    // One can click through a frame, and its thin line is easier to hit than it looks.
+    if ('' === part.fill) {
+        root.append(outline({ class: 'grip', fill: 'none', stroke: 'transparent', 'stroke-width': 3 }));
+    }
+
+    return root;
 };
 
 export const typeStyle = (part: Part): string => `font-family:${part.font};font-size:${part.size}pt;line-height:${part.leading};letter-spacing:${part.spacing}pt;color:${part.colour};text-align:${part.align};font-weight:${part.bold ? 'bold' : 'normal'};font-style:${part.italic ? 'italic' : 'normal'};`;
@@ -106,7 +131,16 @@ export const draw = (part: Part, filling: Filling): HTMLElement => {
         inside.innerHTML = (filling.blocks[part.block ?? ''] ?? '').replace(/#main/g, part.colour ?? '').replace(/#accent/g, part.accent ?? '');
     } else {
         inside.className = 'whole';
-        inside.innerHTML = 'shape' === part.type ? shape(part) : picture('qr' === part.type ? filling.qr : 'logo' === part.src ? filling.logo : filling.images[part.src ?? ''] ?? '', part.opacity ?? 1);
+        if ('shape' === part.type) {
+            inside.append(shape(part));
+        } else {
+            const src = 'qr' === part.type ? filling.qr : 'logo' === part.src ? filling.logo : filling.images[part.src ?? ''] ?? filling.signatures?.[part.src ?? ''] ?? '';
+            const image = picture(src, part.opacity ?? 1);
+            if ('signaturegm' === part.src || 'signaturepacra' === part.src) {
+                Object.assign(image.style, { objectFit: 'contain', objectPosition: 'bottom' });
+            }
+            inside.append(image);
+        }
     }
 
     return node;

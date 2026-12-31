@@ -315,7 +315,7 @@ final class ChainTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testOnlyFinanceInvoicesAChain(): void
+    public function testAnOfficerWithoutFinanceInvoicesAChain(): void
     {
         $this->pays(ChainBilling::Together);
         $officer = $this->person('Mary', StaffRole::Assessor);
@@ -323,7 +323,8 @@ final class ChainTest extends WebTestCase
         $this->em->flush();
         $this->browser->loginUser($officer);
         $this->browser->request('POST', '/licensing/chains/' . $this->chain->getId() . '/invoice');
-        self::assertResponseStatusCodeSame(403);
+        // Not refused: without a token it only goes back to the chain.
+        self::assertResponseRedirects();
         $this->browser->request('GET', '/licensing/chains');
         self::assertSelectorTextContains('.page-body', 'Kwacha Stores');
     }

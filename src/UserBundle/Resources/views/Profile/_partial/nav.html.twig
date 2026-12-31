@@ -33,13 +33,15 @@
                     <span class="icon">{{ 'profile.nav.notifications'|trans }}</span>
                 </a>
             </li>
-            <li class="nav-item">
-                <a href="{{ path('_api_keys_index') }}" class="nav-link{{ menuItem is defined and menuItem is same as('api') ? ' active'}}">
-                    {{ icon('user-secret') }}
+            {% if is_granted('STAFF_ADMINISTRATOR') %}
+                <li class="nav-item">
+                    <a href="{{ path('_api_keys_index') }}" class="nav-link{{ menuItem is defined and menuItem is same as('api') ? ' active'}}">
+                        {{ icon('user-secret') }}
 
-                    <span class="icon">{{ 'profile.nav.api_keys'|trans }}</span>
-                </a>
-            </li>
+                        <span class="icon">{{ 'profile.nav.api_keys'|trans }}</span>
+                    </a>
+                </li>
+            {% endif %}
         </ul>
     </div>
 </div>

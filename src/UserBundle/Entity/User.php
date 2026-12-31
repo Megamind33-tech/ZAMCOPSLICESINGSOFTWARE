@@ -111,7 +111,10 @@ class User extends \SolidWorx\Platform\PlatformBundle\Model\User implements Tria
         return new ArrayCollection($companies);
     }
 
-    public function addCompany(Company $company): static
+    /**
+     * @param list<StaffRole> $roles given to a new member; somebody who is a member already keeps theirs
+     */
+    public function addCompany(Company $company, array $roles = []): static
     {
         if ($this->membershipOf($company) instanceof CompanyUser) {
             return $this;
@@ -121,8 +124,10 @@ class User extends \SolidWorx\Platform\PlatformBundle\Model\User implements Tria
 
         // Someone has to be able to give out the roles, and at first there is only one person.
         if ($company->getMemberships()->isEmpty()) {
-            $membership->setStaffRoles([StaffRole::Administrator]);
+            $roles = [StaffRole::Administrator];
         }
+
+        $membership->setStaffRoles($roles);
 
         $this->memberships->add($membership);
         $company->getMemberships()->add($membership);

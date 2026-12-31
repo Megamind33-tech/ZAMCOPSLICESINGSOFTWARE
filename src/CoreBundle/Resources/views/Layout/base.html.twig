@@ -17,6 +17,12 @@
 {% block javascripts %}
     {{ parent() }}
     {{ encore_entry_script_tags('app') }}
+
+    {# Load a menu page as soon as it is pointed at or touched, so that it is ready by the click. Only the
+     # menu: its links are pages, whereas some links elsewhere do something when followed. #}
+    <script type="speculationrules">
+        {"prefetch": [{"where": {"and": [{"selector_matches": "aside.navbar-vertical a"}, {"href_matches": "/*"}, {"not": {"href_matches": "/logout*"}}]}, "eagerness": "moderate"}]}
+    </script>
 {% endblock javascripts %}
 
 {% block favicon %}

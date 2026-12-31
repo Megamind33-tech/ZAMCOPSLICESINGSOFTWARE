@@ -438,3 +438,88 @@ a.modern-link:hover {
     }
 </style>
 <![endif]-->
+
+/* The layout shared by every email */
+table.container.mail-card {
+    background: #ffffff;
+    border: 1px solid #e6e7e9;
+}
+
+td.mail-accent {
+    background: #b84600;
+    font-size: 6px;
+    line-height: 6px;
+    height: 6px;
+}
+
+td.mail-brand {
+    padding: 28px 32px 0 32px;
+}
+
+td.mail-brand img {
+    max-width: 200px;
+    max-height: 80px;
+    width: auto;
+    height: auto;
+    margin: 0;
+}
+
+p.mail-brand-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+}
+
+td.mail-title {
+    padding: 28px 32px 0 32px;
+}
+
+td.mail-title h2 {
+    color: #1e293b;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: left;
+    margin: 0;
+}
+
+td.mail-content {
+    padding: 16px 32px 24px 32px;
+}
+
+td.mail-footer {
+    padding: 20px 32px 24px 32px;
+    border-top: 1px solid #e6e7e9;
+    background: #f9fafb;
+}
+
+td.mail-footer p {
+    color: #626976;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+td.mail-footer p.mail-footer-name {
+    color: #1e293b;
+    font-weight: 700;
+}
+
+/* Text written with rows and columns lines up with the title */
+td.mail-content th.columns,
+td.mail-content td.columns,
+td.mail-footer th.columns,
+td.mail-footer td.columns {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+/* The shaded row keeps its text off the edge */
+td.mail-content table.row.info-row.highlight th.first {
+    padding-left: 14px !important;
+}
+
+td.mail-content table.row.info-row.highlight th.last {
+    padding-right: 14px !important;
+}

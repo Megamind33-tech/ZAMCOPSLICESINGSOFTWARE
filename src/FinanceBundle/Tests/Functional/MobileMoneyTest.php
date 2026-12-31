@@ -352,6 +352,68 @@ final class MobileMoneyTest extends WebTestCase
         self::assertSame([], $this->receipts());
     }
 
+    public function testCardsAreOfferedOnlyOnceThePublicKeyIsEntered(): void
+    {
+        $this->browser->request(Request::METHOD_GET, '/pay/' . $this->invoice->getUuid() . '?by=card');
+        self::assertSelectorNotExists('input[name="card_payment[email]"]');
+        self::assertSelectorTextNotContains('body', 'Card');
+    }
+
+    public function testACardPaymentCountsOnceLencoConfirmsIt(): void
+    {
+        $payment = $this->payByCard();
+
+        // Writing it down asks nobody for money.
+        self::assertSame([], $this->requests);
+        self::assertSame(PaymentStatus::Pending, $payment->getStatus());
+
+        $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        $page = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('https://pay.lenco.co/js/v1/inline.js', $page);
+        self::assertStringContainsString('pub-card-key', $page);
+        self::assertStringContainsString($payment->getReference() ?? '', $page);
+        self::assertStringContainsString('"amount":1500.5', $page);
+        self::assertStringNotContainsString(self::TOKEN, $page);
+
+        // Lenco has not heard of it: the client has not typed a card yet.
+        $this->lencoCode = 400;
+        $this->openStatus($payment);
+        self::assertSelectorTextContains('body', 'Waiting for the card payment');
+        self::assertSame(InvoiceStatus::Pending, $this->fresh($this->invoice)->getStatus());
+
+        $this->lencoCode = 200;
+        $this->lencoStatus = 'successful';
+        $this->lencoData = ['amount' => '1500.50'];
+        $this->openStatus($payment);
+        self::assertSame(PaymentStatus::Captured, $this->fresh($payment)->getStatus());
+        self::assertSame(InvoiceStatus::Paid, $this->fresh($this->invoice)->getStatus());
+        self::assertCount(1, $this->receipts());
+
+        // The window does not open a second time for the same payment.
+        $this->browser->request(Request::METHOD_GET, '/pay/card/' . $payment->getReference());
+        self::assertResponseRedirects('http://localhost/pay/status/' . $payment->getReference());
+    }
+
+    public function testACardWindowLeftOpenDoesNotBlockMobileMoney(): void
+    {
+        $card = $this->payByCard();
+
+        self::assertNotSame($card->getReference(), $this->pay()->getReference());
+    }
+
+    public function testACardAmountAlteredInTheBrowserIsNotCounted(): void
+    {
+        $payment = $this->payByCard();
+        $this->lencoStatus = 'successful';
+        $this->lencoData = ['amount' => '1.00'];
+        $this->openStatus($payment);
+
+        self::assertSame(PaymentStatus::Pending, $this->fresh($payment)->getStatus());
+        self::assertSame(InvoiceStatus::Pending, $this->fresh($this->invoice)->getStatus());
+        self::assertSame([], $this->receipts());
+    }
+
     public function testTheTokenIsNotReadableInTheDatabase(): void
     {
         $row = $this->em->getConnection()->fetchAssociative('SELECT * FROM payment_methods WHERE factory = ?', ['lenco']);
@@ -405,11 +467,27 @@ final class MobileMoneyTest extends WebTestCase
         return $invoice;
     }
 
+    private function payByCard(): Payment
+    {
+        $this->method->setConfig(['api_token' => self::TOKEN, 'public_key' => 'pub-card-key', 'sandbox' => false]);
+        $this->em->flush();
+
+        $this->browser->request(Request::METHOD_GET, '/pay/' . $this->invoice->getUuid() . '?by=card');
+        self::assertResponseIsSuccessful();
+        self::assertInputValueSame('card_payment[email]', 'owner@mosi.example');
+        $this->browser->submitForm('Continue to card details');
+        self::assertResponseRedirects();
+        $payment = $this->em->getRepository(Payment::class)->findOneBy(['reference' => basename((string) $this->browser->getResponse()->headers->get('Location'))]);
+        self::assertInstanceOf(Payment::class, $payment);
+
+        return $payment;
+    }
+
     private function submit(string $phone = '0977123456', string $amount = '1500.50'): void
     {
         $this->browser->request(Request::METHOD_GET, '/pay/' . $this->invoice->getUuid());
         self::assertResponseIsSuccessful();
-        $this->browser->submitForm('Pay now', ['mobile_money[network]' => 'airtel', 'mobile_money[phone]' => $phone, 'mobile_money[amount]' => $amount]);
+        $this->browser->submitForm('Pay online now', ['mobile_money[network]' => 'airtel', 'mobile_money[phone]' => $phone, 'mobile_money[amount]' => $amount]);
     }
 
     private function pay(string $phone = '0977123456', string $amount = '1500.50'): Payment

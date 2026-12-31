@@ -283,6 +283,16 @@ class Invoice extends BaseInvoice implements Stringable
     private ?DateTimeInterface $paidDate = null;
 
     /**
+     * When somebody who was not signed in last opened the payment link, and how often. Only written by
+     * {@see InvoiceRepository::recordPayLinkOpened()}, so that a visit changes nothing else.
+     */
+    #[ORM\Column(name: 'pay_link_opened', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?DateTimeImmutable $payLinkOpened = null;
+
+    #[ORM\Column(name: 'pay_link_opens', type: Types::INTEGER, options: ['default' => 0])]
+    private int $payLinkOpens = 0;
+
+    /**
      * @var Collection<int, Payment>
      */
     #[ORM\OneToMany(targetEntity: Payment::class, mappedBy: 'invoice', cascade: ['persist'], orphanRemoval: true)]
@@ -451,6 +461,16 @@ class Invoice extends BaseInvoice implements Stringable
         $this->syncDue();
 
         return $this;
+    }
+
+    public function getPayLinkOpened(): ?DateTimeImmutable
+    {
+        return $this->payLinkOpened;
+    }
+
+    public function getPayLinkOpens(): int
+    {
+        return $this->payLinkOpens;
     }
 
     public function getPaidDate(): ?DateTimeInterface

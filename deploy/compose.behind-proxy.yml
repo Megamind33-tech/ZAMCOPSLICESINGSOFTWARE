@@ -1,0 +1,9 @@
+# For a server where another web server (Apache, Nginx) already owns ports 80 and 443. It does the HTTPS and
+# passes this address on to ZAMCOPS, which then listens only on the server itself.
+# Switched on by COMPOSE_FILE in .env; contabo-setup.sh --behind-web-server writes that.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:${PROXY_PORT:-8200}:8080"
+    environment:
+      PORT: "8080"

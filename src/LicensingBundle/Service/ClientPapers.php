@@ -21,8 +21,12 @@ use SolidInvoice\ClientBundle\Repository\ClientRepository;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Enum\InvoiceStatus;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
+use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
+use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Message\SendToClient;
+use SolidInvoice\LicensingBundle\Model\Estimate;
 use SolidInvoice\LicensingBundle\Model\Statement;
+use SolidInvoice\LicensingBundle\Tariff\TariffCalculator;
 use Symfony\Component\Uid\Ulid;
 
 /**
@@ -34,19 +38,29 @@ final readonly class ClientPapers
         private EntityManagerInterface $entityManager,
         private ClientRepository $clients,
         private ClockInterface $clock,
+        private TariffCalculator $tariffs,
     ) {
     }
 
     /**
      * @param string $id for a statement, that of the client
      */
-    public function find(string $kind, string $id, ?string $from = null, ?string $until = null): Invoice | IssuedDocument | Statement | null
+    public function find(string $kind, string $id, ?string $from = null, ?string $until = null): Estimate | Invoice | IssuedDocument | Statement | null
     {
         if (! Ulid::isValid($id, Ulid::FORMAT_BASE_32 | Ulid::FORMAT_BASE_58)) {
             return null;
         }
 
         $ulid = Ulid::fromString($id);
+
+        if (SendToClient::ESTIMATE === $kind) {
+            $application = $this->entityManager->getRepository(LicenceApplication::class)->find($ulid);
+
+            // Once it is invoiced, the invoice says what is owed.
+            return $application instanceof LicenceApplication && ApplicationStatus::Submitted === $application->getStatus()
+                ? new Estimate($application, $this->tariffs->calculate($application->getLicenceType(), TariffCalculator::withChain($application->getClient(), $application->getLicenceType(), $application->getAnswers())), DateTimeImmutable::createFromInterface($this->clock->now()))
+                : null;
+        }
 
         if (SendToClient::STATEMENT === $kind) {
             $client = $this->clients->findIncludingArchived($ulid);

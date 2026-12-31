@@ -24,6 +24,7 @@ use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Repository\PaymentMethodRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Attribute\AsTwigFunction;
 use function array_any;
@@ -44,7 +45,18 @@ final readonly class LicenceProgress
         private PaymentVerificationRepository $verifications,
         private PaymentMethodRepository $paymentMethods,
         private UrlGeneratorInterface $router,
+        #[Autowire(env: 'bool:SOLIDINVOICE_SINGLE_OFFICE')]
+        private bool $singleOffice,
     ) {
+    }
+
+    /** Whether an invoice was raised without saying which licence it is for, and that can still be said. */
+    #[AsTwigFunction('licence_attachable')]
+    public function attachable(Invoice $invoice): bool
+    {
+        return $this->singleOffice
+            && in_array($invoice->getStatus(), [InvoiceStatus::Pending, InvoiceStatus::Overdue, InvoiceStatus::Paid], true)
+            && ! $this->entityManager->getRepository(LicenceApplication::class)->findOneBy(['invoice' => $invoice]) instanceof LicenceApplication;
     }
 
     /**

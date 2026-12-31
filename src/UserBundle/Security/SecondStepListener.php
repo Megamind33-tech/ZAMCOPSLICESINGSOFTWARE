@@ -20,20 +20,15 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use function in_array;
 
 /**
- * Sends staff who must use the second step, and have not set it up, to the page where they do.
+ * Where codes by email are not offered, keeps the platform's own setup page, which has them, out of reach.
  *
  * @see \SolidInvoice\LicensingBundle\Tests\Functional\SecondStepTest
  */
 final readonly class SecondStepListener
 {
     private const string SETUP = '_2fa_list';
-
-    private const array OPEN = [self::SETUP, '_logout', '_logout_main'];
-
-    private const string SETUP_COMPONENT = 'User:TwoFactorSettings';
 
     // The platform's own version of the setup page, which also offers codes by email.
     private const string PLATFORM_COMPONENT = 'Platform:Security:TwoFactor';
@@ -54,16 +49,15 @@ final readonly class SecondStepListener
             return;
         }
 
-        $route = $request->attributes->get('_route');
-        $component = $request->attributes->get('_live_component');
+        if ($this->secondStep->offersEmail()) {
+            return;
+        }
 
-        if (! $this->secondStep->offersEmail() && self::PLATFORM_COMPONENT === $component) {
+        if (self::PLATFORM_COMPONENT === $request->attributes->get('_live_component')) {
             throw new NotFoundHttpException('The second step is set up on another page.');
         }
 
-        $duplicate = ! $this->secondStep->offersEmail() && TwoFactorConfiguration::ROUTE_NAME === $route;
-
-        if ($duplicate || (! in_array($route, self::OPEN, true) && self::SETUP_COMPONENT !== $component && $this->secondStep->isMissing())) {
+        if (TwoFactorConfiguration::ROUTE_NAME === $request->attributes->get('_route')) {
             $event->setController(fn (): RedirectResponse => new RedirectResponse($this->urlGenerator->generate(self::SETUP)));
         }
     }

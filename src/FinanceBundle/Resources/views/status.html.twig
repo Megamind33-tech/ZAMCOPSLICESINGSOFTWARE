@@ -13,7 +13,8 @@
 {% extends '@SolidInvoiceFinance/layout.html.twig' %}
 
 {% block pay %}
-    <twig:Ui:Card title="{{ 'mobile_money.title'|trans }}">
+    {% set isCard = payment.details.channel|default('') == 'card' %}
+    <twig:Ui:Card title="{{ (isCard ? 'card_payment.title' : 'mobile_money.title')|trans }}">
         {% if payment.status.value == 'captured' %}
             <twig:Ui:Alert type="success" icon="tabler:circle-check" title="{{ 'mobile_money.received.title'|trans({'%amount%': payment.totalAmount|formatCurrency(payment.currencyCode)}) }}">
                 {{ (invoice ? 'mobile_money.received.text' : 'mobile_money.received.credit')|trans }}
@@ -23,6 +24,13 @@
                 <p>{{ ('mobile_money.next.' ~ next.step ~ (next.shops ? '_shops'))|trans({'%amount%': next.left|formatCurrency(invoice.currency)}) }}</p>
                 {% if next.step == 'pay' %}<p><a class="btn btn-primary w-100" href="{{ next.link }}">{{ 'mobile_money.next.pay_button'|trans }}</a></p>{% endif %}
             {% endif %}
+        {% elseif payment.status.value == 'pending' and isCard %}
+            <div class="text-center py-3" role="status">
+                <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+                <h2 class="h3">{{ 'card_payment.waiting.title'|trans }}</h2>
+                <p class="text-secondary mb-0">{{ 'card_payment.waiting.text'|trans }}</p>
+                {% if invoice %}<p class="mt-3 mb-0"><a href="{{ path('_mobile_money_pay', {uuid: invoice.uuid}) }}">{{ 'card_payment.other'|trans }}</a></p>{% endif %}
+            </div>
         {% elseif payment.status.value == 'pending' %}
             <div class="text-center py-3" role="status">
                 <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
@@ -34,7 +42,7 @@
             <twig:Ui:Alert type="info" icon="tabler:info-circle" title="{{ 'mobile_money.test_done.title'|trans }}">{{ 'mobile_money.test_done.text'|trans }}</twig:Ui:Alert>
         {% else %}
             <twig:Ui:Alert type="danger" icon="tabler:alert-triangle" title="{{ 'mobile_money.failed.title'|trans }}">
-                {{ payment.message ? 'mobile_money.failed.reason'|trans({'%reason%': payment.message}) : 'mobile_money.failed.text'|trans }}
+                {{ payment.message ? (isCard ? 'card_payment.failed' : 'mobile_money.failed.reason')|trans({'%reason%': payment.message}) : 'mobile_money.failed.text'|trans }}
             </twig:Ui:Alert>
         {% endif %}
 

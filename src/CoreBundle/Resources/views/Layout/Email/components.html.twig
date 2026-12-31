@@ -248,7 +248,7 @@
                             {{ 'notification.sent_for'|trans({'%company%': company_name()}, 'email') }}
                         </p>
                         <p style="font-size: 14px; color: #626976; margin: 8px 0 0 0; Margin: 8px 0 0 0;">
-                            <a href="{{ url('_profile_notifications') }}" target="_blank" style="color: #206bc4; text-decoration: none;">
+                            <a href="{{ url('_profile_notifications') }}" target="_blank" style="color: #b84600; text-decoration: none;">
                                 {{ 'notification.preferences'|trans({}, 'email') }}
                             </a>
                         </p>
@@ -277,7 +277,7 @@
         'success': 'background: #e7f7ea; color: #2fb344;',
         'warning': 'background: #fef0e6; color: #f76707;',
         'danger': 'background: #fbeaea; color: #d63939;',
-        'info': 'background: #e8f1fc; color: #206bc4;',
+        'info': 'background: #e8f1fc; color: #b84600;',
         'muted': 'background: #f4f6fa; color: #626976;'
     } %}
     {% set badge_style = badge_styles[style]|default(badge_styles.info) %}
@@ -302,7 +302,7 @@
  #}
 {% macro alert_box(content, style='info') %}
     {% set alert_styles = {
-        'info': 'background: #e8f1fc; border-left-color: #206bc4;',
+        'info': 'background: #f4f6fa; border-left-color: #b84600;',
         'success': 'background: #e7f7ea; border-left-color: #2fb344;',
         'warning': 'background: #fef0e6; border-left-color: #f76707;',
         'danger': 'background: #fbeaea; border-left-color: #d63939;'
@@ -356,9 +356,8 @@
 {% macro view_online_link(url, text='') %}
     {% if not text %}
         {% set url_attr = url|e('html_attr') %}
-        {% set url_text = url|e %}
-        {% set link_html = '<a rel="external" target="_blank" href="' ~ url_attr ~ '" style="color: #b84600; text-decoration: none;">' ~ url_text ~ '</a>' %}
-        {% set text = 'invoice.view.online'|trans({'%url%': link_html}, 'email') %}
+        {# The words are the link: a long web address means nothing to the person reading. #}
+        {% set text = '<a rel="external" target="_blank" href="' ~ url_attr ~ '" style="color: #b84600; text-decoration: none;">' ~ 'invoice.view.online'|trans([], 'email')|e ~ '</a>' %}
     {% endif %}
 
     <div style="text-align: center; padding: 12px 0;" class="text-center">

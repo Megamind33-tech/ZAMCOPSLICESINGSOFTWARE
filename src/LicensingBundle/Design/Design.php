@@ -68,6 +68,9 @@ use function substr;
  */
 final readonly class Design
 {
+    /** Pictures a design does not hold itself: the logo of the office, and the signatures in the settings */
+    private const array LIVE_PICTURES = ['logo', 'signaturegm', 'signaturepacra'];
+
     /** What the parts that are filled in for each document are called, per document. */
     public const array BLOCKS = [
         'receipt' => ['items', 'totals'],
@@ -245,7 +248,7 @@ final readonly class Design
                 'radius' => self::number($from, 'radius', 0, 0, 100),
                 'opacity' => self::number($from, 'opacity', 1, 0.05, 1),
             ],
-            'image' === $type && is_string($src) && ('logo' === $src || isset($images[$src])) => ['type' => 'image'] + $element + [
+            'image' === $type && is_string($src) && (in_array($src, self::LIVE_PICTURES, true) || isset($images[$src])) => ['type' => 'image'] + $element + [
                 'src' => $src,
                 'opacity' => self::number($from, 'opacity', 1, 0.05, 1),
             ],

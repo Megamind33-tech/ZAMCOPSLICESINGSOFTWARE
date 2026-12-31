@@ -487,7 +487,9 @@ Remember `db-tests.yml`: your migration runs on MySQL 5.7 through 9, MariaDB 10.
 - **Fresh install** (the install wizard and `solidinvoice:install`):
   `InstallBundle\Installer\Database\Migration` builds the schema from the ORM metadata, then
   stamps every migration as executed. It does **not** run the migration chain. A fresh
-  database has no data, so the data migrations have nothing to do.
+  database has no data, so the data migrations have nothing to do. The one exception: a
+  migration whose `postUp()` creates what the metadata cannot describe (the ledger triggers)
+  implements `CoreBundle\Doctrine\Migrations\RunsOnFreshInstall`, and the installer calls it.
 - **Upgrade** of an installed app: the real `doctrine:migrations:migrate`. The FrankenPHP
   binary runs it in the `lu.AppStartup` hook (`migrateOnStartup` in `frankenphp/app.go`),
   before Caddy or the messenger workers start, so nothing is served on a half-migrated

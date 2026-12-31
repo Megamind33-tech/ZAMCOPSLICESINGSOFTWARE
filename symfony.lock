@@ -19,9 +19,6 @@
     "async-aws/ses": {
         "version": "1.3.0"
     },
-    "authorizenet/authorizenet": {
-        "version": "1.9.9"
-    },
     "babdev/pagerfanta-bundle": {
         "version": "v4.4.0"
     },
@@ -133,9 +130,6 @@
     "gedmo/doctrine-extensions": {
         "version": "v2.4.41"
     },
-    "goetas-webservices/xsd2php-runtime": {
-        "version": "v0.2.12"
-    },
     "google/apiclient": {
         "version": "2.20",
         "recipe": {
@@ -150,15 +144,6 @@
     },
     "hamcrest/hamcrest-php": {
         "version": "v2.0.1"
-    },
-    "jms/metadata": {
-        "version": "2.3.0"
-    },
-    "jms/serializer": {
-        "version": "3.8.0"
-    },
-    "klarna/checkout": {
-        "version": "v2.0.0"
     },
     "knplabs/knp-menu": {
         "version": "2.6.0"
@@ -253,34 +238,13 @@
     "paragonie/random_compat": {
         "version": "v9.99.99"
     },
-    "payum/authorize-net-aim": {
-        "version": "1.6.0"
-    },
-    "payum/be2bill": {
-        "version": "1.6.0"
-    },
     "payum/core": {
         "version": "1.6.0"
     },
     "payum/iso4217": {
         "version": "1.0.1"
     },
-    "payum/klarna-checkout": {
-        "version": "1.6.0"
-    },
-    "payum/klarna-invoice": {
-        "version": "1.6.0"
-    },
     "payum/offline": {
-        "version": "1.6.0"
-    },
-    "payum/payex": {
-        "version": "1.6.0"
-    },
-    "payum/paypal-express-checkout-nvp": {
-        "version": "1.6.0"
-    },
-    "payum/paypal-pro-checkout-nvp": {
         "version": "1.6.0"
     },
     "payum/payum-bundle": {
@@ -294,9 +258,6 @@
         "files": [
             "config/packages/payum.yaml"
         ]
-    },
-    "payum/stripe": {
-        "version": "1.5.1"
     },
     "php-coveralls/php-coveralls": {
         "version": "v2.2.0"
@@ -350,9 +311,6 @@
             "phpunit.xml.dist",
             "tests/bootstrap.php"
         ]
-    },
-    "phpxmlrpc/phpxmlrpc": {
-        "version": "4.4.2"
     },
     "psr/cache": {
         "version": "1.0.1"
@@ -411,9 +369,6 @@
         "files": [
             "config/packages/stof_doctrine_extensions.yaml"
         ]
-    },
-    "stripe/stripe-php": {
-        "version": "v4.13.0"
     },
     "symfony/all-my-sms-notifier": {
         "version": "5.4",

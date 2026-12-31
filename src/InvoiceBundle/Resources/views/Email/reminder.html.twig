@@ -65,6 +65,8 @@
         </row>
     {% endapply %}
 
+    {{ include('@SolidInvoiceInvoice/Email/_pay_now.html.twig', {invoice: invoice}, with_context = false) }}
+
     {{ email.spacer('sm') }}
 
     {# Invoice details #}
@@ -100,6 +102,8 @@
             </columns>
         </row>
     {% endapply %}
+
+    {{ include('@SolidInvoiceInvoice/Email/_how_to_pay.html.twig', {invoice: invoice}, with_context = false) }}
 
     {{ email.spacer('sm') }}
 

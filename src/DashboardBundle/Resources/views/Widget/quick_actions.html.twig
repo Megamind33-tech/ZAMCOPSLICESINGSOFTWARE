@@ -14,6 +14,13 @@
         </twig:block>
 
         <div class="quick-actions-grid">
+            <a href="{{ path('_licensing_invoice_new') }}" class="quick-action-btn quick-action-btn--primary">
+                <span class="quick-action-icon">
+                    {{ ux_icon('tabler:file-invoice', {width: 24, height: 24}) }}
+                </span>
+                <span class="quick-action-label">{{ 'licence.menu.direct_invoice'|trans }}</span>
+            </a>
+
             <a href="{{ path('_licensing_application_new') }}" class="quick-action-btn quick-action-btn--primary">
                 <span class="quick-action-icon">
                     {{ ux_icon('tabler:shield-check', {width: 24, height: 24}) }}
@@ -35,14 +42,12 @@
                 <span class="quick-action-label">{{ 'dashboard.actions.add_client'|trans }}</span>
             </a>
 
-            {% if is_granted('MANAGE_BILLING') %}
             <a href="{{ path('_invoices_create') }}" class="quick-action-btn quick-action-btn--secondary">
                 <span class="quick-action-icon">
                     {{ ux_icon('tabler:file-plus', {width: 24, height: 24}) }}
                 </span>
                 <span class="quick-action-label">{{ 'dashboard.actions.create_invoice'|trans }}</span>
             </a>
-            {% endif %}
         </div>
     </twig:Ui:Card>
 </div>

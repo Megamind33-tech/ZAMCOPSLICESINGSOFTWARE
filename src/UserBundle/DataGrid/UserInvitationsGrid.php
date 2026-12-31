@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\UserBundle\DataGrid;
 
 use Override;
+use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\DataGridBundle\Attributes\AsDataGrid;
 use SolidInvoice\DataGridBundle\Grid;
 use SolidInvoice\DataGridBundle\GridBuilder\Action\Action;
@@ -25,10 +26,18 @@ use SolidInvoice\DataGridBundle\GridBuilder\Column\StringColumn;
 use SolidInvoice\UserBundle\Entity\UserInvitation;
 use SolidInvoice\UserBundle\Enum\InvitationStatus;
 use SolidInvoice\UserBundle\Repository\UserInvitationRepository;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use function array_map;
+use function implode;
 
 #[AsDataGrid(name: 'user_invitations', title: 'User Invitations')]
 final class UserInvitationsGrid extends Grid
 {
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
     public function entityFQCN(): string
     {
         return UserInvitation::class;
@@ -56,6 +65,13 @@ final class UserInvitationsGrid extends Grid
                 ->formatValue(static fn (mixed $value, UserInvitation $invitation): string => $invitation->isExpired()
                     ? InvitationStatus::Expired->value
                     : $invitation->getStatus()->value),
+            StringColumn::new('staffRoles')
+                ->label('users.grid.invitation.roles')
+                ->sortable(false)
+                ->formatValue(fn (mixed $value, UserInvitation $invitation): string => implode(', ', array_map(
+                    fn (StaffRole $role): string => $this->translator->trans('licence.role.' . $role->key()),
+                    $invitation->getStaffRoles(),
+                )) ?: '—'),
             StringColumn::new('invitedBy.email')
                 ->label('users.grid.invitation.invited_by'),
         ];

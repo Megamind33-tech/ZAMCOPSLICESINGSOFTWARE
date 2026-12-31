@@ -21,6 +21,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
+use SolidInvoice\CoreBundle\Doctrine\Migrations\RunsOnFreshInstall;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 
@@ -28,7 +29,7 @@ use Symfony\Bridge\Doctrine\Types\UlidType;
  * ZAMCOPS licensing workflow: licence types, applications, assessments, decisions, licences and
  * customisable document templates. Assessments and decisions are insert-only.
  */
-final class VersionZamcops1_2 extends AbstractMigration
+final class VersionZamcops1_2 extends AbstractMigration implements RunsOnFreshInstall
 {
     private const array IMMUTABLE = ['licensing_assessments', 'licensing_decisions'];
 

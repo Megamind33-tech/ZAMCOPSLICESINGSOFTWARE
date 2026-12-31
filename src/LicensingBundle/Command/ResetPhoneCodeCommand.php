@@ -68,7 +68,7 @@ final class ResetPhoneCodeCommand extends Command
             });
 
             if ($found) {
-                $this->io->success(sprintf('%s sets up a phone at the next sign-in.', $email));
+                $this->io->success(sprintf('%s signs in with the password alone now.', $email));
 
                 return self::SUCCESS;
             }

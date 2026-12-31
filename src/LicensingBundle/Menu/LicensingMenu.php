@@ -26,6 +26,7 @@ final class LicensingMenu
     {
         $section = $menu->addChild('licence.menu.main', ['extras' => ['icon' => 'shield-check']]);
 
+        $section->addChild('licence.menu.direct_invoice', ['route' => '_licensing_invoice_new', 'extras' => ['icon' => 'file-invoice']]);
         $section->addChild('licence.menu.applications', ['route' => '_licensing_applications', 'extras' => ['icon' => 'file-text']]);
         $section->addChild('licence.menu.licences', ['route' => '_licensing_licences', 'extras' => ['icon' => 'shield-check']]);
         $section->addChild('licence.menu.chains', ['route' => '_licensing_chains', 'extras' => ['icon' => 'building-store']]);

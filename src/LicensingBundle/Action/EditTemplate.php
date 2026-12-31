@@ -27,6 +27,7 @@ use SolidInvoice\LicensingBundle\Service\DocumentPdf;
 use SolidInvoice\LicensingBundle\Service\DocumentRenderer;
 use SolidInvoice\LicensingBundle\Service\DocumentTemplates;
 use SolidInvoice\LicensingBundle\Service\DocumentValues;
+use SolidInvoice\LicensingBundle\Service\Signatures;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,6 +49,7 @@ final class EditTemplate extends AbstractController
         private readonly DocumentTemplates $templates,
         private readonly DocumentRenderer $renderer,
         private readonly DocumentValues $values,
+        private readonly Signatures $signatures,
         private readonly DocumentPdf $pdf,
         private readonly CurrentActor $actor,
     ) {
@@ -106,6 +108,7 @@ final class EditTemplate extends AbstractController
                 // The same with the names of the facts in it, for when such a part is taken apart.
                 'apart' => $this->renderer->blocks($kind, array_map(static fn (string $name): string => '{{' . $name . '}}', array_combine($names, $names))),
                 'logo' => $this->renderer->logo($before),
+                'signatures' => (object) $this->signatures->pictures(),
                 'qr' => $this->renderer->qr($facts['verification_url']),
             ],
         ]);

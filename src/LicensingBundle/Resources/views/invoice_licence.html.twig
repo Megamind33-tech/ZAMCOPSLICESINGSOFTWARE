@@ -1,0 +1,27 @@
+{#
+ # This file is part of SolidInvoice package.
+ #
+ # (c) Pierre du Plessis <open-source@solidworx.co>
+ #
+ # This source file is subject to the MIT license that is bundled
+ # with this source code in the file LICENSE.
+ #}
+
+{% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
+
+{% block title %}{{ 'licence.direct.add'|trans }}{% endblock title %}
+
+{% block page_title %}
+    <h1 class="page-title">{{ 'licence.direct.add'|trans }}</h1>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <twig:Ui:Card>
+            <p>{{ 'licence.direct.add_intro'|trans({'%invoice%': invoice.invoiceId, '%client%': invoice.client.name, '%total%': invoice.total|formatCurrency(invoice.client.currency)}) }}</p>
+            <twig:DirectInvoiceForm :form="form" :attaching="true" />
+        </twig:Ui:Card>
+    </div>
+</div>
+{% endblock %}

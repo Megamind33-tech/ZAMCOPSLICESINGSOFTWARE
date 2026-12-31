@@ -148,7 +148,7 @@ $config = LoginExtension::defaultFormLoginConfig([
                 '/_components/SystemInstallation|' .
                 '/webhook/lemon_squeezy|' .
                 '/lenco/webhook$|' .
-                '/pay/(?:status/)?[A-Za-z0-9-]+$|' .
+                '/pay/(?:status/|card/)?[A-Za-z0-9-]+$|' .
                 '/view/(?:quote|invoice)/[A-Za-z0-9-]{36}(?:\.pdf)?|' .
                 '/(?:login|register)$|' .
                 '/oauth/connect|' .

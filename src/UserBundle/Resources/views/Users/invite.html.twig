@@ -58,6 +58,31 @@
                 </div>
             </section>
 
+            {% if form.staffRoles is defined %}
+                <section class="form-page-section" id="invitation-roles">
+                    <div class="section-header">
+                        <div class="section-icon">
+                            {{ ux_icon('tabler:shield-check', {width: 20, height: 20}) }}
+                        </div>
+                        <div class="section-header-text">
+                            <h2 class="section-title">{{ 'users.invite.roles.title'|trans }}</h2>
+                            <p class="section-description">{{ 'users.invite.roles.description'|trans }}</p>
+                        </div>
+                    </div>
+
+                    <div class="section-content">
+                        {{ form_row(form.staffRoles) }}
+
+                        <dl class="row mb-0">
+                            {% for role in form.staffRoles.vars.choices %}
+                                <dt class="col-sm-3">{{ role.label|trans }}</dt>
+                                <dd class="col-sm-9">{{ ('licence.role_help.' ~ role.data.key)|trans }}</dd>
+                            {% endfor %}
+                        </dl>
+                    </div>
+                </section>
+            {% endif %}
+
             {# Info Box #}
             <twig:Ui:Alert type="info" icon="tabler:info-circle">
                 {{ 'users.invite.info'|trans }}

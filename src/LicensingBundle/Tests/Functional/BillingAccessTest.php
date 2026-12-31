@@ -49,7 +49,7 @@ use function iterator_to_array;
 use function json_encode;
 
 /**
- * Only Finance changes invoices and payments, whichever way it is tried.
+ * Everybody on the staff raises invoices. Only Finance changes them and the payments, whichever way it is tried.
  */
 #[Group('functional')]
 final class BillingAccessTest extends WebTestCase
@@ -94,7 +94,7 @@ final class BillingAccessTest extends WebTestCase
     public function testThePagesThatChangeInvoicesAreForFinance(): void
     {
         $id = $this->invoice->getId()?->toBase58();
-        $pages = ['/invoices/create', '/invoices/edit/' . $id, '/invoices/clone/' . $id, '/invoices/action/cancel/' . $id, '/payments/create/' . $this->invoice->getUuid()];
+        $pages = ['/invoices/edit/' . $id, '/invoices/clone/' . $id, '/invoices/action/cancel/' . $id, '/payments/create/' . $this->invoice->getUuid()];
 
         $this->browser->loginUser($this->officer);
 
@@ -110,12 +110,18 @@ final class BillingAccessTest extends WebTestCase
         foreach (['/invoices/view/' . $id, '/invoices/', '/payments/', '/dashboard', '/clients/view/' . $this->client->getId()?->toBase58()] as $page) {
             $crawler = $this->browser->request(Request::METHOD_GET, $page);
             self::assertResponseIsSuccessful($page);
-            self::assertSame([], $crawler->filter('a[href*="/invoices/create"], a[href*="/invoices/edit"], a[href*="/invoices/clone"], a[href*="/invoices/action"], a[href*="/payments/create"], a[data-bs-target="#delete-client-modal"]')->extract(['href']), $page);
+            self::assertSame([], $crawler->filter('a[href*="/invoices/edit"], a[href*="/invoices/clone"], a[href*="/invoices/action"], a[href*="/payments/create"], a[data-bs-target="#delete-client-modal"]')->extract(['href']), $page);
+        }
+
+        // Raising a new invoice is their job.
+        foreach (['/invoices/create?other=1', '/licensing/invoices/new'] as $page) {
+            $this->browser->request(Request::METHOD_GET, $page);
+            self::assertResponseIsSuccessful($page);
         }
 
         $this->browser->loginUser($this->finance);
 
-        foreach (['/invoices/create', '/payments/create/' . $this->invoice->getUuid()] as $page) {
+        foreach (['/invoices/create?other=1', '/payments/create/' . $this->invoice->getUuid()] as $page) {
             $this->browser->request(Request::METHOD_GET, $page);
             self::assertResponseIsSuccessful($page);
         }

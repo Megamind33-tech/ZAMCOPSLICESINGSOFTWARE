@@ -1,5 +1,5 @@
 <html><body>
-<div id="in-a-real-scenario-it-would-already-have-one---provide-one-yourself-if-needed" data-controller="live" data-live-name-value="PaymentSettings" data-live-url-value="/_components/PaymentSettings" data-live-query-mapping-value="{&quot;method&quot;:{&quot;name&quot;:&quot;method&quot;}}" data-live-props-value="{&quot;method&quot;:&quot;payex-test&quot;,&quot;showDeleteConfirmation&quot;:false,&quot;formName&quot;:&quot;payment_methods&quot;,&quot;payment_methods&quot;:{&quot;name&quot;:&quot;Payex Test&quot;,&quot;enabled&quot;:&quot;1&quot;,&quot;internal&quot;:null,&quot;config&quot;:{&quot;account_number&quot;:&quot;12345&quot;,&quot;encryption_key&quot;:&quot;&quot;,&quot;sandbox&quot;:&quot;1&quot;},&quot;_token&quot;:&quot;&quot;},&quot;isValidated&quot;:false,&quot;validatedFields&quot;:[],&quot;@attributes&quot;:{&quot;id&quot;:&quot;in-a-real-scenario-it-would-already-have-one---provide-one-yourself-if-needed&quot;},&quot;@checksum&quot;:&quot;REPLACED_CHECKSUM&quot;}">
+<div id="in-a-real-scenario-it-would-already-have-one---provide-one-yourself-if-needed" data-controller="live" data-live-name-value="PaymentSettings" data-live-url-value="/_components/PaymentSettings" data-live-query-mapping-value="{&quot;method&quot;:{&quot;name&quot;:&quot;method&quot;}}" data-live-props-value="{&quot;method&quot;:&quot;lenco-test&quot;,&quot;showDeleteConfirmation&quot;:false,&quot;formName&quot;:&quot;payment_methods&quot;,&quot;payment_methods&quot;:{&quot;name&quot;:&quot;Lenco Test&quot;,&quot;enabled&quot;:&quot;1&quot;,&quot;internal&quot;:null,&quot;config&quot;:{&quot;api_token&quot;:&quot;&quot;,&quot;public_key&quot;:&quot;&quot;,&quot;sandbox&quot;:&quot;1&quot;},&quot;_token&quot;:&quot;&quot;},&quot;isValidated&quot;:false,&quot;validatedFields&quot;:[],&quot;@attributes&quot;:{&quot;id&quot;:&quot;in-a-real-scenario-it-would-already-have-one---provide-one-yourself-if-needed&quot;},&quot;@checksum&quot;:&quot;REPLACED_CHECKSUM&quot;}">
     
 
 
@@ -13,11 +13,11 @@
                             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <h3 class="card-title mb-1 d-flex align-items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" fill="currentColor" width="20" height="20" class="text-primary" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm0 2h18M7 15h.01M11 15h2"></path></svg>
-                        Payex Test
+                        <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" fill="currentColor" width="20" height="20" class="text-primary" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zm5-1h2m-1 13v.01"></path></svg>
+                        Lenco Test
                     </h3>
                     <p class="text-muted small mb-0">
-                        Legacy PayEx integration.
+                        Airtel, MTN and Zamtel mobile money.
                     </p>
                 </div>
                 <a href="/payments/methods" class="btn btn-ghost btn-icon" aria-label="Close">
@@ -27,7 +27,32 @@
                     </div>
         
                                             <div class="card-body">
-                    
+                                            <div class="payment-gateway-about">
+                
+
+
+<div class="alert alert-info" role="alert">
+    <div class="d-flex">
+                    <div class="alert-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" fill="currentColor" class="icon" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01"></path><path d="M11 12h1v4h1"></path></g></svg>
+            </div>
+                <div class="flex-fill">
+                            <h4 class="alert-title">About this gateway</h4>
+            
+            <div class="text-body-secondary">
+                                        <p class="mb-0">Your clients follow the payment link in their invoice, enter their phone number and approve the payment on the phone, with Airtel, MTN or Zamtel. The invoice is then marked as paid and the official receipt is sent by itself.</p>
+                                                                <p class="mt-2 mb-1">In your Lenco dashboard, under Lenco Pay, set this as the webhook address:</p>
+                        <code class="user-select-all">http://localhost/lenco/webhook</code><br>                                            <a href="https://lenco-api.readme.io/v2.0/reference/get-started" class="btn btn-sm btn-outline-primary mt-3" target="_blank" rel="noopener noreferrer">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6m-7 1l9-9m-5 0h5v5"></path></svg>
+                            How to get the API token
+                        </a>
+                                                </div>
+        </div>
+
+            </div>
+</div>
+            </div>
+        
         <form name="payment_methods" method="post" data-controller="solidworx--platform--loading" data-action="live#action:prevent" data-model="on(change)|*" data-live-action-param="save">
                         
 
@@ -39,7 +64,7 @@
                 <p class="text-muted small mb-3">How this payment method is identified inside ZAMCOPS.</p>
 
                 <div class="mb-3">    
-                                <label class="control-label required form-label required" for="payment_methods_name">Display name</label><input type="text" id="payment_methods_name" name="payment_methods[name]" data-required="required" maxlength="125" placeholder="e.g. Stripe - main account" aria-describedby="payment_methods_name_help" class="form-control" value="Payex Test"><div class="form-text text-muted mb-0" id="payment_methods_name_help">A label to help you recognise this method inside ZAMCOPS - only you see it, not your clients. For example "Stripe - main account".</div>
+                                <label class="control-label required form-label required" for="payment_methods_name">Display name</label><input type="text" id="payment_methods_name" name="payment_methods[name]" data-required="required" maxlength="125" placeholder="e.g. Stripe - main account" aria-describedby="payment_methods_name_help" class="form-control" value="Lenco Test"><div class="form-text text-muted mb-0" id="payment_methods_name_help">A label to help you recognise this method inside ZAMCOPS - only you see it, not your clients. For example "Stripe - main account".</div>
 </div>
                                                 <div class="form-switch-field">
             <div class="form-switch-wrapper"><div class="form-check form-switch">
@@ -68,16 +93,18 @@
 
                                         
                     <div id="payment_methods_config">
-<div class="mb-3">                
-                                <label class="control-label required form-label required" for="payment_methods_config_account_number">Account number</label><input type="text" id="payment_methods_config_account_number" name="payment_methods[config][account_number]" data-required="required" class="form-control" value="12345">
+<div class="mb-3">    
+            <label class="control-label form-label" for="payment_methods_config_api_token">API token</label><div class="toggle-password-container"><input type="password" id="payment_methods_config_api_token" name="payment_methods[config][api_token]" autocomplete="new-password" data-controller="symfony--ux-toggle-password--toggle-password" data-symfony--ux-toggle-password--toggle-password-hidden-label-value="Hide" data-symfony--ux-toggle-password--toggle-password-visible-label-value="Show" data-symfony--ux-toggle-password--toggle-password-hidden-icon-value="Default" data-symfony--ux-toggle-password--toggle-password-visible-icon-value="Default" data-symfony--ux-toggle-password--toggle-password-button-classes-value="[&quot;toggle-password-button&quot;]" aria-describedby="payment_methods_config_api_token_help" class="form-control"></div>
+<div class="form-text text-muted mb-0" id="payment_methods_config_api_token_help">The secret API token from the Lenco Pay section of your Lenco dashboard. It is stored encrypted. Once saved, leave this empty to keep it.</div>
 </div>
-<div class="mb-3">                
-                                <label class="control-label required form-label required" for="payment_methods_config_encryption_key">Encryption key</label><div class="toggle-password-container"><input type="password" id="payment_methods_config_encryption_key" name="payment_methods[config][encryption_key]" data-required="required" data-controller="symfony--ux-toggle-password--toggle-password" data-symfony--ux-toggle-password--toggle-password-hidden-label-value="Hide" data-symfony--ux-toggle-password--toggle-password-visible-label-value="Show" data-symfony--ux-toggle-password--toggle-password-hidden-icon-value="Default" data-symfony--ux-toggle-password--toggle-password-visible-icon-value="Default" data-symfony--ux-toggle-password--toggle-password-button-classes-value="[&quot;toggle-password-button&quot;]" class="form-control"></div>
+<div class="mb-3">    
+            <label class="control-label form-label" for="payment_methods_config_public_key">Public key</label><input type="text" id="payment_methods_config_public_key" name="payment_methods[config][public_key]" autocomplete="off" aria-describedby="payment_methods_config_public_key_help" class="form-control"><div class="form-text text-muted mb-0" id="payment_methods_config_public_key_help">Only for card payments. The public key from the same Lenco Pay section. Leave empty to offer no cards.</div>
 </div>                                <div class="form-switch-field">
             <div class="form-switch-wrapper"><div class="form-check form-switch">
-<input type="checkbox" id="payment_methods_config_sandbox" name="payment_methods[config][sandbox]" class="form-check-input" value="1" checked>
-        <label class="form-check-label checkbox-switch" for="payment_methods_config_sandbox">Sandbox</label>
+<input type="checkbox" id="payment_methods_config_sandbox" name="payment_methods[config][sandbox]" aria-describedby="payment_methods_config_sandbox_help" class="form-check-input" value="1" checked>
+        <label class="form-check-label checkbox-switch" for="payment_methods_config_sandbox">Test mode</label>
 </div></div>
+<div class="form-text text-muted mb-0" id="payment_methods_config_sandbox_help">For trying it out with a token of the Lenco test system. No money moves and invoices stay unpaid.</div>
 </div>
     </div>
                 </section>

@@ -21,6 +21,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
+use SolidInvoice\CoreBundle\Doctrine\Migrations\RunsOnFreshInstall;
 use SolidInvoice\CoreBundle\Doctrine\Type\BigIntegerType;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 
@@ -28,7 +29,7 @@ use Symfony\Bridge\Doctrine\Types\UlidType;
  * ZAMCOPS financial core: verification, allocations, receipts, reversals, sequences and an
  * append-only audit chain. The immutable tables also get database triggers.
  */
-final class VersionZamcops1_1 extends AbstractMigration
+final class VersionZamcops1_1 extends AbstractMigration implements RunsOnFreshInstall
 {
     private const array IMMUTABLE = [
         'finance_audit_events',

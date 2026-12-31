@@ -39,10 +39,12 @@
                         {% endif %}
                     </p>
                 </div>
-                <a href="{{ path('_notification_integration') }}" class="btn btn-primary">
-                    {{ ux_icon('tabler:plus', {width: 18, height: 18}) }}
-                    {{ 'notifications.manage_integrations'|trans }}
-                </a>
+                {% if is_granted('STAFF_ADMINISTRATOR') %}
+                    <a href="{{ path('_notification_integration') }}" class="btn btn-primary">
+                        {{ ux_icon('tabler:plus', {width: 18, height: 18}) }}
+                        {{ 'notifications.manage_integrations'|trans }}
+                    </a>
+                {% endif %}
             </div>
 
             {% if availableTransports|length > 0 %}

@@ -73,6 +73,11 @@ notification:
 payment:
     amount:
         greater_than_zero: 'This value should be greater than {{ compared_value }}.'
+    proof:
+        must_match: 'Check the proof against what you have entered, then tick this box.'
+        required: 'Attach the proof of payment before recording it.'
+        type: 'Attach a PDF or a photo (JPG, PNG or WebP).'
+        used: 'This same file is already the proof of another payment.'
 product:
     price:
         negative: 'The price cannot be negative.'

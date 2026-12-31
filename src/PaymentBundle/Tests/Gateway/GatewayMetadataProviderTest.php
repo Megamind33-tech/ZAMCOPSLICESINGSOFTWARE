@@ -29,27 +29,17 @@ final class GatewayMetadataProviderTest extends TestCase
 
     public function testRecommendedOnlineGatewayHasRichMetadata(): void
     {
-        $info = $this->provider->get('stripe_checkout');
+        $info = $this->provider->get('lenco');
 
-        self::assertSame('stripe_checkout', $info->name);
-        self::assertSame('tabler:brand-stripe', $info->icon);
+        self::assertSame('lenco', $info->name);
+        self::assertSame('tabler:device-mobile', $info->icon);
         self::assertSame(GatewayCategory::Online, $info->category);
         self::assertTrue($info->recommended);
         self::assertFalse($info->legacy);
         self::assertFalse($info->isAdvanced());
         self::assertTrue($info->hasGuidance());
         self::assertNotNull($info->overview);
-        self::assertNotNull($info->comparison);
-        self::assertSame('https://dashboard.stripe.com/apikeys', $info->setupUrl);
-    }
-
-    public function testSecondaryVariantIsMarkedAdvanced(): void
-    {
-        $info = $this->provider->get('stripe_js');
-
-        self::assertFalse($info->recommended);
-        self::assertTrue($info->isAdvanced());
-        self::assertSame(GatewayCategory::Online, $info->category);
+        self::assertNotNull($info->setupUrl);
     }
 
     public function testOfflineGatewayHasNoSetupUrlButHasOverview(): void
@@ -61,15 +51,6 @@ final class GatewayMetadataProviderTest extends TestCase
         self::assertNull($info->comparison);
         self::assertNotNull($info->overview);
         self::assertTrue($info->hasGuidance());
-        self::assertFalse($info->isAdvanced());
-    }
-
-    public function testLegacyGatewayIsFlaggedAndDeEmphasised(): void
-    {
-        $info = $this->provider->get('payex');
-
-        self::assertTrue($info->legacy);
-        self::assertFalse($info->recommended);
         self::assertFalse($info->isAdvanced());
     }
 
@@ -87,12 +68,12 @@ final class GatewayMetadataProviderTest extends TestCase
     public function testFindReturnsNullForUnknownGateway(): void
     {
         self::assertNull($this->provider->find('my-custom-wallet'));
-        self::assertInstanceOf(GatewayInfo::class, $this->provider->find('stripe_checkout'));
+        self::assertInstanceOf(GatewayInfo::class, $this->provider->find('lenco'));
     }
 
     public function testIconIsResolvedForKnownAndUnknownGateways(): void
     {
-        self::assertSame('tabler:brand-paypal', $this->provider->icon('paypal_express_checkout'));
+        self::assertSame('tabler:device-mobile', $this->provider->icon('lenco'));
         self::assertSame('tabler:wallet', $this->provider->icon('offline'));
         self::assertSame('tabler:credit-card', $this->provider->icon('something-else'));
     }

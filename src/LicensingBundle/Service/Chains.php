@@ -35,6 +35,7 @@ use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Enum\LicenceStatus;
 use SolidInvoice\LicensingBundle\Exception\LicensingException;
+use SolidInvoice\LicensingBundle\Model\Estimate;
 use SolidInvoice\LicensingBundle\Model\Statement;
 use Symfony\Component\Uid\Ulid;
 use Twig\Attribute\AsTwigFunction;
@@ -89,7 +90,7 @@ final readonly class Chains
      *
      * @return list<Client>
      */
-    public function readers(Invoice | IssuedDocument | Statement $subject): array
+    public function readers(Estimate | Invoice | IssuedDocument | Statement $subject): array
     {
         $readers = [];
         $payer = $subject instanceof IssuedDocument ? $subject->getLicence()?->getApplication()->getInvoice() : null;

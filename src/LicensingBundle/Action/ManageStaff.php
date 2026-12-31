@@ -17,7 +17,6 @@ use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
 use SolidInvoice\LicensingBundle\Service\StaffRoles;
-use SolidInvoice\UserBundle\Security\SecondStep;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,11 +42,13 @@ final class ManageStaff extends AbstractController
     public function __invoke(Request $request, ?string $id = null): Response
     {
         if (null === $id) {
-            return $this->render('@SolidInvoiceLicensing/staff.html.twig', ['members' => $this->staff->members(), 'roles' => StaffRole::cases(), 'phoneRoles' => SecondStep::REQUIRED_FOR]);
+            return $this->render('@SolidInvoiceLicensing/staff.html.twig', ['members' => $this->staff->members(), 'roles' => StaffRole::cases()]);
         }
 
         if (! $this->isCsrfTokenValid('staff_roles', $request->request->getString('_token'))) {
             $this->addFlash('error', 'licence.flash.invalid_csrf');
+        } elseif ($request->request->has('new_password')) {
+            $this->attempt(fn () => $this->staff->setPassword($id, $request->request->getString('new_password'), $this->actor->get()), 'licence.flash.password_set');
         } elseif ($request->request->has('reset_phone')) {
             $this->attempt(fn () => $this->staff->resetSecondStep($id, $this->actor->get()), 'licence.flash.phone_code_reset');
         } else {

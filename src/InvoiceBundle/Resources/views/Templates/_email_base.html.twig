@@ -84,6 +84,8 @@
         {% endapply %}
     {% endblock %}
 
+    {{ include('@SolidInvoiceInvoice/Email/_pay_now.html.twig', {invoice: invoice}, with_context = false) }}
+
     {{ email.spacer('sm') }}
 
     {{ email.info_row('invoice.number'|trans({}, 'email'), invoice.invoiceId) }}
@@ -149,21 +151,7 @@
         {% endapply %}
     {% endif %}
 
-    {% if payments_configured(false) %}
-        {{ email.divider('lg') }}
-        {{ email.button('invoice.pay_now'|trans([], 'email'), url('_payments_create', {'uuid': invoice.uuid}), 'primary', 'large') }}
-    {% endif %}
-    {%- set bank = bank_details() -%}
-    {%- if bank and invoice.status.value not in ['paid', 'cancelled'] %}
-        {{ email.divider('md') }}
-        {{ email.info_row('bank_transfer.title'|trans, '', true) }}
-        {% for label, value in bank %}
-            {{ email.spacer('xs') }}
-            {{ email.info_row(label|trans, value) }}
-        {% endfor %}
-        {{ email.spacer('xs') }}
-        {{ email.info_row('bank_transfer.reference'|trans, invoice.invoiceId, true) }}
-    {%- endif %}
+    {{ include('@SolidInvoiceInvoice/Email/_how_to_pay.html.twig', {invoice: invoice}, with_context = false) }}
 
     {% block signoff %}{% endblock %}
 

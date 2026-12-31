@@ -59,6 +59,14 @@ final class TwoFactorSettingsTest extends LiveComponentTest
         );
     }
 
+    public function testPressingEnterInTheCodeFieldEnablesTOTP(): void
+    {
+        $form = $this->component->render()->crawler()->filter('form.verification-form');
+
+        self::assertSame('live#action:prevent', $form->attr('data-action'));
+        self::assertSame('enableTOTPAuth', $form->attr('data-live-action-param'));
+    }
+
     public function testRenderComponentWithEmailAuthEnabled(): void
     {
         $user = $this->getUser();

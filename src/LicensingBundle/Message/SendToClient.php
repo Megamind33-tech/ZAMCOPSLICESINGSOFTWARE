@@ -16,7 +16,7 @@ namespace SolidInvoice\LicensingBundle\Message;
 use Symfony\Component\Uid\Ulid;
 
 /**
- * Email an invoice, an issued document or a statement to its client. Queued in the same transaction that creates
+ * Email an invoice, an estimate, an issued document or a statement to its client. Queued in the same transaction that creates
  * the thing to send, so nothing is sent that was not saved, and a mail server that is down for a
  * moment holds nobody up.
  */
@@ -28,6 +28,9 @@ final readonly class SendToClient
 
     /** Its id is that of the client. */
     public const string STATEMENT = 'statement';
+
+    /** Its id is that of the application. */
+    public const string ESTIMATE = 'estimate';
 
     /**
      * @param self::* $kind

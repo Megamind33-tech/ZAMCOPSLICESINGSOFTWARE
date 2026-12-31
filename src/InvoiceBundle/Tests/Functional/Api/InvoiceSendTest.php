@@ -34,9 +34,13 @@ use SolidWorx\Platform\PlatformBundle\Model\UserInterface;
 use SolidWorx\Platform\PlatformBundle\Security\EmailVerification\EmailVerificationGateInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Uid\Ulid;
 use Symfony\Contracts\HttpClient\ResponseInterface;
+use function array_filter;
 use function array_map;
+use function array_values;
 use function range;
 use function sprintf;
 
@@ -84,7 +88,7 @@ final class InvoiceSendTest extends ApiTestCase
         self::assertSame([$contact->getEmail()], $this->addresses($email->getTo()));
         self::assertSame([$this->user->getEmail()], $this->addresses($email->getReplyTo()));
         self::assertSame([], $this->addresses($email->getBcc()));
-        self::assertCount(1, $email->getAttachments());
+        self::assertCount(1, $this->attachedFiles($email));
 
         self::assertCount(1, $this->events);
         self::assertSame(SendChannel::Email, $this->events[0]->channel);
@@ -117,7 +121,7 @@ final class InvoiceSendTest extends ApiTestCase
         self::assertSame(['accounts@example.com'], $this->addresses($email->getCc()));
         self::assertSame([$this->user->getEmail()], $this->addresses($email->getBcc()));
         self::assertSame('Your invoice', $email->getSubject());
-        self::assertSame([], $email->getAttachments());
+        self::assertSame([], $this->attachedFiles($email));
         self::assertStringContainsString('&lt;b&gt;Thanks&lt;/b&gt; for having us<br>', (string) $email->getHtmlBody());
         self::assertStringNotContainsString('<b>Thanks</b>', (string) $email->getHtmlBody());
     }
@@ -370,6 +374,16 @@ final class InvoiceSendTest extends ApiTestCase
         $gate->method('reason')->willReturn('Please verify your email address.');
 
         self::getContainer()->set(EmailVerificationGateInterface::class, $gate);
+    }
+
+    /**
+     * The files the recipient sees as attached: the logo shown in the body is not one.
+     *
+     * @return list<DataPart>
+     */
+    private function attachedFiles(Email $email): array
+    {
+        return array_values(array_filter($email->getAttachments(), static fn (DataPart $part): bool => 'inline' !== $part->getDisposition()));
     }
 
     /**

@@ -13,17 +13,6 @@
 }) }}>
     <div class="form-page-sections">
 
-        {% if second_step.required %}
-            {% if app.user.isTotpAuthenticationEnabled %}
-                <div class="alert alert-success d-flex flex-wrap align-items-center gap-3" role="status">
-                    <span>{{ 'security.two_factor.settings.required.done'|trans }}</span>
-                    <a href="{{ path('_dashboard') }}" class="btn btn-primary ms-sm-auto">{{ 'security.two_factor.settings.required.continue'|trans }}</a>
-                </div>
-            {% else %}
-                <div class="alert alert-warning" role="alert">{{ 'security.two_factor.settings.required.missing'|trans }}</div>
-            {% endif %}
-        {% endif %}
-
         {% if second_step.offersEmail %}
         {# ============================================ #}
         {# Section 1: Email Authentication             #}
@@ -243,7 +232,8 @@
 
                     {# Verification Form #}
                     <div class="verification-form-container">
-                        {{ form_start(form, {attr: {class: 'verification-form'}}) }}
+                        {# Without this, pressing Enter in the code field reloads the page and saves nothing #}
+                        {{ form_start(form, {attr: {class: 'verification-form', 'data-action': 'live#action:prevent', 'data-live-action-param': 'enableTOTPAuth'}}) }}
                             <div class="mb-4">
                                 <label for="{{ form.code.vars.id }}" class="form-label">
                                     {{ 'security.two_factor.settings.modal.enter_code'|trans }}

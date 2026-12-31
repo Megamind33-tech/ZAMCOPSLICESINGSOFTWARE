@@ -18,6 +18,10 @@ email:
         message: 'Please confirm your email address by clicking the button below. This helps us ensure the security of your account.'
         security: "If you didn't create an account, you can safely ignore this email."
         title: 'Please confirm your email address'
+estimate:
+    amount: 'Estimated licence fee'
+    intro: 'Dear %client%, your ZAMCOPS estimate for a %type% licence is attached to this email.'
+    subject: 'Your ZAMCOPS estimate, %number%'
 export:
     ready:
         subject: 'Your data export is ready'
@@ -28,7 +32,7 @@ invitation:
     email: 'Your Email'
     info: "If you weren't expecting this invitation, you can safely ignore this email."
     instructions: 'Click the button below to set your password and join the team.'
-    message: 'You have been invited to join %company% on ZAMCOPS.'
+    message: 'You have been invited to join the %company% team.'
     reminder:
         expires: Expires
         info: 'If you no longer wish to join, you can safely ignore this email and the invitation will expire automatically.'
@@ -136,7 +140,7 @@ invoice:
     title: 'Invoice %id%'
     total: Total
     view:
-        online: 'View this online at %url%'
+        online: 'View this online'
     withholding: Withholding
 issued_document:
     amount: 'Amount'

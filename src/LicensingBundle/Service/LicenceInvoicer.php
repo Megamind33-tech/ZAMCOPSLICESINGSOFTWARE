@@ -26,6 +26,7 @@ use SolidInvoice\InvoiceBundle\Entity\Line;
 use SolidInvoice\InvoiceBundle\Manager\InvoiceManager;
 use SolidInvoice\InvoiceBundle\Model\Graph;
 use SolidInvoice\LicensingBundle\Entity\Assessment;
+use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\MoneyBundle\Formatter\MoneyFormatterInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 use function array_map;
@@ -48,6 +49,7 @@ final readonly class LicenceInvoicer
         private MoneyFormatterInterface $moneyFormatter,
         private ClientMail $clientMail,
         private EntityManagerInterface $entityManager,
+        private LicencePeriod $period,
     ) {
     }
 
@@ -75,7 +77,7 @@ final readonly class LicenceInvoicer
         $invoice->setClient($client);
         $invoice->setInvoiceDate(DateTimeImmutable::createFromInterface($this->clock->now()));
         $invoice->setDue(DateTimeImmutable::createFromInterface($this->clock->now())->modify('+30 days'));
-        $invoice->setTerms(1 === count($applications) ? sprintf('Licence application %s', $applications[0]) : sprintf('Licence fees of %d premises. Each of them gets its own licence once this invoice is paid in full.', count($applications)));
+        $invoice->setTerms(1 === count($applications) ? sprintf('Licence reference %s', $applications[0]) : sprintf('Licence fees of %d premises. Each of them gets its own licence once this invoice is paid in full.', count($applications)));
 
         foreach ($assessments as $assessment) {
             $this->charge($invoice, $assessment);
@@ -97,6 +99,7 @@ final readonly class LicenceInvoicer
             }
         }
 
+        $this->period->writeOn($invoice, ...array_map(static fn (Assessment $assessment): LicenceApplication => $assessment->getApplication(), $assessments));
         $this->entityManager->flush();
         $this->clientMail->queue($invoice);
 

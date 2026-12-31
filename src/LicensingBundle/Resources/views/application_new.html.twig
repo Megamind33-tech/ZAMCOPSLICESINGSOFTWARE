@@ -26,6 +26,7 @@
                 :form="form"
                 :type="renews ? renews.licenceType : null"
                 cancel="{{ renews ? path('_licensing_licence_view', {id: renews.id}) : path('_licensing_applications') }}"
+                estimate="{{ 'licence.application.estimate'|trans }}"
                 submit="{{ (renews ? 'licence.renew.submit' : 'licence.application.submit')|trans }}"
             />
         </twig:Ui:Card>

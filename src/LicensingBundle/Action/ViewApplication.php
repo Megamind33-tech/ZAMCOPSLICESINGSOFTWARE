@@ -27,7 +27,9 @@ use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Enum\ApplicationStatus;
 use SolidInvoice\LicensingBundle\Form\Type\AssessmentType;
 use SolidInvoice\LicensingBundle\Form\Type\DecisionType;
+use SolidInvoice\LicensingBundle\Message\SendToClient;
 use SolidInvoice\LicensingBundle\Repository\LicenceApplicationRepository;
+use SolidInvoice\LicensingBundle\Service\ClientPapers;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
 use SolidInvoice\LicensingBundle\Service\LicensingWorkflow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,6 +51,7 @@ final class ViewApplication extends AbstractController
         private readonly ClientRepository $clients,
         private readonly LicenceApplicationRepository $applications,
         private readonly CurrentActor $actor,
+        private readonly ClientPapers $papers,
     ) {
     }
 
@@ -79,6 +82,7 @@ final class ViewApplication extends AbstractController
 
         return $this->render('@SolidInvoiceLicensing/application_view.html.twig', [
             'application' => $application,
+            'estimate' => ApplicationStatus::Submitted === $application->getStatus() ? $this->papers->find(SendToClient::ESTIMATE, (string) $application->getId()) : null,
             'invoice' => $invoice,
             'hidden' => ! $invoice instanceof Invoice && $application->getInvoice() instanceof Invoice,
             'assessment' => $assessment,

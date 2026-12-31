@@ -62,6 +62,8 @@ final class SystemConfigTest extends KernelTestCase
             'invoice/reminder/pre_due_days' => '3',
             'invoice/reminder/pre_due_enabled' => '1',
             'invoice/watermark' => '1',
+            'licensing/signatures/general_manager' => null,
+            'licensing/signatures/pacra_copyright_administrator' => null,
             'payment/receipt/auto_send' => '1',
             'quote/bcc_address' => null,
             'quote/email_subject' => 'New Quotation - #{id}',

@@ -25,10 +25,12 @@ use SolidInvoice\ClientBundle\Entity\Contact;
 use SolidInvoice\ClientBundle\Entity\Credit;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\FinanceBundle\Entity\PaymentAllocation;
+use SolidInvoice\FinanceBundle\Entity\PaymentProof;
 use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
 use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\FinanceBundle\Entity\Reversal;
 use SolidInvoice\FinanceBundle\Entity\ReversalRequest;
+use SolidInvoice\FinanceBundle\Entity\ServiceCharge;
 use SolidInvoice\FinanceBundle\Enum\ReversalRequestStatus;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Entity\InvoiceReminder;
@@ -81,6 +83,8 @@ final class OwnClientsFilter extends SQLFilter
         Receipt::class => ['payment'],
         Reversal::class => ['payment'],
         ReversalRequest::class => ['payment'],
+        ServiceCharge::class => ['payment'],
+        PaymentProof::class => ['payment'],
         LicenceApplication::class => ['client'],
         Assessment::class => ['application'],
         Decision::class => ['application'],

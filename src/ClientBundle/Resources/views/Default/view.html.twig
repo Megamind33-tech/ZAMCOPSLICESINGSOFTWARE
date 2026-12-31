@@ -69,12 +69,10 @@
                     {{ ux_icon('tabler:file-text', {width: 18, height: 18}) }}
                     {{ 'licence.statement.title'|trans }}
                 </a>
-                {% if is_granted('MANAGE_BILLING') %}
                 <a href="{{ path('_invoices_create', {'client': client.id}) }}" class="btn btn-primary">
                     {{ ux_icon('tabler:file-invoice', {width: 18, height: 18}) }}
                     {{ 'client.view.actions.create_invoice'|trans }}
                 </a>
-                {% endif %}
                 <div class="dropdown">
                     <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'client.view.more_actions'|trans }}">
                         {{ ux_icon('tabler:dots-vertical', {width: 18, height: 18}) }}

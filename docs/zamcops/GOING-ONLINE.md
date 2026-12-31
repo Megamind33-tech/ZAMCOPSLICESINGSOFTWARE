@@ -12,6 +12,45 @@ one runs PostgreSQL, and one makes a daily backup.
   Without it nothing is sent, including password resets.
 - **A Lenco account** for mobile money, with its API token.
 
+## On a Contabo VPS
+**Ubuntu 24.04** or **Debian 13** with at least 4 GB of memory free for this system. Sign in as your own user (here `jagaban`),
+not root.
+
+1. At your domain provider, add a DNS "A" record that points the web address to the server's IP address. It
+   must be an address that no other application uses.
+2. Sign in to the server and run:
+   ```
+   ssh jagaban@SERVER_IP
+   sudo apt-get update && sudo apt-get install -y git
+   sudo git clone https://github.com/megamind33-tech/zamcopslicesingsoftware.git /opt/zamcops
+   cd /opt/zamcops
+   sudo bash deploy/contabo-setup.sh licensing.example.org admin@example.org
+   ```
+   The script installs Docker if it is missing, writes `deploy/.env` with new passwords, then builds and starts
+   the system. The first build takes several minutes. On a server with nothing else it also switches on the
+   firewall and automatic security updates.
+3. Sign in as described in step 4 under "On a server", with the password from `deploy/.env`
+   (`sudo nano deploy/.env`).
+4. Put the mail account in `deploy/.env` as `MAIL_DSN` (port 587 or 465) and `MAIL_FROM`, then run
+   `cd /opt/zamcops/deploy && sudo docker compose up -d`.
+
+**A server that already runs other sites:** the script stops without changing anything if port 80 or 443 is
+taken, or if Docker names would collide. If Apache or Nginx is what holds those ports, give ZAMCOPS a web
+address of its own and run:
+
+```
+sudo bash deploy/contabo-setup.sh --behind-web-server licensing.example.org admin@example.org
+```
+
+ZAMCOPS then listens only on `127.0.0.1:8200` (set `PROXY_PORT` if that is taken) and the script prints the
+commands that add one new site to Apache. It does not change Apache itself.
+
+Updating and backups work as below, from `/opt/zamcops/deploy`, with `sudo` before `git` and `docker`. Copy the
+backups off the server every day: pack them on the server, then fetch the file from your own computer.
+
+    sudo tar -C /opt/zamcops/deploy -czf /home/jagaban/zamcops-backups.tar.gz backups && sudo chown jagaban /home/jagaban/zamcops-backups.tar.gz
+    scp jagaban@SERVER_IP:zamcops-backups.tar.gz .
+
 ## On a server
 1. Point the web address to the server's IP address (a DNS "A" record).
 2. Get the code and fill in the settings:

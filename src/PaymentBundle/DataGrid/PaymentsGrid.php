@@ -85,6 +85,16 @@ final class PaymentsGrid extends Grid
                 ->label('label.status')
                 ->twigFunction('payment_label')
                 ->filter(ChoiceFilter::new('status', array_column(array_map(static fn (PaymentStatus $s) => [$s->value, $s->getLabel()], PaymentStatus::cases()), 1, 0))->multiple()),
+            StringColumn::new('reference')
+                ->label('payment.list.grid.reference'),
+            StringColumn::new('payerPhone')
+                ->label('payment.list.grid.phone')
+                ->searchable(false)
+                ->sortable(false),
+            StringColumn::new('lencoReference')
+                ->label('payment.list.grid.lenco_reference')
+                ->searchable(false)
+                ->sortable(false),
             DateTimeColumn::new('completed')
                 ->label('payment.list.grid.completed_date')
                 ->format('d F Y')
@@ -147,9 +157,9 @@ final class PaymentsGrid extends Grid
     // Payments are not created directly - they arrive when a client pays an
     // invoice. So the first-run CTA points at invoice creation (the actual next
     // step) rather than leaving the empty state a dead end with no action.
-    public function getCreateRoute(): ?string
+    public function getCreateRoute(): string
     {
-        return $this->canManageBilling() ? '_invoices_create' : null;
+        return '_invoices_create';
     }
 
     #[Override]

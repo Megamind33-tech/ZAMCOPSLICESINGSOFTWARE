@@ -14,10 +14,7 @@ declare(strict_types=1);
 namespace SolidInvoice\PaymentBundle\Tests\DependencyInjection;
 
 use Payum\Core\Action\ActionInterface;
-use Payum\Core\Extension\ExtensionInterface;
 use SolidInvoice\PaymentBundle\PaymentAction\Offline\StatusAction;
-use SolidInvoice\PaymentBundle\PaymentAction\PaypalExpress\PaymentDetailsStatusAction;
-use SolidInvoice\PaymentBundle\Payum\Extension\UpdatePaymentDetailsExtension;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -40,27 +37,5 @@ final class PayumActionServicesPublicTest extends KernelTestCase
             StatusAction::class . ' must be a public service so ContainerAwareCoreGatewayFactory can resolve it'
         );
         self::assertInstanceOf(ActionInterface::class, $container->get(StatusAction::class));
-    }
-
-    public function testPaypalExpressPaymentDetailsStatusActionIsPubliclyAccessible(): void
-    {
-        $container = self::getContainer();
-
-        self::assertTrue(
-            $container->has(PaymentDetailsStatusAction::class),
-            PaymentDetailsStatusAction::class . ' must be a public service so ContainerAwareCoreGatewayFactory can resolve it'
-        );
-        self::assertInstanceOf(ActionInterface::class, $container->get(PaymentDetailsStatusAction::class));
-    }
-
-    public function testUpdatePaymentDetailsExtensionIsPubliclyAccessible(): void
-    {
-        $container = self::getContainer();
-
-        self::assertTrue(
-            $container->has(UpdatePaymentDetailsExtension::class),
-            UpdatePaymentDetailsExtension::class . ' must be a public service so ContainerAwareCoreGatewayFactory can resolve it'
-        );
-        self::assertInstanceOf(ExtensionInterface::class, $container->get(UpdatePaymentDetailsExtension::class));
     }
 }

@@ -20,9 +20,11 @@ use Carbon\Carbon;
 use Generator;
 use Payum\Core\Payum;
 use Payum\Core\Registry\RegistryInterface;
+use Psr\Clock\ClockInterface;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\CoreBundle\Response\FlashResponse;
 use SolidInvoice\CoreBundle\Traits\SaveableTrait;
+use SolidInvoice\FinanceBundle\Service\PaymentProofs;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Model\Graph;
 use SolidInvoice\InvoiceBundle\Repository\InvoiceRepository;
@@ -40,6 +42,7 @@ use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,8 +56,10 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
+use function array_filter;
 use function array_key_exists;
 use function array_map;
+use function array_values;
 use function count;
 use function filter_var;
 use function in_array;
@@ -85,6 +90,8 @@ final class Prepare
         private readonly InvoiceRepository $invoiceRepository,
         private readonly SystemConfig $config,
         private readonly BankDetails $bankDetails,
+        private readonly ClockInterface $clock,
+        private readonly PaymentProofs $proofs,
     ) {
     }
 
@@ -127,9 +134,17 @@ final class Prepare
 
         $this->companySelector->switchCompany($invoice->getCompany()->getId());
 
+        // Staff are not counted: what Finance wants to know is whether the client got as far as this.
+        if (! $isAuthenticated && $request->isMethod(Request::METHOD_GET)) {
+            $this->invoiceRepository->recordPayLinkOpened($invoice, $this->clock->now());
+        }
+
         // A client who follows the payment link goes straight to the page for mobile money and bank transfers.
         if (! $isAuthenticated && $request->isMethod(Request::METHOD_GET)) {
-            $methods = $this->paymentMethodRepository->getAvailablePaymentMethods(false);
+            $methods = array_values(array_filter(
+                $this->paymentMethodRepository->getAvailablePaymentMethods(false),
+                static fn (PaymentMethod $method): bool => ! $method->isOffline(),
+            ));
 
             if ([] === $methods ? [] !== $this->bankDetails->rows() : 1 === count($methods) && self::MOBILE_MONEY === $methods[0]->getFactoryName()) {
                 return new RedirectResponse($this->router->generate('_mobile_money_pay', ['uuid' => $uuid]));
@@ -178,7 +193,7 @@ final class Prepare
             /** @var PaymentMethod $paymentMethod */
             $paymentMethod = $data['payment_method'];
 
-            if (! $isAuthenticated && $paymentMethod->isInternal()) {
+            if (! $isAuthenticated && ($paymentMethod->isInternal() || $paymentMethod->isOffline())) {
                 throw new AccessDeniedHttpException();
             }
 
@@ -233,6 +248,10 @@ final class Prepare
             $payment->setNotes($data['notes'] ?? null);
             $invoice->addPayment($payment);
             $this->save($payment);
+
+            if (($data['proof'] ?? null) instanceof UploadedFile) {
+                $this->proofs->attach($payment, $data['proof'], (string) $this->getUser()?->getUserIdentifier());
+            }
 
             if (filter_var($data['capture_online'], FILTER_VALIDATE_BOOLEAN)) {
                 $captureToken = $this->payum

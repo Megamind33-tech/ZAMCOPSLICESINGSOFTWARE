@@ -37,7 +37,9 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Symfony\UX\TwigComponent\Attribute\ExposeInTemplate;
 use Symfony\UX\TwigComponent\Attribute\PreMount;
 use Throwable;
+use function array_filter;
 use function array_key_first;
+use function array_replace_recursive;
 use function str_replace;
 
 /**
@@ -60,6 +62,7 @@ final class Settings extends AbstractController
         'email' => 'envelope',
         'payment' => 'credit-card',
         'tax' => 'balance-scale',
+        'licensing' => 'pencil',
         'system' => 'cog',
     ];
 
@@ -164,9 +167,8 @@ final class Settings extends AbstractController
     {
         $files = $request->files->all();
 
-        if (isset($files['settings']['company']['logo'])) {
-            $this->formValues['company']['logo'] = $files['settings']['company']['logo'];
-        }
+        // Uploaded pictures, such as the logo and the signatures, do not come with the other values.
+        $this->formValues = array_replace_recursive($this->formValues, array_filter($files['settings'] ?? []));
 
         $this->submitForm();
 

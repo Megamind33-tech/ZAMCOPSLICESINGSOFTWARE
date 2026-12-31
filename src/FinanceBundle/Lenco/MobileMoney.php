@@ -43,15 +43,17 @@ use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Workflow\WorkflowInterface;
 use Throwable;
+use Twig\Attribute\AsTwigFunction;
 use function count;
 use function hash;
 use function hash_equals;
 use function hash_hmac;
 use function in_array;
 use function sprintf;
+use function trim;
 
 /**
- * Mobile money through Lenco. A payment counts only after this system has itself asked Lenco about
+ * Mobile money and cards through Lenco. A payment counts only after this system has itself asked Lenco about
  * it and been told that it succeeded, for the right amount: neither the client's browser nor the
  * content of an incoming notification is taken as proof.
  *
@@ -84,6 +86,7 @@ final readonly class MobileMoney
         private WorkflowInterface $invoiceStateMachine,
         private NotificationManager $notifications,
         private CurrencyScale $scale,
+        private ServiceCharges $serviceCharges,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
@@ -93,6 +96,22 @@ final readonly class MobileMoney
     public function method(): ?PaymentMethod
     {
         return $this->entityManager->getRepository(PaymentMethod::class)->findOneBy(['factoryName' => self::FACTORY, 'enabled' => true]);
+    }
+
+    #[AsTwigFunction('mobile_money_ready')]
+    public function isOffered(): bool
+    {
+        return $this->method() instanceof PaymentMethod;
+    }
+
+    /**
+     * The public key that opens Lenco's card window. Cards are offered only once it is entered.
+     */
+    public function cardKey(): ?string
+    {
+        $key = trim((string) ($this->method()?->getConfig()['public_key'] ?? ''));
+
+        return '' === $key ? null : $key;
     }
 
     /** Also works before an office is selected: the method itself is not loaded, because its key is encrypted. */
@@ -123,54 +142,9 @@ final readonly class MobileMoney
      */
     public function request(Invoice $invoice, BigInteger $amount, string $phone, string $network): Payment
     {
-        $method = $this->method() ?? throw FinanceException::because('Mobile money is not switched on.');
-        $config = $method->getConfig() ?? [];
-
-        // Saved before Lenco is asked: whatever happens next, there is a record to ask about.
-        [$payment, $isNew] = $this->transaction->run(function () use ($invoice, $amount, $phone, $network, $method, $config): array {
-            $this->entityManager->refresh($invoice, LockMode::PESSIMISTIC_WRITE);
-
-            if (! $this->invoiceStateMachine->can($invoice, Graph::TRANSITION_PAY)) {
-                throw FinanceException::because('This invoice cannot be paid any more.');
-            }
-
-            if (self::CURRENCY !== $invoice->getCurrency()->getCode()) {
-                throw FinanceException::because('Mobile money can only be used for invoices in kwacha.');
-            }
-
-            if (! $amount->isPositive() || $amount->isGreaterThan($this->ledger->outstandingOnInvoice($invoice))) {
-                throw FinanceException::because('Enter an amount up to what is still to be paid.');
-            }
-
-            $recent = $this->recentAttempts($invoice);
-
-            foreach ($recent as $attempt) {
-                if (PaymentStatus::Pending === $attempt->getStatus() && $attempt->getCreated() > $this->now()->modify(self::APPROVAL_TIME)) {
-                    return [$attempt, false];
-                }
-            }
-
-            if (count($recent) >= self::ATTEMPTS_PER_HOUR) {
-                throw FinanceException::because('This has been tried too many times. Please try again in an hour.');
-            }
-
-            $payment = new Payment();
-            $payment->setInvoice($invoice);
-            $payment->setClient($invoice->getClient());
-            $payment->setMethod($method);
-            $payment->setStatus(PaymentStatus::Pending);
-            $payment->setTotalAmount($amount->toInt());
-            $payment->setCurrencyCode(self::CURRENCY);
-            $payment->setDescription('');
-            $payment->setNumber((string) $invoice->getId());
-            $payment->setReference('ZAMCOPS-' . new Ulid()->toString());
-            $payment->setDetails(['phone' => $phone, 'network' => $network, 'sandbox' => (bool) ($config['sandbox'] ?? false) ? '1' : '']);
-            $invoice->addPayment($payment);
-            $this->entityManager->persist($payment);
-            $this->entityManager->flush();
-
-            return [$payment, true];
-        });
+        [$payment, $isNew] = $this->open($invoice, $amount, ['phone' => $phone, 'network' => $network], 'Mobile money');
+        $method = $payment->getMethod();
+        \assert($method instanceof PaymentMethod);
 
         if (! $isNew) {
             return $payment;
@@ -194,6 +168,23 @@ final readonly class MobileMoney
         }
 
         return $payment;
+    }
+
+    /**
+     * Writes down a card payment that the client is about to make in Lenco's window. Nothing is
+     * asked of anybody yet, and nothing counts until Lenco says the money arrived.
+     *
+     * @param BigInteger $amount in minor units
+     *
+     * @throws FinanceException when the payment is not allowed
+     */
+    public function openCardPayment(Invoice $invoice, BigInteger $amount, string $email): Payment
+    {
+        if (null === $this->cardKey()) {
+            throw FinanceException::because('Card payments are not switched on.');
+        }
+
+        return $this->open($invoice, $amount, ['channel' => 'card', 'email' => $email], 'Card payments')[0];
     }
 
     /**
@@ -331,6 +322,8 @@ final readonly class MobileMoney
             $payment->setStatus(PaymentStatus::Captured);
             $payment->setCompleted($this->now());
             $payment->setMessage('');
+            // In the same step as the money is recorded, so that neither is ever without the other.
+            $this->serviceCharges->record($payment);
             $this->entityManager->flush();
 
             if ($invoice instanceof Invoice) {
@@ -369,6 +362,74 @@ final readonly class MobileMoney
         } catch (Throwable $e) {
             $this->logger->critical('A mobile money payment arrived, but its receipt could not be issued.', ['payment' => $payment->getReference(), 'exception' => $e]);
         }
+    }
+
+    /**
+     * Saved before Lenco hears of it: whatever happens next, there is a record to ask about.
+     *
+     * @param BigInteger            $amount  in minor units
+     * @param array<string, string> $details
+     *
+     * @return array{Payment, bool} the payment, and whether it is a new one
+     *
+     * @throws FinanceException
+     */
+    private function open(Invoice $invoice, BigInteger $amount, array $details, string $what): array
+    {
+        $method = $this->method() ?? throw FinanceException::because($what . ' is not switched on.');
+        $isCard = 'card' === ($details['channel'] ?? null);
+
+        return $this->transaction->run(function () use ($invoice, $amount, $details, $what, $method, $isCard): array {
+            $this->entityManager->refresh($invoice, LockMode::PESSIMISTIC_WRITE);
+
+            if (! $this->invoiceStateMachine->can($invoice, Graph::TRANSITION_PAY)) {
+                throw FinanceException::because('This invoice cannot be paid any more.');
+            }
+
+            if (self::CURRENCY !== $invoice->getCurrency()->getCode()) {
+                throw FinanceException::because($what . ' can only be used for invoices in kwacha.');
+            }
+
+            if (! $amount->isPositive() || $amount->isGreaterThan($this->ledger->outstandingOnInvoice($invoice))) {
+                throw FinanceException::because('Enter an amount up to what is still to be paid.');
+            }
+
+            $recent = $this->recentAttempts($invoice);
+
+            // Only a request to a phone is waited for; a card window may simply have been closed.
+            foreach ($isCard ? [] : $recent as $attempt) {
+                if ('card' !== ($attempt->getDetails()['channel'] ?? null) && PaymentStatus::Pending === $attempt->getStatus() && $attempt->getCreated() > $this->now()->modify(self::APPROVAL_TIME)) {
+                    return [$attempt, false];
+                }
+            }
+
+            if (count($recent) >= self::ATTEMPTS_PER_HOUR) {
+                throw FinanceException::because('This has been tried too many times. Please try again in an hour.');
+            }
+
+            $payment = new Payment();
+            $payment->setInvoice($invoice);
+            $payment->setClient($invoice->getClient());
+            $payment->setMethod($method);
+            $payment->setStatus(PaymentStatus::Pending);
+            $payment->setTotalAmount($amount->toInt());
+            $payment->setCurrencyCode(self::CURRENCY);
+            $payment->setDescription('');
+            $payment->setNumber((string) $invoice->getId());
+            $payment->setReference('ZAMCOPS-' . new Ulid()->toString());
+            $payment->setDetails([...$details, 'sandbox' => (bool) ($method->getConfig()['sandbox'] ?? false) ? '1' : '']);
+            $invoice->addPayment($payment);
+            $this->entityManager->persist($payment);
+            $this->entityManager->flush();
+
+            return [$payment, true];
+        });
+    }
+
+    /** The amount as Lenco writes it: in kwacha, not ngwee. */
+    public function amountOf(Payment $payment): string
+    {
+        return $this->inKwacha($this->ledger->paymentAmount($payment));
     }
 
     private function fail(Payment $payment, ?string $reason): void

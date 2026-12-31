@@ -13,11 +13,14 @@ declare(strict_types=1);
 
 namespace SolidInvoice\FinanceBundle\Action;
 
+use Brick\Math\BigInteger;
 use Brick\Math\BigNumber;
 use Brick\Math\RoundingMode;
+use SolidInvoice\ClientBundle\Entity\Contact;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
 use SolidInvoice\CoreBundle\Company\CompanySelector;
 use SolidInvoice\FinanceBundle\Exception\FinanceException;
+use SolidInvoice\FinanceBundle\Form\Type\CardPaymentType;
 use SolidInvoice\FinanceBundle\Form\Type\MobileMoneyType;
 use SolidInvoice\FinanceBundle\Lenco\MobileMoney;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
@@ -33,7 +36,7 @@ use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
  * The page behind the payment link in an invoice email: the client gives a phone number and
- * approves the payment on that phone, or sees the account for a bank transfer. Open to anyone who has the link.
+ * approves the payment on that phone, pays by card, or sees the account for a bank transfer. Open to anyone who has the link.
  */
 final class PayByMobileMoney extends AbstractController
 {
@@ -69,7 +72,13 @@ final class PayByMobileMoney extends AbstractController
         $balance = $invoice->getBalance()->toBigInteger();
 
         if (null === $method || ([] !== $bank && 'bank' === $request->query->getString('by'))) {
-            return $this->render('@SolidInvoiceFinance/bank.html.twig', ['invoice' => $invoice, 'bank' => $bank, 'choice' => null !== $method]);
+            return $this->render('@SolidInvoiceFinance/bank.html.twig', ['invoice' => $invoice, 'bank' => $bank, 'choice' => null !== $method, 'card' => null !== $method && null !== $this->mobileMoney->cardKey(), 'bankShown' => true]);
+        }
+
+        $card = null !== $this->mobileMoney->cardKey();
+
+        if ($card && 'card' === $request->query->getString('by')) {
+            return $this->card($request, $invoice, $balance, [] !== $bank, (bool) ($method->getConfig()['sandbox'] ?? false));
         }
 
         $wanted = $request->query->getInt('amount');
@@ -92,8 +101,42 @@ final class PayByMobileMoney extends AbstractController
         return $this->render('@SolidInvoiceFinance/pay.html.twig', [
             'invoice' => $invoice,
             'form' => $form,
-            'choice' => [] !== $bank,
+            'choice' => [] !== $bank || $card,
+            'card' => $card,
+            'bankShown' => [] !== $bank,
             'sandbox' => (bool) ($method->getConfig()['sandbox'] ?? false),
+        ]);
+    }
+
+    /**
+     * @param BigInteger $balance in minor units
+     */
+    private function card(Request $request, Invoice $invoice, BigInteger $balance, bool $bankShown, bool $sandbox): Response
+    {
+        $contact = $invoice->getClient()->getContacts()->first();
+        $form = $this->createForm(CardPaymentType::class, ['amount' => $balance, 'email' => $contact instanceof Contact ? $contact->getEmail() : null]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            /** @var array{amount: BigNumber, email: string} $data */
+            $data = $form->getData();
+
+            try {
+                $payment = $this->mobileMoney->openCardPayment($invoice, $data['amount']->toBigDecimal()->toScale(0, RoundingMode::HalfEven)->toBigInteger(), $data['email']);
+
+                return $this->redirectToRoute('_card_payment', ['reference' => $payment->getReference()]);
+            } catch (FinanceException $e) {
+                $form->addError(new FormError($e->getMessage()));
+            }
+        }
+
+        return $this->render('@SolidInvoiceFinance/card_start.html.twig', [
+            'invoice' => $invoice,
+            'form' => $form,
+            'choice' => true,
+            'card' => true,
+            'bankShown' => $bankShown,
+            'sandbox' => $sandbox,
         ]);
     }
 }

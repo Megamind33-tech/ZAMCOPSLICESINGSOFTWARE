@@ -85,6 +85,7 @@ final class Register extends AbstractController
                 $invitation instanceof UserInvitation ? SignupMethod::Invitation : SignupMethod::Registration,
                 // Invited users join the inviting company; everyone else creates one during onboarding.
                 $invitation?->getCompany(),
+                $invitation?->getStaffRoles() ?? [],
             );
 
             if ($invitation instanceof UserInvitation) {

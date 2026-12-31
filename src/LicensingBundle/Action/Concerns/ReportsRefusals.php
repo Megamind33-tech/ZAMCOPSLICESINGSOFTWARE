@@ -34,7 +34,7 @@ trait ReportsRefusals
      *
      * @param callable(): mixed $operation
      */
-    private function attempt(callable $operation, string $success): bool
+    private function attempt(callable $operation, ?string $success = null): bool
     {
         try {
             $operation();
@@ -44,7 +44,9 @@ trait ReportsRefusals
             return false;
         }
 
-        $this->addFlash('success', $success);
+        if (null !== $success) {
+            $this->addFlash('success', $success);
+        }
 
         return true;
     }

@@ -80,52 +80,6 @@ final class GatewayMetadataProvider
                 setupUrlLabel: $key('lenco', 'setup_label'),
             ),
             new GatewayInfo(
-                name: 'stripe_checkout',
-                displayName: $key('stripe_checkout', 'display_name'),
-                tagline: $key('stripe_checkout', 'tagline'),
-                icon: 'tabler:brand-stripe',
-                category: GatewayCategory::Online,
-                recommended: true,
-                overview: $key('stripe_checkout', 'overview'),
-                comparison: $key('stripe', 'comparison'),
-                setupUrl: 'https://dashboard.stripe.com/apikeys',
-                setupUrlLabel: $key('stripe', 'setup_label'),
-            ),
-            new GatewayInfo(
-                name: 'stripe_js',
-                displayName: $key('stripe_js', 'display_name'),
-                tagline: $key('stripe_js', 'tagline'),
-                icon: 'tabler:brand-stripe',
-                category: GatewayCategory::Online,
-                overview: $key('stripe_js', 'overview'),
-                comparison: $key('stripe', 'comparison'),
-                setupUrl: 'https://dashboard.stripe.com/apikeys',
-                setupUrlLabel: $key('stripe', 'setup_label'),
-            ),
-            new GatewayInfo(
-                name: 'paypal_express_checkout',
-                displayName: $key('paypal_express_checkout', 'display_name'),
-                tagline: $key('paypal_express_checkout', 'tagline'),
-                icon: 'tabler:brand-paypal',
-                category: GatewayCategory::Online,
-                recommended: true,
-                overview: $key('paypal_express_checkout', 'overview'),
-                comparison: $key('paypal', 'comparison'),
-                setupUrl: 'https://developer.paypal.com/api/nvp-soap/apiCredentials/',
-                setupUrlLabel: $key('paypal', 'setup_label'),
-            ),
-            new GatewayInfo(
-                name: 'paypal_pro_checkout',
-                displayName: $key('paypal_pro_checkout', 'display_name'),
-                tagline: $key('paypal_pro_checkout', 'tagline'),
-                icon: 'tabler:brand-paypal',
-                category: GatewayCategory::Online,
-                overview: $key('paypal_pro_checkout', 'overview'),
-                comparison: $key('paypal', 'comparison'),
-                setupUrl: 'https://developer.paypal.com/api/nvp-soap/apiCredentials/',
-                setupUrlLabel: $key('paypal', 'setup_label'),
-            ),
-            new GatewayInfo(
                 name: 'offline',
                 displayName: $key('offline', 'display_name'),
                 tagline: $key('offline', 'tagline'),
@@ -183,18 +137,6 @@ final class GatewayMetadataProvider
                 overview: $key('custom', 'overview'),
             ),
         ];
-
-        // Legacy processors: kept available but de-emphasised in a "More gateways" group.
-        foreach (['klarna_invoice', 'klarna_checkout', 'be2bill_offsite', 'be2bill_direct', 'authorize_net_aim', 'payex'] as $legacy) {
-            $gateways[] = new GatewayInfo(
-                name: $legacy,
-                displayName: $key($legacy, 'display_name'),
-                tagline: $key($legacy, 'tagline'),
-                icon: 'tabler:credit-card',
-                category: GatewayCategory::Online,
-                legacy: true,
-            );
-        }
 
         $this->metadata = [];
         foreach ($gateways as $gateway) {

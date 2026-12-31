@@ -15,7 +15,6 @@ namespace SolidInvoice\LicensingBundle\Action;
 
 use SolidInvoice\ClientBundle\Entity\Client;
 use SolidInvoice\ClientBundle\Repository\ClientRepository;
-use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
 use SolidInvoice\LicensingBundle\Repository\LicenceApplicationRepository;
@@ -47,10 +46,6 @@ final class AdvanceChain extends AbstractController
     public function __invoke(Request $request, Client $client, string $step): Response
     {
         $back = $this->redirectToRoute('_licensing_chain_view', ['id' => $client->getId()]);
-
-        if ('invoice' === $step) {
-            $this->denyAccessUnlessGranted(StaffRole::Finance->value);
-        }
 
         if (! $this->isCsrfTokenValid('licence_chain', $request->request->getString('_token'))) {
             $this->addFlash('error', 'licence.flash.invalid_csrf');

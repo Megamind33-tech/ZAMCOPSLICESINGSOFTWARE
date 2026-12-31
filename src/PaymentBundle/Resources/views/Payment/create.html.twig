@@ -330,6 +330,19 @@
                                 </div>
                             {% endif %}
 
+                            {% if form.proof is defined %}
+                                <div class="mb-4">
+                                    {{ form_label(form.proof, 'payment.proof.label'|trans, {label_attr: {class: 'form-label'}}) }}
+                                    {{ form_widget(form.proof) }}
+                                    {{ form_errors(form.proof) }}
+                                    <small class="form-text text-muted">{{ 'payment.proof.help'|trans }}</small>
+                                    <div class="mt-2">
+                                        {{ form_widget(form.proof_matches) }}
+                                        {{ form_errors(form.proof_matches) }}
+                                    </div>
+                                </div>
+                            {% endif %}
+
                             {% if form.send_receipt is defined %}
                                 <div class="mb-4">
                                     <div class="form-check form-switch">

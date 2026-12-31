@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use SolidInvoice\FinanceBundle\Action\LencoWebhook;
 use SolidInvoice\FinanceBundle\Action\MobileMoneyStatus;
+use SolidInvoice\FinanceBundle\Action\PayByCard;
 use SolidInvoice\FinanceBundle\Action\PayByMobileMoney;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
@@ -26,6 +27,11 @@ return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator
         ->add('_mobile_money_status', '/pay/status/{reference}')
         ->controller(MobileMoneyStatus::class)
+        ->methods([Request::METHOD_GET]);
+
+    $routingConfigurator
+        ->add('_card_payment', '/pay/card/{reference}')
+        ->controller(PayByCard::class)
         ->methods([Request::METHOD_GET]);
 
     $routingConfigurator

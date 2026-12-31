@@ -29,7 +29,10 @@ use SolidInvoice\FinanceBundle\Service\PaymentAllocator;
 use SolidInvoice\FinanceBundle\Service\PaymentVerifier;
 use SolidInvoice\FinanceBundle\Service\ReceiptIssuer;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
+use SolidInvoice\InvoiceBundle\Email\InvoiceReminderEmail;
+use SolidInvoice\InvoiceBundle\Email\ManualInvoiceReminderEmail;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
+use SolidInvoice\InvoiceBundle\Entity\ReminderType;
 use SolidInvoice\LicensingBundle\Entity\IssuedDocument;
 use SolidInvoice\LicensingBundle\Entity\Licence;
 use SolidInvoice\LicensingBundle\Entity\LicenceApplication;
@@ -49,6 +52,7 @@ use SolidInvoice\PaymentBundle\Test\Factory\PaymentFactory;
 use SolidInvoice\PaymentBundle\Test\Factory\PaymentMethodFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Zenstruck\Mailer\Test\InteractsWithMailer;
 use Zenstruck\Mailer\Test\TestEmail;
@@ -89,6 +93,75 @@ final class AutomaticLicenceTest extends WebTestCase
     {
         unset($_SERVER['SOLIDINVOICE_SINGLE_OFFICE'], $_SERVER['SOLIDINVOICE_MAILER_DSN']);
         parent::tearDown();
+    }
+
+    public function testTheInvoiceEmailUrgesPayingOnline(): void
+    {
+        $this->invoiced();
+        $this->work();
+
+        $email = $this->emails()[0];
+        $email->assertHtmlContains('PAY ONLINE NOW')
+            ->assertHtmlContains('less than 30 seconds')
+            ->assertHtmlContains('Airtel Money')
+            ->assertHtmlContains('Zamtel Money')
+            ->assertHtmlContains('Your receipt and licence are emailed to you');
+    }
+
+    public function testAReminderCanBePaidFromToo(): void
+    {
+        $invoice = $this->invoiced()->getInvoice();
+        $this->work();
+
+        $mailer = self::getContainer()->get(MailerInterface::class);
+
+        foreach ([new ManualInvoiceReminderEmail($invoice), new InvoiceReminderEmail($invoice, ReminderType::Overdue1)] as $reminder) {
+            $mailer->send($reminder->from('office@zamcops.example'));
+            $this->work();
+
+            $emails = $this->emails();
+            $emails[array_key_last($emails)]
+                ->assertHtmlContains('PAY ONLINE NOW')
+                ->assertHtmlContains('/payments/create/' . $invoice->getUuid())
+                ->assertHtmlContains('Zamtel Money');
+        }
+
+        self::assertCount(3, $this->emails());
+    }
+
+    public function testTheOfficeSeesThatTheClientOpenedThePaymentLink(): void
+    {
+        $invoice = $this->invoiced()->getInvoice();
+        $uuid = $invoice->getUuid();
+        $id = $invoice->getId();
+
+        $browser = self::getClient();
+        $browser->request('GET', '/payments/create/' . $uuid);
+        $browser->request('GET', '/payments/create/' . $uuid);
+
+        self::getContainer()->get(CompanySelector::class)->switchCompany($this->company->getId());
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $invoice = $em->find(Invoice::class, $id);
+        self::assertSame(2, $invoice?->getPayLinkOpens());
+        self::assertNotNull($invoice->getPayLinkOpened());
+    }
+
+    public function testAVisitorCannotDeclareAnInvoicePaid(): void
+    {
+        $invoice = $this->invoiced()->getInvoice();
+        $uuid = $invoice->getUuid();
+        $id = $invoice->getId();
+        $cash = PaymentMethodFactory::createOne(['company' => $this->company, 'name' => 'Pay at the till', 'gatewayName' => 'till-desk', 'factoryName' => 'offline', 'internal' => false, 'enabled' => true]);
+
+        $browser = self::getClient();
+        $crawler = $browser->request('GET', '/payments/create/' . $uuid);
+
+        $token = $crawler->filter('input[name="payment[_token]"]');
+        $browser->request('POST', '/payments/create/' . $uuid, ['payment' => ['payment_method' => (string) $cash->getId(), 'amount' => '1000', '_token' => $token->count() > 0 ? $token->attr('value') : 'csrf-token']], [], ['HTTP_ORIGIN' => 'http://localhost']);
+
+        $connection = self::getContainer()->get('doctrine')->getConnection();
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM payments'), (string) $browser->getResponse()->getStatusCode());
     }
 
     public function testFullPaymentBringsTheReceiptAndTheLicence(): void
