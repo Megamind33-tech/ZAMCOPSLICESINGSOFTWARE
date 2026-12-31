@@ -53,6 +53,7 @@ use SolidInvoice\UserBundle\Test\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -176,6 +177,32 @@ final class DirectInvoiceTest extends WebTestCase
         $invoice = $application->getInvoice();
         self::assertInstanceOf(Invoice::class, $invoice);
         $this->pay($officer, $client, $invoice);
+        $this->work();
+
+        self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());
+    }
+
+    public function testSavingAPaymentWithItsProofBringsTheLicenceWithNoOtherStep(): void
+    {
+        $this->signIn(StaffRole::Finance);
+        $client = $this->client('owner@mosi.example');
+        $this->send($client, '1500');
+        $invoice = $this->em->getRepository(Invoice::class)->findOneBy([]);
+        self::assertInstanceOf(Invoice::class, $invoice);
+        $method = PaymentMethodFactory::createOne(['company' => $this->company, 'name' => 'Bank transfer', 'gatewayName' => 'office_bank', 'factoryName' => 'offline', 'internal' => true, 'enabled' => true]);
+
+        $page = '/payments/create/' . $invoice->getUuid();
+        $token = $this->browser->request('GET', $page)->filter('input[name="payment[_token]"]');
+        $slip = (string) tempnam(sys_get_temp_dir(), 'slip');
+        file_put_contents($slip, "%PDF-1.4\ntransfer advice");
+        $this->browser->request('POST', $page, ['payment' => [
+            'payment_method' => (string) $method->getId(),
+            'amount' => '1500.00',
+            'reference' => 'TT-9',
+            'proof_matches' => '1',
+            '_token' => $token->count() > 0 ? $token->attr('value') : 'csrf-token',
+        ]], ['payment' => ['proof' => new UploadedFile($slip, 'advice.pdf', 'application/pdf', null, true)]], ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects();
         $this->work();
 
         self::assertCount(1, $this->em->getRepository(Licence::class)->findAll());

@@ -1640,7 +1640,7 @@ licence:
         password_set: 'The new password is set. Give it to them privately.'
         payment_allocated: 'The payment was used for the invoice.'
         payment_confirmed: 'Payment confirmed and receipt issued.'
-        payment_recorded: 'The payment is recorded. Confirm it once you have seen the money arrive.'
+        payment_recorded: 'The payment is recorded and confirmed, and the receipt is issued.'
         phone_code_reset: 'Their phone code is off. They sign in with their password.'
         receipt_issued: 'The updated receipt is issued.'
         refused: 'Not done: %reason%'
@@ -1929,7 +1929,7 @@ licence:
         tv_community: 'Community or religious television: at least'
         tv_community_percent: 'Community or religious television: share of airtime revenue'
     record_payment:
-        intro: 'For money that is not for one particular invoice, such as a deposit that covers several. Record any other payment on its invoice.'
+        intro: 'For money that is not for one particular invoice, such as a deposit that covers several. Record any other payment on its invoice. Saving it with its proof confirms it and issues the receipt.'
         reference_help: 'The transaction or deposit slip number. Each can be recorded only once for a client.'
         submit: 'Record the payment'
         title: 'Record a payment without an invoice'
@@ -2445,7 +2445,7 @@ payment:
             subtitle: 'Choose how you want to accept payments from your clients, or record payments you receive offline.'
         mobile_money:
             display_name: 'Mobile money'
-            overview: 'Record money that a client sent to the Airtel, MTN or Zamtel number of the office. Nothing is asked from the phone: Finance confirms the payment once the money has arrived. Payments through the link in an invoice are recorded by themselves, so do not record those here.'
+            overview: 'Record money that a client sent to the Airtel, MTN or Zamtel number of the office. Nothing is asked from the phone. Saving it with its proof confirms it, so record it only once the money has arrived. Payments through the link in an invoice are recorded by themselves, so do not record those here.'
             tagline: 'Record mobile money sent to the phone number of the office.'
         offline:
             display_name: 'Offline Payment'

@@ -23,6 +23,8 @@ use SolidInvoice\CoreBundle\Entity\CompanyUser;
 use SolidInvoice\CoreBundle\Entity\Discount;
 use SolidInvoice\CoreBundle\Enum\StaffRole;
 use SolidInvoice\FinanceBundle\Entity\PaymentProof;
+use SolidInvoice\FinanceBundle\Entity\PaymentVerification;
+use SolidInvoice\FinanceBundle\Entity\Receipt;
 use SolidInvoice\InstallBundle\Test\EnsureApplicationInstalled;
 use SolidInvoice\InvoiceBundle\Entity\Invoice;
 use SolidInvoice\InvoiceBundle\Entity\Line;
@@ -107,6 +109,9 @@ final class PaymentProofTest extends WebTestCase
         self::assertResponseRedirects();
         self::assertSame(1, $this->em->getRepository(Payment::class)->count([]));
         self::assertSame(1, $this->em->getRepository(PaymentProof::class)->count([]));
+        // Saving it with its proof confirms it, and its receipt is made at once.
+        self::assertSame(1, $this->em->getRepository(PaymentVerification::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(Receipt::class)->count([]));
     }
 
     public function testTheApiAndAssistantCannotRecordMoneyWithoutAProof(): void

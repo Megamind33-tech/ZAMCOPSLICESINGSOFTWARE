@@ -172,7 +172,7 @@ final class PaymentCorrectionTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $this->em->getRepository(Payment::class)->findAll());
 
-        $this->confirm($payment);
+        // Saving it with its proof confirmed it.
         $this->browser->request(Request::METHOD_GET, '/licensing/payments');
         self::assertSelectorTextContains('body', 'Mosi Lodge');
 
@@ -225,10 +225,6 @@ final class PaymentCorrectionTest extends WebTestCase
         $payment = $this->em->getRepository(Payment::class)->findOneBy(['reference' => 'MP2612.0915.A1']);
         self::assertInstanceOf(Payment::class, $payment);
 
-        $this->browser->request(Request::METHOD_GET, '/licensing/income');
-        self::assertSelectorTextNotContains('.page-body', 'Mobile money');
-
-        $this->confirm($payment);
         $this->browser->request(Request::METHOD_GET, '/licensing/income');
         self::assertSelectorTextContains('.page-body', 'Mobile money $80.00');
     }

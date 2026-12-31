@@ -24,6 +24,7 @@ use SolidInvoice\FinanceBundle\Service\PaymentRecorder;
 use SolidInvoice\LicensingBundle\Action\Concerns\ReportsRefusals;
 use SolidInvoice\LicensingBundle\Form\Type\RecordPaymentType;
 use SolidInvoice\LicensingBundle\Service\CurrentActor;
+use SolidInvoice\LicensingBundle\Service\HandPayments;
 use SolidInvoice\PaymentBundle\Entity\Payment;
 use SolidInvoice\PaymentBundle\Entity\PaymentMethod;
 use SolidInvoice\SettingsBundle\SystemConfig;
@@ -49,6 +50,7 @@ final class RecordPayment extends AbstractController
         private readonly CurrentActor $actor,
         private readonly FinanceTransaction $transaction,
         private readonly PaymentProofs $proofs,
+        private readonly HandPayments $handPayments,
     ) {
     }
 
@@ -70,6 +72,7 @@ final class RecordPayment extends AbstractController
                 $payment = $this->transaction->run(function () use ($data, $amount, $by): Payment {
                     $payment = $this->recorder->record($data['client'], $amount, $this->config->getCurrency()->getCode(), $data['method'], $data['reference'], $data['paidAt'], $by);
                     $this->proofs->attach($payment, $data['proof'], $by->label);
+                    $this->handPayments->confirm($payment);
 
                     return $payment;
                 });
