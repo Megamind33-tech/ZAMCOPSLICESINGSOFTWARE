@@ -138,13 +138,13 @@ final class DirectInvoiceTest extends WebTestCase
         self::assertSame($licence->getNumber(), $second->getRenews()?->getNumber());
     }
 
-    public function testStaffWithoutTheFinanceRoleCannotOpenIt(): void
+    public function testAnOfficerWithoutTheFinanceRoleCanOpenIt(): void
     {
         $this->signIn(StaffRole::Assessor);
 
         $this->browser->request('GET', '/licensing/invoices/new');
 
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseIsSuccessful();
     }
 
     private function signIn(StaffRole $role): User

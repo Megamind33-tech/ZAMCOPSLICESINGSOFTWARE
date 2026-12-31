@@ -48,9 +48,8 @@ final class AdvanceApplication extends AbstractController
             return $back;
         }
 
-        // Recording, billing, submitting and withdrawing are front-desk work that anyone on the staff may do.
+        // Recording, billing, invoicing, submitting and withdrawing are front-desk work that anyone on the staff may do.
         $role = match ($step) {
-            'invoice' => StaffRole::Finance,
             'issue' => StaffRole::Issuer,
             default => null,
         };

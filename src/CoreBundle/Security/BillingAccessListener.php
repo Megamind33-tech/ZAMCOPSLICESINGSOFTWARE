@@ -32,6 +32,9 @@ use function is_string;
 use function preg_match;
 
 /**
+ * Every member of staff raises invoices: that is the officers' job. What changes one afterwards, and what
+ * touches money, is for Finance.
+ *
  * Closes the pages, live forms and REST endpoints that change invoices and payments to staff
  * without {@see BillingVoter::MANAGE}. Kept in one place, as those come from many bundles.
  *
@@ -40,7 +43,6 @@ use function preg_match;
 final readonly class BillingAccessListener
 {
     private const array ROUTES = [
-        '_invoices_create',
         '_invoices_create_recurring',
         '_invoices_edit',
         '_invoices_edit_recurring',
@@ -49,10 +51,9 @@ final readonly class BillingAccessListener
         '_action_invoice',
         '_action_recurring_invoice',
         '_clients_delete',
-        '_licensing_invoice_new',
     ];
 
-    private const array COMPONENTS = ['CreateInvoice', 'CreateRecurringInvoice', 'DirectInvoiceForm'];
+    private const array COMPONENTS = ['CreateRecurringInvoice'];
 
     public const array RESOURCES = [Invoice::class, Line::class, RecurringInvoice::class, RecurringInvoiceLine::class, Payment::class];
 

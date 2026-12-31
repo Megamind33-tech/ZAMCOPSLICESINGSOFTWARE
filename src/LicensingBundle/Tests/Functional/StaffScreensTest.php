@@ -94,10 +94,8 @@ final class StaffScreensTest extends WebTestCase
         $this->open($path);
         $token = $this->token();
 
-        foreach (['invoice', 'issue'] as $step) {
-            $this->browser->request(Request::METHOD_POST, $path . '/' . $step, ['_token' => $token]);
-            self::assertResponseStatusCodeSame(403);
-        }
+        $this->browser->request(Request::METHOD_POST, $path . '/issue', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(403);
 
         $this->give($this->clerk, StaffRole::Assessor);
         $this->assess($application, 1);

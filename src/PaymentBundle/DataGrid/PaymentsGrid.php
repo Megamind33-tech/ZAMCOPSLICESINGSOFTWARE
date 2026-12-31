@@ -157,9 +157,9 @@ final class PaymentsGrid extends Grid
     // Payments are not created directly - they arrive when a client pays an
     // invoice. So the first-run CTA points at invoice creation (the actual next
     // step) rather than leaving the empty state a dead end with no action.
-    public function getCreateRoute(): ?string
+    public function getCreateRoute(): string
     {
-        return $this->canManageBilling() ? '_invoices_create' : null;
+        return '_invoices_create';
     }
 
     #[Override]

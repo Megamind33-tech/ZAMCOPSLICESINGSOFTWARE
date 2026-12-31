@@ -61,9 +61,9 @@ final class InvoiceGrid extends BaseInvoiceGrid
         return $query;
     }
 
-    public function getCreateRoute(): ?string
+    public function getCreateRoute(): string
     {
-        return $this->canManageBilling() ? '_invoices_create' : null;
+        return '_invoices_create';
     }
 
     #[Override]

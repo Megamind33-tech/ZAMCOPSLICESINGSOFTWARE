@@ -11,7 +11,7 @@
 {% extends "@SolidInvoiceCore/Layout/default.html.twig" %}
 
 {% set together = chain.chainBilling.value == 'together' %}
-{% set may_invoice = together and ready > 0 and is_granted('STAFF_FINANCE') %}
+{% set may_invoice = together and ready > 0 %}
 
 {% block title %}{{ chain.name }}{% endblock title %}
 
